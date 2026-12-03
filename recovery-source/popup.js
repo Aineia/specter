@@ -1,4 +1,5 @@
-import { findingAdvice } from "./finding-copy.js";
+import {collectPageValues} from "./page-values.js";
+import { findingAdvice, displayFindingValue } from "./finding-copy.js";
 import "./browser-api.js";
 import { pageHealth as collectPageHealth } from "./page-health.js";
 import { referenceStatus, opaqueColour } from "./reference.js";
@@ -5492,12 +5493,12 @@ async function Fi() {
 async function Di(v) {
   await chrome.storage.local.set({ tokens: v });
 }
-function ed(v) {
+function ed(v, rootSize = 16) {
   const C = v.trim();
   let d = null;
-  return C.endsWith("rem") ? d = parseFloat(C) * 16 : (C.endsWith("px") || /^[\d.]+$/.test(C)) && (d = parseFloat(C)), d == null || isNaN(d) ? null : Math.round(d * 100) / 100;
+  return C.endsWith("rem") ? d = parseFloat(C) * rootSize : (C.endsWith("px") || /^[\d.]+$/.test(C)) && (d = parseFloat(C)), d == null || isNaN(d) ? null : Math.round(d * 100) / 100;
 }
-function td(v) {
+function td(v, rootSize = 16) {
   const C = { colors: {}, spacing: [], fontSizes: [], radii: [] }, d = /(--)?([\w-]+)\s*:\s*([^;\n}{]+)/g;
   let L;
   for (; L = d.exec(v); ) {
@@ -5507,18 +5508,17 @@ function td(v) {
       C.colors[(L[1] ? "--" : "") + _] = Ui(j);
       continue;
     }
-    const R = ed(j);
+    const R = ed(j,rootSize);
     R != null && (_.startsWith("color") || (_.includes("spac") || _.includes("gap") || _.includes("pad") || _.includes("margin") ? C.spacing.push(R) : _.includes("font-size") || _.includes("text-size") || _.includes("size-body") || _.includes("size-heading") || /\bfs\b/.test(_) ? C.fontSizes.push(R) : (_.includes("radi") || _.includes("round") || _.includes("corner")) && C.radii.push(R)));
   }
   const N = (_) => Array.from(new Set(_)).sort((j, R) => j - R);
   return C.spacing = N(C.spacing), C.fontSizes = N(C.fontSizes), C.radii = N(C.radii), C;
 }
-function Ba(v) {
+function Ba(v, rootSize = 16) {
   const C = v.trim();
-  if (!(C.startsWith("{") || C.startsWith("["))) return td(v);
+  if (!(C.startsWith("{") || C.startsWith("["))) return td(v,rootSize);
   const d = JSON.parse(v), L = { colors: {}, spacing: [], fontSizes: [], radii: [] }, N = (j) => {
-    const R = parseFloat(String(j).replace("px", ""));
-    return isNaN(R) ? null : R;
+    return ed(String(j),rootSize);
   };
   if (d.colors || d.spacing || d.fontSizes || d.radii) {
     if (d.colors) for (const j in d.colors) L.colors[j] = Ui(d.colors[j]);
@@ -5556,10 +5556,11 @@ function Ui(v) {
   const C = v.match(/^#?([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/);
   if (C) {
     let L = C[1];
-    return L.length === 3 && (L = L.split("").map((N) => N + N).join("")), L.length === 8 && (L = L.slice(0, 6)), "#" + L;
+    return L.length === 3 && (L = L.split("").map((N) => N + N).join("")), "#" + L;
   }
   const d = v.match(/rgba?\(([^)]+)\)/);
   if (d) {
+    if (d[1].split(/[ ,/]+/).filter(Boolean).length > 3) return v;
     const [L, N, _] = d[1].split(/[ ,/]+/).map((j) => parseInt(j.trim(), 10));
     if ([L, N, _].every((j) => !isNaN(j))) return "#" + [L, N, _].map((j) => j.toString(16).padStart(2, "0")).join("");
   }
@@ -5772,8 +5773,12 @@ function TimingDots({value,kind="load"}) {
 }
 function cd() {
   var me, Be;
+  const [tokenMode,setTokenMode]=De.useState("explore"), [pageValues,setPageValues]=De.useState(null);
+  const chooseTokenMode=mode=>{setTokenMode(mode);chrome.storage.local.set({'specter-token-mode':mode}).catch(()=>{});};
+  De.useEffect(()=>{chrome.storage.local.get('specter-token-mode').then(saved=>{if(['explore','check'].includes(saved['specter-token-mode']))setTokenMode(saved['specter-token-mode']);}).catch(()=>{});},[]);
   const [compactHeader,setCompactHeader]=De.useState(false);
   De.useEffect(()=>{let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>setCompactHeader(window.scrollY>108));};window.addEventListener("scroll",update,{passive:true});update();return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",update);};},[]);
+  De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{if(tab?.id)return chrome.tabs.sendMessage(tab.id,{type:'popupOpened'});}).catch(()=>{});},[]);
   const [activeSite, setActiveSite] = De.useState("");
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>setActiveSite(tab?.url||"")).catch(()=>{});},[]);
   const [reviewResult, setReviewResult] = De.useState(null), [reviewBusy, setReviewBusy] = De.useState(false), [reviewError, setReviewError] = De.useState("");
@@ -5800,7 +5805,7 @@ function cd() {
   const [v, C] = De.useState(null), [d, L] = De.useState(null), [N, _] = De.useState(""), [j, R] = De.useState(""), [k, K] = De.useState(null), [le, Q] = De.useState(false), [V, q] = De.useState(false), [Ee, te] = De.useState(false), [T, U] = De.useState("");
   De.useEffect(() => {
     Va().then(C), Fi().then(L);
-    chrome.tabs.query({active:true,currentWindow:true}).then(async([tab])=>{if(!tab?.id)return;const key="specter-health:"+tab.id;const saved=(await chrome.storage.local.get(key))[key];if(saved&&(!tab.url||saved.url===tab.url))K(saved);}).catch(()=>{});
+    chrome.tabs.query({active:true,currentWindow:true}).then(async([tab])=>{if(!tab?.id)return;const key="specter-health:"+tab.id;const saved=(await chrome.storage.local.get(key))[key];if(saved&&(!tab.url||saved.url===tab.url))K(saved);const styles=(await chrome.storage.local.get("specter-styles:"+tab.id))["specter-styles:"+tab.id];if(styles&&(!tab.url||styles.url===tab.url))setPageValues(styles);}).catch(()=>{});
   }, []), De.useEffect(() => {
     if (v) return watchTheme(() => v.theme, (theme) => { document.documentElement.dataset.theme = theme; });
   }, [v == null ? void 0 : v.theme]);
@@ -5821,17 +5826,25 @@ function cd() {
       } catch {
       }
       const health={...ie.result,...Me,tabId:ue.id,scannedAt:Date.now()};K(health);
-      await chrome.storage.local.set({["specter-health:"+ue.id]:health});
+      await chrome.storage.local.set({["specter-health:"+ue.id]:health}).catch(()=>U("Page health is ready but could not be saved. Re-scan after reopening."));
     } catch {
       K({ error: true });
     }
     Q(false);
   }, [ne, ee] = De.useState(false), ce = async () => {
     if (N.trim()) try {
-      const w = Ba(N);
+      let rootSize=16;
+      if(/rem\b/i.test(N)){
+        const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+        const [result]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>parseFloat(getComputedStyle(document.documentElement).fontSize)});
+        if(!Number.isFinite(result?.result)||result.result<=0){R('Cannot resolve rem units on this page. Import pixel values instead.');return;}
+        rootSize=result.result;
+      }
+      const w = Ba(N,rootSize);
+      if(!(Object.keys(w.colors).length+w.spacing.length+w.fontSizes.length+w.radii.length)){R("No supported values found. Paste colours, spacing, text sizes or corner radii.");return;}
       const saved = await saveReference(w,"imported"); L(saved); _(""), ee(false), R("");
     } catch {
-      R("Couldn't parse \u2014 needs valid JSON");
+      R("Could not read these tokens. Check the CSS variables or JSON format.");
     }
   }, de = async () => {
     await Di(Ii), C(await bf({heatmap:false})), L(Ii), _(""), ee(false), R("");
@@ -5885,17 +5898,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         (async () => {
           const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
           if (!tab?.id) throw new Error("No active tab.");
-          const [result] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: ld });
-          if (expired) return;
-          const raw = result?.result || "";
-          if (!raw.trim()) { R("No CSS variables found."); return; }
-          const parsed = Ba(raw);
-          if (!(Object.keys(parsed.colors).length + parsed.spacing.length + parsed.fontSizes.length + parsed.radii.length)) { R("No supported tokens found."); return; }
-          const saved=await saveReference(parsed,"detected"); if (!expired) { L(saved); ee(false); R(""); }
+          const [result]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:collectPageValues});
+          if(expired)return;
+          if(!result?.result?.categories)throw new Error('No page values');
+          const values={...result.result,tabId:tab.id};setPageValues(values);
+          await chrome.storage.local.set({['specter-styles:'+tab.id]:values}).catch(()=>R('Values are ready but could not be saved. Export them before closing.'));
         })(),
         new Promise((_, reject) => { timer = setTimeout(() => { expired = true; reject(new Error("timeout")); }, 10000); })
       ]);
-    } catch (error) { R(error.message === "timeout" ? "Page did not respond. Try again." : "Cannot read tokens on this page."); }
+    } catch (error) { R(error.message === "timeout" ? "Page did not respond. Try again." : "Cannot explore this page. Try a normal website."); }
     finally { clearTimeout(timer); g(false); }
   };
 
@@ -5930,7 +5941,6 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     const w = !G;
     await z({ inspectEnabled: w }), w && window.close();
   }, className: "flex items-center justify-center gap-2 rounded-xl px-3 py-3 text-[14px] font-semibold transition active:scale-[.99]", style: { background: G ? "var(--surface2)" : "var(--accent)", color: G ? "var(--text)" : "var(--accent-fg)" }, children: G ? "Stop inspecting" : "Start inspecting" });
-  const inspectHint = c.jsx("span", { className: "inspect-hint", style: { color: "var(--faint)" }, children: G ? "Hover elements on the page \xB7 Esc to stop" : "Then hover any element on the page" });
   const captureTools = c.jsxs("div", { className: "flex gap-2", children: [c.jsxs("button", { onClick: async () => {
     U("");
     const [w] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -5964,12 +5974,6 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     var w;
     return (w = navigator.clipboard) == null ? void 0 : w.writeText(O(_e));
   }, className: "flex-1 rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--text)" }, children: "Copy" }), c.jsx("button", { onClick: () => Ye(O(_e), "specter-consistency.md", "text/markdown"), className: "flex-1 rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--text)" }, children: ".md" })] })] }) : _e != null && _e.error ? c.jsx("span", { className: "text-[12px]", style: { color: "var(--faint)" }, children: "Can't check this page." }) : c.jsx("span", { className: "text-[12px]", style: { color: "var(--faint)" }, children: "Find components (.btn, .card\u2026) that ship different padding, colour, or size across the page." })] })] });
-  const tokenPanel = c.jsxs("div", { className: "relative overflow-hidden rounded-xl", style: { background: "var(--surface)", border: "1px solid var(--border)" }, children: [c.jsx("div", { className: "px-3 pt-3", children: c.jsx("span", { className: "text-[12px] font-semibold", children: "Design tokens" }) }), oe > 0 ? c.jsxs(c.Fragment, { children: [c.jsxs("div", { className: "flex flex-col items-center px-3 py-5", children: [c.jsxs("div", { className: "flex items-center gap-3", children: [c.jsx("span", { className: "text-[52px] font-bold leading-none tabular-nums tracking-tight", style: { color: "var(--accent)" }, children: oe }), c.jsxs("button", { onClick: de, title: "Clear all tokens", className: "flex items-center gap-1 rounded-md px-2 py-1 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--faint)" }, children: [c.jsxs("svg", { width: "13", height: "13", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: [c.jsx("path", { d: "M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" }), c.jsx("path", { d: "M10 11v6M14 11v6" })] }), "Clear"] })] }), c.jsx("span", { className: "mt-1.5 text-[12px] font-medium uppercase tracking-[.12em]", style: { color: "var(--faint)" }, children: "tokens loaded" }), c.jsxs("div", { className: "mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 text-[12px]", style: { color: "var(--muted)" }, children: [c.jsxs("span", { children: [c.jsx("b", { style: { color: "var(--text)" }, children: Object.keys(d.colors).length }), " colours"] }), c.jsxs("span", { children: [c.jsx("b", { style: { color: "var(--text)" }, children: d.spacing.length }), " spacing"] }), c.jsxs("span", { children: [c.jsx("b", { style: { color: "var(--text)" }, children: d.fontSizes.length }), " sizes"] }), c.jsxs("span", { children: [c.jsx("b", { style: { color: "var(--text)" }, children: d.radii.length }), " radii"] })] }), c.jsxs("button", { onClick: () => z({ heatmap: !v.heatmap }), className: "mt-4 flex w-full items-center justify-center gap-2 rounded-lg py-2 text-[12px] font-semibold transition active:scale-[.99]", style: { background: v.heatmap ? "var(--danger)" : "var(--surface2)", color: v.heatmap ? "#fff" : "var(--text)" }, children: [c.jsx("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: c.jsx("path", { d: "M12 2s5 4.5 5 10a5 5 0 0 1-10 0c0-2 1-3.5 1-3.5C8.5 10 12 8 12 2z" }) }), v.heatmap ? "Hide off-token overlay" : "Highlight off-token on page"] })] }), ne ? c.jsxs("div", { className: "border-t p-3", style: { borderColor: "var(--border)" }, children: [c.jsx("textarea", { value: N, onChange: (w) => _(w.target.value), autoFocus: true, placeholder: "Paste new tokens to replace\u2026", className: "h-24 w-full resize-none rounded-lg p-2 text-[12px] outline-none", style: { background: "var(--surface2)", color: "var(--text)", border: "1px solid var(--border)" } }), c.jsxs("div", { className: "mt-2 flex gap-2", children: [c.jsx("button", { onClick: () => {
-    ee(false), _("");
-  }, className: "flex-1 rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--muted)" }, children: "Cancel" }), c.jsx("button", { onClick: ce, className: "flex-1 rounded-lg py-1.5 text-[12px] font-semibold", style: { background: "var(--accent)", color: "var(--accent-fg)" }, children: "Save" })] }), j && c.jsx("span", { className: "mt-1 block text-[12px]", style: { color: "var(--faint)" }, children: j })] }) : c.jsx("button", { onClick: () => ee(true), className: "w-full border-t py-2 text-[12px] font-medium", style: { borderColor: "var(--border)", color: "var(--muted)" }, children: "Replace tokens" })] }) : c.jsxs("div", { className: "p-3", children: [c.jsxs("button", { onClick: Z, disabled: f, className: "mb-2 flex w-full items-center justify-center gap-2 rounded-lg py-2.5 text-[12px] font-semibold transition active:scale-[.99] disabled:opacity-50", style: { background: "var(--accent)", color: "var(--accent-fg)" }, children: [c.jsx("svg", { width: "15", height: "15", viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: "2", strokeLinecap: "round", strokeLinejoin: "round", children: c.jsx("path", { d: "M13 2L3 14h7l-1 8 10-12h-7l1-8z" }) }), f ? "Reading page\u2026" : "Auto-detect tokens from page"] }), c.jsx("div", { className: "mb-2 text-center text-[12px]", style: { color: "var(--faint)" }, children: "reads the site's CSS variables \xB7 or paste manually below" }), c.jsx("textarea", { value: N, onChange: (w) => _(w.target.value), placeholder: `Paste your tokens \u2014 any of:
-\u2022 CSS variables  --color-x: #fff;
-\u2022 plain pairs  bg: white
-\u2022 JSON  { "colors": { ... } }`, className: "h-24 w-full resize-none rounded-lg p-2 text-[12px] outline-none", style: { background: "var(--surface2)", color: "var(--text)", border: "1px solid var(--border)" } }), c.jsxs("span", { className: "mt-1 block text-[12px] leading-snug", style: { color: "var(--faint)" }, children: ["Reads CSS custom properties, plain ", c.jsx("code", { children: "name: value" }), " pairs, or JSON. Colours (hex / rgb / named), spacing, font sizes, radii. Aliases (", c.jsx("code", { children: "var(...)" }), ") are skipped."] }), c.jsx("button", { onClick: ce, className: "mt-2 w-full rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--text)" }, children: "Save tokens" }), j && c.jsx("span", { className: "mt-1 block text-[12px]", style: { color: "var(--faint)" }, children: j })] })] });
   const footer = c.jsxs("footer", { className: "flex items-center justify-center gap-1 pb-1 text-[12px]", style: { color: "var(--faint)" }, children: [c.jsx("span", { children: "Specter \u2014 made by" }), c.jsx("a", { href: "https://eneapapa.com", target: "_blank", rel: "noopener noreferrer", onClick: (w) => {
     w.preventDefault();
     try {
@@ -5980,9 +5984,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   }, className: "cursor-pointer font-semibold", style: { color: "var(--accent)" }, children: "eneapapa.com" })] });
   const clone = Hf.cloneElement;
   const secondary = (element, extra = {}) => clone(element, { ...extra, className: "action action-secondary", style: undefined });
-  const healthAction = secondary(healthPanel.props.children[0].props.children[1], { disabled: le, "aria-busy": le, "aria-label": le ? "Scanning page health" : k?.error ? "Retry page health scan" : k ? "Re-scan page health" : "Scan page health", children: le ? "Scanning…" : k?.error ? "Try again" : k ? "Re-scan" : "Scan" });
+  const healthAction = secondary(healthPanel.props.children[0].props.children[1], { disabled: le, "aria-busy": le, "aria-label": le ? "Scanning page health" : k?.error ? "Retry page health scan" : k ? "Re-scan page health" : "Scan page health", children: [c.jsx(Icon,{name:"scan-line"}),le ? "Scanning…" : k?.error ? "Try again" : k ? "Re-scan" : "Scan"] });
   const review = reviewPanel.props.children;
-  const audit = review[1].props.children, consistency = review[2].props.children;
   const card = (title, action, body) => c.jsxs("section", { className: "tool-card", children: [
     c.jsx("h2", { children: title }), c.jsx("div", { className: "center-action", children: action }), body
   ] });
@@ -5992,33 +5995,41 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     const next={...d,baseline:{...(d.baseline||{}),kind:d.baseline?.kind||"saved",origin: (()=>{try{return new URL(activeSite).origin;}catch{return null;}})(),approved:true,savedAt:d.baseline?.savedAt||Date.now()}};
     await Di(next);L(next);C(await bf({heatmap:false}));
   };
-  let tokenContent;
-  if (oe) {
-    const loaded=tokenPanel.props.children[1].props.children, summary=loaded[0].props.children;
-    tokenContent=c.jsxs("div",{className:"token-loaded",children:[
-      c.jsxs("ol",{className:"reference-steps",children:[
-        c.jsxs("li",{children:[c.jsx("strong",{children:"1. Find values"}),c.jsx("span",{children:d.baseline?.kind==="detected"?"Discovered from this page’s CSS variables.":d.baseline?.kind==="imported"?"Imported from your CSS or JSON.":"Previously saved values; source not recorded."})]}),
-        c.jsxs("li",{children:[c.jsx("strong",{children:"2. Choose a reference"}),c.jsx("span",{children:referenceReady?"Using your saved reference for this site.":baselineState==="different-site"?"This reference belongs to another site. Confirm before comparing.":"Discovered values are not a design standard. Save them as a reference only if you want to compare against them."}),
-          !referenceReady&&c.jsx("button",{className:"action action-secondary",onClick:confirmReference,children:"Use as reference"}),
-          d.baseline?.origin&&c.jsx("small",{children:d.baseline.origin})]}),
-        c.jsxs("li",{children:[c.jsx("strong",{children:"3. Find differences"}),c.jsx("span",{children:hasComparableValues?"Highlight text/background colours and text sizes missing from the reference. Differences need review—not every difference is a bug.":"No colour or text-size values to compare. This overlay does not check spacing or corner radii."})]})
-      ]}),
-      c.jsx("div",{className:"token-counts",children:[Object.keys(d.colors).length+" "+(Object.keys(d.colors).length===1?"colour":"colours"),d.spacing.length+" spacing "+(d.spacing.length===1?"value":"values"),d.fontSizes.length+" text "+(d.fontSizes.length===1?"size":"sizes"),d.radii.length+" "+(d.radii.length===1?"radius":"radii")].map(label=>c.jsx("span",{children:label},label))}),
-      unsupportedColours>0&&c.jsx("p",{className:"review-note",children:unsupportedColours+" unsupported or translucent colour values are not compared."}),
-      secondary(summary[3],{disabled:!canCompare,"aria-pressed":v.heatmap,children:v.heatmap?"Hide differences":"Highlight differences"}),
-      secondary(summary[0].props.children[1]),loaded[1]
-    ]});
-  } else {
-    const setup=tokenPanel.props.children[1].props.children;
-    tokenContent=c.jsxs("div",{className:"token-setup",children:[
-      c.jsx("p",{className:"review-note",children:"Find this page’s CSS values, or import the values you expect."}),
-      clone(setup[2],{"aria-label":"Tokens",placeholder:"CSS variables or JSON",className:"token-input"}),
-      c.jsxs("div",{className:"token-actions",children:[
-        secondary(setup[0],{children:[c.jsx(Icon,{name:"scan-line"}),f?"Reading…":"Detect from page"],disabled:f,"aria-busy":f}),
-        secondary(setup[4],{children:[c.jsx(Icon,{name:"file-input"}),"Import tokens"],disabled:false,onClick:()=>{if(!N.trim()){R("Paste tokens first.");document.querySelector('[aria-label="Tokens"]')?.focus();return;}ce();}})
-      ]}),setup[5]
-    ]});
-  }
+  const referenceCounts=oe?`${Object.keys(d.colors).length} colours · ${d.fontSizes.length} text sizes`:'';
+  const importForm=c.jsxs('div',{className:'token-import',children:[
+    c.jsx('label',{htmlFor:'token-input',className:'review-note',children:'Paste your design system’s CSS variables or JSON.'}),
+    c.jsx('textarea',{id:'token-input','aria-label':'Tokens',className:'token-input',placeholder:'CSS variables or JSON',value:N,onChange:event=>_(event.target.value)}),
+    c.jsxs('button',{className:'action action-secondary',onClick:()=>{if(!N.trim()){R('Paste tokens first.');document.querySelector('[aria-label="Tokens"]')?.focus();return;}ce();},children:[c.jsx(Icon,{name:'file-input'}),'Import tokens']}),
+    j&&c.jsx('p',{role:'alert',className:'review-error',children:j})
+  ]});
+  const tokenTabs=c.jsxs('div',{className:'token-tabs',role:'tablist','aria-label':'Design tokens tools',children:[['explore','Explore this page'],['check','Use your tokens']].map(([mode,label])=>c.jsx('button',{id:'token-tab-'+mode,role:'tab','aria-selected':tokenMode===mode,'aria-controls':'token-panel-'+mode,tabIndex:tokenMode===mode?0:-1,onClick:()=>chooseTokenMode(mode),onKeyDown:event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?'explore':event.key==='End'?'check':mode==='explore'?'check':'explore';chooseTokenMode(next);document.getElementById('token-tab-'+next)?.focus();}},children:label},mode))});
+  const pageTokens=()=>({colors:Object.fromEntries((pageValues?.categories.colours||[]).map((item,index)=>['colour-'+(index+1),item.value])),fontSizes:(pageValues?.categories.typography||[]).map(item=>parseFloat(item.value)),spacing:(pageValues?.categories.spacing||[]).map(item=>parseFloat(item.value)),radii:(pageValues?.categories.corners||[]).map(item=>parseFloat(item.value))});
+  const savePageReference=async()=>{const tokens=pageTokens();const next={...tokens,baseline:{kind:'detected',origin:new URL(pageValues.url).origin,approved:true,savedAt:Date.now()}};await Di(next);L(next);C(await bf({heatmap:false}));chooseTokenMode('check');};
+  const valueLabels={colours:'Colours',typography:'Text sizes',spacing:'Spacing',corners:'Corners'};
+  const tokenContent=c.jsxs('div',{className:'token-tool',children:[tokenTabs,
+    tokenMode==='explore'?c.jsxs('div',{id:'token-panel-explore',role:'tabpanel','aria-labelledby':'token-tab-explore',className:'token-explore',children:[
+      c.jsx('p',{className:'review-note',children:'See the values used here. Select one to find it on the page.'}),
+      c.jsxs('button',{className:'action action-secondary',onClick:Z,disabled:f,'aria-busy':f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':pageValues?'Refresh page values':'Explore page values']}),
+      j&&c.jsx('p',{role:'alert',className:'review-error',children:j}),
+      pageValues&&c.jsxs('div',{className:'page-values',children:[
+        c.jsx('p',{className:'review-note',children:pageValues.limited?'First 5,000 elements checked. These are used values, not approved tokens.':'Used values, not an approved design system.'}),
+        Object.entries(pageValues.categories).map(([category,items])=>items.length?c.jsxs('details',{className:'value-category',open:category==='colours',children:[c.jsxs('summary',{children:[valueLabels[category],c.jsx('small',{children:items.length}),c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('div',{className:'value-list '+(category==='colours'?'colour-values':''),children:items.map(item=>c.jsxs('button',{className:'page-value',onClick:()=>locateHealth(item.nodes,item.value,{source:pageValues,kind:'value',total:item.count}),'aria-label':'Show '+item.value+' on page',children:[category==='colours'&&c.jsx('i',{'aria-hidden':true,style:{background:item.value}}),c.jsx('span',{children:category==='colours'?opaqueColour(item.value)||item.value:item.value}),c.jsx('small',{children:item.count+(item.count===1?' element':' elements')})]},item.value))})]},category):null),
+        c.jsxs('div',{className:'token-secondary-actions',children:[c.jsxs('button',{className:'action action-secondary',onClick:()=>Ye(JSON.stringify(pageTokens(),null,2),'specter-page-values.json','application/json'),children:[c.jsx(Icon,{name:'download'}),'Export values']}),c.jsx('button',{className:'text-action',onClick:savePageReference,children:oe?'Replace reference with these values':'Use as reference'})]})
+      ]})
+    ]}):c.jsxs('div',{id:'token-panel-check',role:'tabpanel','aria-labelledby':'token-tab-check',className:'token-check',children:[
+      c.jsx('p',{className:'review-note',children:'Find colours and text sizes outside your saved design system.'}),
+      oe?c.jsxs('div',{className:'token-reference',children:[
+        c.jsx('strong',{children:referenceReady?'Reference ready':baselineState==='different-site'?'Reference from another site':'Confirm this reference'}),
+        c.jsx('span',{className:'review-note',children:referenceCounts}),
+        !referenceReady&&c.jsx('button',{className:'action action-secondary',onClick:confirmReference,children:'Use for this site'}),
+        d.baseline?.origin&&c.jsx('small',{className:'review-note',children:d.baseline.origin}),
+        c.jsx('button',{className:'action action-secondary',disabled:!canCompare,'aria-pressed':v.heatmap,onClick:()=>z({heatmap:!v.heatmap}),children:v.heatmap?'Hide differences':'Check against tokens'}),
+        c.jsx('p',{className:'review-note',children:'Checks colours and text sizes. Spacing and corners are saved for export; they are not checked yet.'}),
+        unsupportedColours>0&&c.jsx('p',{className:'review-note',children:unsupportedColours+' unsupported or translucent colours are skipped.'}),
+        c.jsxs('details',{className:'reference-manage',children:[c.jsx('summary',{children:'Change reference'}),importForm,c.jsx('button',{className:'text-action',onClick:de,children:'Clear reference'})]})
+      ]}):importForm
+    ]})
+  ]});
   const locateHealth=async(nodes,title,options={})=>{
     const source=options.source||k||reviewResult;
     try{const result=await chrome.tabs.sendMessage(source.tabId,{type:"showReviewFinding",nodes,title,kind:options.kind,total:options.total,url:source.url,documentId:source.documentId},{frameId:source.frameId||0});if(result?.error)U(result.error);else if(!result?.matched)U("Refresh the page and re-scan before locating elements.");else window.close();}catch{U("Refresh the page and re-scan before locating elements.");}
@@ -6028,7 +6039,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const fontSection=fonts.length?c.jsxs("section",{className:"health-fonts","aria-label":"Font families",children:[
     c.jsxs("h3",{children:[c.jsx(Icon,{name:"type"}),"Font families",c.jsx("small",{children:fonts.length})]}),
     fontSource?.scope==="App preview"&&c.jsx("p",{className:"review-note",children:"App preview · declared families"}),
-    fonts.map(font=>c.jsxs("button",{className:"font-row",onClick:()=>locateHealth(font.nodes,font.family,{kind:"font",total:font.count,source:fontSource}),"aria-label":"Show "+font.family+" on page",children:[c.jsx(Icon,{name:"type"}),c.jsx("span",{children:font.family}),c.jsx("small",{children:font.count+" text elements"})]},font.family))
+    fonts.map(font=>c.jsxs("button",{className:"font-row",onClick:()=>locateHealth(font.nodes,font.family,{kind:"font",total:font.count,source:fontSource}),"aria-label":"Show "+font.family+" on page",children:[c.jsx(Icon,{name:"type"}),c.jsx("span",{children:font.family}),c.jsx("small",{children:font.count+(font.count===1?" text element":" text elements")})]},font.family))
   ]}):null;
   const healthBody=k&&!k.error?c.jsxs("div",{className:"health-results",children:[
     c.jsxs("dl",{className:"health-metrics",children:[{name:"Load",value:k.loadMs,kind:"load"},{name:"LCP",value:k.lcpMs,kind:"lcp"},{name:"CLS",value:k.cls},{name:"Requests",value:k.requests},{name:k.weightPartial?"Measured transfer (partial)":"Measured transfer",text:k.weightKb+" KB"}].map(metric=>c.jsxs("div",{children:[c.jsx("dt",{children:metric.name}),c.jsxs("dd",{children:[metric.kind&&c.jsx(TimingDots,{value:metric.value,kind:metric.kind}),metric.text||(metric.value==null?"Not measured":metric.value+(metric.kind?" ms":""))]})]},metric.name))}),
@@ -6064,7 +6075,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       c.jsx("div",{className:"finding-timeline",children:items.map(f=>c.jsxs("button",{className:"finding-row","aria-label":"Show "+(propertyLabel[f.property]||f.property)+" on page",onClick:()=>locateReview(f.nodes,propertyLabel[f.property]||f.property,f),children:[
         c.jsx("span",{className:"finding-dot","aria-hidden":true}),c.jsxs("span",{children:[
           c.jsxs("strong",{children:[propertyLabel[f.property]||f.property,f.status&&c.jsx("em",{children:f.status})]}),
-          c.jsxs("span",{className:"finding-values",children:[c.jsxs("span",{children:[c.jsx("small",{children:"On this element"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.actual}}),c.jsx("code",{title:f.actual,children:["color","background"].includes(f.property)?opaqueColour(f.actual)||f.actual:f.actual})]})]}),c.jsxs("span",{children:[c.jsx("small",{children:f.type==="accessibility"?"What to check":"Most others use"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.expected}}),c.jsx("code",{title:f.expected,children:["color","background"].includes(f.property)?opaqueColour(f.expected)||f.expected:f.expected})]})]})]}),
+          c.jsxs("span",{className:"finding-values",children:[c.jsxs("span",{children:[c.jsx("small",{children:"On this element"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.actual}}),c.jsx("code",{title:f.actual,children:["color","background"].includes(f.property)?opaqueColour(f.actual)||f.actual:displayFindingValue(f.property,f.actual)})]})]}),c.jsxs("span",{children:[c.jsx("small",{children:f.type==="accessibility"?"What to check":"Most others use"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.expected}}),c.jsx("code",{title:f.expected,children:["color","background"].includes(f.property)?opaqueColour(f.expected)||f.expected:displayFindingValue(f.property,f.expected)})]})]})]}),
           c.jsx("p",{className:"finding-advice",children:findingAdvice(f)}),
           c.jsx("small",{className:"locate-hint",children:"Show on page"})
         ]})]},f.id))})
@@ -6075,11 +6086,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   return c.jsxs("div", { className: "specter-app", children: [
     cleanHeader,
     compactHeader&&c.jsxs("nav",{className:"compact-toolbar","aria-label":"Quick controls",children:[
-      clone(inspectAction,{className:"action action-primary",style:undefined,children:[c.jsx(Icon,{name:"scan-line"}),G?"Stop":"Inspect"]}),
+      clone(inspectAction,{className:"action action-primary",style:undefined,children:[c.jsx(Icon,{name:"mouse-pointer-2"}),G?"Stop":"Inspect"]}),
       c.jsx("button",{className:"icon-action","aria-label":"Keyboard shortcuts",title:"Keyboard shortcuts","data-compact-shortcuts":"",onClick:()=>{te(w=>!w);q(false);},children:c.jsx(Icon,{name:"keyboard"})}),
       c.jsx("button",{className:"icon-action","aria-label":"Settings",title:"Settings","data-settings-trigger":"","aria-expanded":V,onClick:()=>{q(w=>!w);te(false);},children:c.jsx(Icon,{name:"settings"})})
     ]}),
-    clone(inspectAction, { className: "action action-primary inspect-action", style: undefined, children: [c.jsx(Icon,{name:"scan-line"}), G ? "Stop inspecting" : "Inspect page"] }),
+    clone(inspectAction, { className: "action action-primary inspect-action", style: undefined, children: [c.jsx(Icon,{name:"mouse-pointer-2"}), G ? "Stop inspecting" : "Inspect page"] }),
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),
     T ? clone(notice, { children: T }) : null,
     c.jsxs("section", { className: "tool-card tokens-section", "aria-label": "Design tokens", children: [
@@ -6090,7 +6101,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     c.jsxs("section", { className: "tool-card review-section", "aria-label": "Design review", children: [
       c.jsx("h2", { children: "Design review" }),
       clone(review[0], { className: "action action-secondary overlay-toggle", role: "switch", "aria-checked": v.a11y, style: undefined, children:[c.jsx(Icon,{name:"accessibility"}),"Accessibility overlay"] }),
-      c.jsxs("button",{className:"action action-secondary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:reviewResult?"refresh-cw":"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Re-scan interface":"Scan interface"]}),
+      c.jsxs("button",{className:"action action-secondary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Re-scan interface":"Scan interface"]}),
       reviewError && c.jsx("p",{role:"alert",className:"review-error",children:reviewError}), reviewBody
     ] }), footer
   ] });

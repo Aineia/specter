@@ -14,7 +14,8 @@ to see what changed.
 - Finds possible differences between matching components.
 - Keeps scan results when you close and reopen the popup.
 - Highlights findings and text using a selected font family.
-- Compares values against a reference you choose or import from code.
+- Explores page colours, text sizes, spacing and corners; select a value to locate it.
+- Checks colours and text sizes against a reference you choose or import from code.
 - Picks colours, including nearby swatches, and takes page or preview screenshots.
 - Downloads findings as Markdown or JSON.
 
@@ -23,7 +24,7 @@ is a bug or that a site passes an accessibility standard.
 
 ## Try it locally
 
-The current development build is **0.4.0**. It isn't a new store release.
+The current development build is **0.4.1**. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 
@@ -88,14 +89,19 @@ CHROME_PATH=/usr/bin/google-chrome npm test --prefix qa
 ```
 
 The tests use rendered pages and real screenshot pixels, with mocked extension
-APIs. We still test sideloaded builds manually for permissions, downloads and
-embedded app previews. Passing fixtures isn't a guarantee that every site works.
+APIs. The separate `node qa/chromium-native.mjs` check installs the actual build in an
+isolated Edge profile and checks scripting, storage, highlights and screenshot
+downloads. Set `EDGE_PATH` if Edge is installed elsewhere. Embedded app previews
+still need testing on the actual target site. Passing fixtures isn't a guarantee that every site works.
 
 `node build-recovery.mjs --firefox` prepares a Firefox test build. With Playwright
 Firefox installed, `node qa/firefox-native.mjs` exercises a temporary add-on.
 The current machine's Firefox test binary fails at profile startup before loading
 the extension, so that native check has not passed. Mozilla lint reports no
 errors, with dynamic HTML warnings in recovered code still requiring review.
+
+The critical review and remaining product gaps are recorded in
+[QA-REVIEW.md](QA-REVIEW.md).
 
 ## Your data
 

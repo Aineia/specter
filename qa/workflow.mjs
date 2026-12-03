@@ -87,19 +87,59 @@ try{
   assert.equal(await popup.locator('.review-section .font-row').count(),0);
   assert(await popup.getByRole('button',{name:'Download Markdown report',exact:true}).isVisible());
   assert(await popup.getByRole('button',{name:'Download JSON report',exact:true}).isVisible());
-  await popup.getByRole('button',{name:'Detect from page',exact:true}).click();
-  await popup.getByText('Discovered from this page’s CSS variables.',{exact:true}).waitFor();
-  assert.equal(await popup.getByRole('button',{name:'Highlight differences',exact:true}).isEnabled(),false);
-  assert.equal(store.tokens.baseline.approved,false);
+  await popup.getByRole('button',{name:'Explore page values',exact:true}).click();
+  await popup.getByText('Used values, not an approved design system.',{exact:true}).waitFor();
+  assert.equal(store.tokens,undefined,'exploring must not overwrite a design reference');
+  await popup.screenshot({animations:"disabled",path:fileURLToPath(new URL('./artifacts/tokens-explore-light.png',import.meta.url)),fullPage:true});
+  await popup.evaluate(()=>scrollTo(0,0));await popup.waitForFunction(()=>!document.querySelector('.compact-toolbar'));
+  await popup.getByRole('button',{name:'Settings',exact:true}).click();
+  await popup.getByRole('button',{name:'Dark',exact:true}).click();
+  await popup.getByRole('button',{name:'Close settings',exact:true}).click();
+  await popup.screenshot({animations:"disabled",path:fileURLToPath(new URL('./artifacts/tokens-explore-dark.png',import.meta.url)),fullPage:true});
+  assert.equal(await popup.evaluate(()=>document.documentElement.scrollWidth),362,'token content must fit the popup');
+  await popup.getByRole('button',{name:'Settings',exact:true}).click();
+  await popup.getByRole('button',{name:'Light',exact:true}).click();
+  await popup.getByRole('button',{name:'Close settings',exact:true}).click();
+
+  assert(await popup.locator('.page-value').count()>0);
   await popup.getByRole('button',{name:'Use as reference',exact:true}).click();
-  await popup.getByText('Using your saved reference for this site.',{exact:true}).waitFor();
+  await popup.getByText('Reference ready',{exact:true}).waitFor();
   assert.equal(store.tokens.baseline.approved,true);
-  assert(await popup.getByRole('button',{name:'Highlight differences',exact:true}).isEnabled());
+  assert(await popup.getByRole('button',{name:'Check against tokens',exact:true}).isEnabled());
+  const savedReference=JSON.stringify(store.tokens);
+  await popup.getByRole('tab',{name:'Explore this page',exact:true}).click();
+  await popup.getByRole('button',{name:'Refresh page values',exact:true}).click();
+  await popup.getByRole('button',{name:'Refresh page values',exact:true}).waitFor();
+  assert.equal(JSON.stringify(store.tokens),savedReference,'refreshing values must preserve an existing reference');
+  const valueButton=popup.locator('.page-value').first();await valueButton.click();
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
+  const marker=fixture.locator('[data-selection-marker]').first();
+  assert.equal(await marker.evaluate(el=>getComputedStyle(el).borderTopWidth),'4px');
+  const markerRect=await marker.boundingBox(),sourceRect=await fixture.locator(store['specter-styles:1'].categories.colours[0].nodes[0].selector).boundingBox();
+  assert(Math.abs(markerRect.x+4-(sourceRect.x-2))<1,'highlight must leave 2px between the element and border');
+
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  await popup.getByRole('tab',{name:'Use your tokens',exact:true}).click();
+  await popup.screenshot({animations:"disabled",path:fileURLToPath(new URL('./artifacts/tokens-reference-light.png',import.meta.url)),fullPage:true});
+  await fixture.evaluate(()=>document.documentElement.style.fontSize='18px');
+  await popup.locator('.reference-manage > summary').click();
+  await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('--font-size-body: 1rem; --colour-text: #000;');
+  await popup.getByRole('button',{name:'Import tokens',exact:true}).click();
+  await popup.waitForFunction(()=>document.querySelector('.token-input').value==='');
+  assert.deepEqual(store.tokens.fontSizes,[18],'CSS rem values must use the inspected page root');
+  await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"text":"#000"},"fontSizes":["1.25rem"]}');
+  await popup.getByRole('button',{name:'Import tokens',exact:true}).click();
+  await popup.waitForFunction(()=>document.querySelector('.token-input').value==='');
+  assert.deepEqual(store.tokens.fontSizes,[22.5],'JSON rem values must use the same inspected-page root');
+  await fixture.evaluate(()=>document.documentElement.style.fontSize='');
+
+
   await popup.getByRole('button',{name:'Scan page health',exact:true}).click();
   await popup.getByRole('button',{name:'Re-scan page health',exact:true}).waitFor();
   const health=popup.locator('.tool-card').filter({has:popup.getByRole('heading',{name:'Page health',exact:true})});
   assert.equal(await health.getByRole('region',{name:'Font families',exact:true}).count(),1);
   assert.equal(await health.locator('.font-row small').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');
+  assert.equal(await health.locator('.health-fonts h3 svg circle').count(),0,'font family icon must be Type rather than the missing-icon fallback');
   assert.equal(await health.locator('.health-fonts h3 small').evaluate(el=>getComputedStyle(el).fontSize),'14px');
   assert.equal(await health.locator('.timing-dots i').first().evaluate(el=>getComputedStyle(el).width),'8px');
   await health.getByRole('button',{name:'Show Arial on page',exact:true}).click();
@@ -114,7 +154,7 @@ try{
   await imageResource.getByRole('button',{name:'Show sample-image.svg on page',exact:true}).click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
-  await popup.screenshot({path:fileURLToPath(new URL('./artifacts/grouped-health.png',import.meta.url)),fullPage:true});
+  await popup.screenshot({animations:"disabled",path:fileURLToPath(new URL('./artifacts/grouped-health.png',import.meta.url)),fullPage:true});
 
   await popup.getByRole('button',{name:"Show Padding on page",exact:true}).click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
@@ -125,7 +165,7 @@ try{
   await popup.getByText('1 resolved',{exact:true}).waitFor();
   assert(!store['specter-review:1'].latest.findings.some(f=>f.property==='padding'));
   assert.equal(store['specter-review:1'].latest.comparison.still,1);
-  await popup.screenshot({path:fileURLToPath(new URL('./artifacts/review-workflow.png',import.meta.url)),fullPage:true});
+  await popup.screenshot({animations:"disabled",path:fileURLToPath(new URL('./artifacts/review-workflow.png',import.meta.url)),fullPage:true});
   await popup.close();
   // The original snapshot identifies the previous document and must not locate
   // matching-looking nodes after a navigation/reload.
@@ -153,6 +193,35 @@ try{
   await fixture.getByRole('button',{name:'Close colour picker',exact:true}).click();
   assert.equal(await swatches.count(),0);
   assert.equal(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).count(),0);
+  const startPicker=async()=>{await fixture.evaluate(()=>{for(const fn of window.__messages)fn({type:'pickColor'},{},()=>{});});await fixture.getByRole('button',{name:'Close colour picker',exact:true}).waitFor();};
+  // Opening the popup ends picking and must not leave capture canvases/feedback.
+  await startPicker();await openPopup();
+  await fixture.waitForFunction(()=>!document.querySelector('[data-specter-picker]'));
+  assert.equal(await fixture.getByRole('group',{name:'Nearby colours'}).count(),0);
+  await popup.close();
+  // The next page tool also owns the screen exclusively.
+  await startPicker();const selected=await fixture.evaluate(scanInterface);
+  await api.tabs.sendMessage(1,{type:'showReviewFinding',nodes:selected.findings[0].nodes,url:selected.url,documentId:selected.documentId,title:'Selected finding'});
+  assert.equal(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).count(),0);
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  // Coalesce fast mouse hardware into one render, using two pixel reads rather
+  // than one read for every nearby sample and every mouse event.
+  await startPicker();
+  await fixture.evaluate(()=>{window.__pixelReads=0;window.__originalPixelRead=CanvasRenderingContext2D.prototype.getImageData;CanvasRenderingContext2D.prototype.getImageData=function(...args){window.__pixelReads++;return window.__originalPixelRead.apply(this,args);};const cover=document.querySelector('[data-specter-picker]');for(let i=0;i<600;i++)cover.dispatchEvent(new MouseEvent('mousemove',{clientX:150+i%2,clientY:280,bubbles:true}));});
+  await fixture.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
+  const reads=await fixture.evaluate(()=>window.__pixelReads);assert(reads<=4,'mouse-event bursts must not cause repeated canvas readback');
+  await fixture.getByRole('button',{name:'Close colour picker',exact:true}).click();
+  await fixture.evaluate(()=>{CanvasRenderingContext2D.prototype.getImageData=window.__originalPixelRead;});
+  const profiler=await context.newCDPSession(fixture);await profiler.send('Performance.enable');await profiler.send('HeapProfiler.collectGarbage');
+  const metric=(entries,name)=>entries.metrics.find(m=>m.name===name)?.value||0;
+  const before=await profiler.send('Performance.getMetrics');
+  for(let cycle=0;cycle<5;cycle++){await startPicker();await fixture.getByRole('button',{name:'Close colour picker',exact:true}).click();assert.equal(await fixture.locator('[data-specter-picker]').count(),0);}
+  await profiler.send('HeapProfiler.collectGarbage');const after=await profiler.send('Performance.getMetrics');
+  const retained=metric(after,'JSHeapUsedSize')-metric(before,'JSHeapUsedSize');assert(retained<5_000_000,'repeated picker sessions should not retain a growing JS heap');
+  const idleBefore=await profiler.send('Performance.getMetrics');await new Promise(done=>setTimeout(done,700));const idleAfter=await profiler.send('Performance.getMetrics');
+  const idleMs=(metric(idleAfter,'TaskDuration')-metric(idleBefore,'TaskDuration'))*1000;assert(idleMs<100,'cleared tools should not keep the renderer busy');
+  console.log('PERF: 600 mouse events used '+reads+' pixel reads; five picker cycles retained '+Math.round(retained/1024)+' KiB JS heap; idle renderer tasks '+idleMs.toFixed(1)+' ms over 700ms.');await profiler.detach();
+
 
   // A saved scan from the previous 50-reference cap must locate the rest
   // immediately; only visible text rectangles should be inserted into the DOM.
@@ -171,7 +240,15 @@ try{
     const pos=calloutPosition(anchor,290,120,320,500);assert(pos.left>=12&&pos.left+290<=308);assert(pos.top>=0&&pos.top+120<=500);
   }
   assert.match(findingAdvice({property:'font-size',expected:'16px'}),/same role/);
-  const sampled=nearbyColors({getImageData:(x,y)=>({data:x<10?[255,0,0,255]:[0,255,0,255]})},40,40,10,10,[0,255,0]);
+  // A saved fractional text-size reference must match the same rendered size.
+  await fixture.reload();
+  await fixture.evaluate(()=>{for(const el of document.querySelectorAll('body *'))el.style.fontSize='14.5px';});
+  store.tokens={colors:{},spacing:[],fontSizes:[14.5],radii:[],baseline:{approved:true,origin}};
+  store.settings={theme:'light',inspectEnabled:false,heatmap:true};
+  await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});
+  await fixture.waitForFunction(()=>document.querySelector('#specter-inspector'));
+  assert.equal(await fixture.locator('.heatchip').count(),0,'fractional text sizes must not produce false mismatches');
+  const sampled=nearbyColors({getImageData:(x,y,w,h)=>{const data=new Uint8ClampedArray(w*h*4);for(let row=0;row<h;row++)for(let col=0;col<w;col++)data.set(x+col<10?[255,0,0,255]:[0,255,0,255],(row*w+col)*4);return {data};}},40,40,10,10,[0,255,0]);
   assert.equal(sampled.length,1);assert.equal(sampled[0].hex,'#ff0000');
   assert.deepEqual(errors,[]);
   console.log('PASS: real DOM consistency scan, stored/reopened results, pinned location, fix and resolved comparison, stale-document guard, Lucide actions, screenshot-based nearby colour selection and cleanup.');

@@ -1,5 +1,5 @@
 import {buildExtension, VERSION} from './build-recovery.mjs';
-import {readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync} from 'node:fs';
+import {readFileSync, writeFileSync, mkdirSync, cpSync, rmSync, readdirSync, renameSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {resolve, dirname} from 'node:path';
@@ -7,6 +7,12 @@ import {fileURLToPath} from 'node:url';
 const root=dirname(fileURLToPath(import.meta.url));
 const output=resolve(root,'Specter-publish');
 mkdirSync(output,{recursive:true});
+// Keep earlier generated releases available without mixing their upload files.
+for(const name of readdirSync(output)){
+  const version=name.match(/^specter-(\d+\.\d+\.\d+)-.*\.zip$/)?.[1];
+  if(version&&version!==VERSION){const archive=resolve(output,'previous-builds',version);mkdirSync(archive,{recursive:true});renameSync(resolve(output,name),resolve(archive,name));}
+}
+
 const zip=(folder,destination)=>execFileSync('python3',['-c',`
 import os,sys,zipfile
 with zipfile.ZipFile(sys.argv[2],'w',zipfile.ZIP_DEFLATED) as archive:
@@ -53,7 +59,9 @@ Add-on > firefox/manifest.json. Normal Firefox distribution requires signing.
 Disable other Specter copies, reload the extension and refresh the test page.
 
 Version ${VERSION} is prepared locally; it has NOT been uploaded to any store.
-Chromium fixtures cover UI, scan workflows and screenshot pixels. Native Firefox
+Chromium fixtures cover UI, scan workflows and screenshot pixels. The native
+Edge check also passes scripting, storage, highlights and a stitched download.
+Native Firefox
 launch testing is currently blocked by the test browser's profile startup error.
 Mozilla lint has no manifest errors; dynamic HTML warnings need reviewer/manual
 attention. Firefox runtime testing and store review remain outstanding.

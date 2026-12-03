@@ -12,6 +12,40 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 Add new user-visible changes here before the next version is prepared.
 
+## 0.4.1 — Local development · 3 December 2026
+
+- Ended colour picking when the popup reopens or another page tool starts.
+  Cancelled pending startup and released canvases/listeners on exit.
+- Coalesced picker redraws into animation frames, batched nearby-colour reads,
+  reused unchanged swatches and suspended active tools in hidden tabs.
+- Added repeat-session cleanup, idle renderer and mouse-event burst checks.
+
+- Stopped colour suggestions based only on shared class names. Comparable solid
+  backgrounds/foregrounds and readable candidate colours are now required.
+  Image, gradient, translucent and blended contexts are skipped rather than guessed.
+- Labelled style comparisons as possible variations, separate from accessibility
+  failures. The inspector now reports uncertainty for layered backgrounds too.
+- Invalidated saved scans from the older comparison schema so unsafe colour
+  suggestions cannot reappear after upgrading.
+- Split Design tokens into Explore this page and Use your tokens. Exploration
+  inventories rendered colours, text sizes, spacing and corners, with locations
+  and JSON export. It never replaces a saved reference automatically.
+- Reduced token-card setup copy and added a compact colour grid. Reference
+  management sits behind Change reference; comparison coverage is stated plainly.
+- Preserved fractional size references and resolved imported rem sizes against
+  the inspected page root instead of assuming 16px.
+- Preserved imported colour transparency and rejected imports with no supported
+  values. Translucent reference colours are skipped rather than treated as opaque.
+- Gave highlights a 4px border with a 2px gap outside the element, retaining the
+  existing fill. Corrected the font-family icon and separated Inspect/Scan icons.
+- Shortened repeated padding values and fixed singular element-count labels.
+- Cached sibling indexes while building scan selectors to avoid repeated work.
+- Added colour-context regression cases and a native Edge test, including an
+  actual stitched PNG download. Recorded the critical review in QA-REVIEW.md.
+
+These remain local development packages. Firefox runtime verification and store
+review are still outstanding; see the reviewer instructions and QA review.
+
 ## 0.4.0 — Local development · 3 December 2026
 
 - Increased font-family counts and element counts to 14px, with 12px supporting

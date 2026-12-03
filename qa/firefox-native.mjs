@@ -6,7 +6,7 @@ import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
 import {connect} from '../specter/node_modules/web-ext-run/lib/firefox/remote.js';
-import {FIREFOX_ID} from '../build-recovery.mjs';
+import {FIREFOX_ID,VERSION} from '../build-recovery.mjs';
 
 const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body style="font-family:Arial;margin:50px"><style>.item{padding:8px;background:white;color:black}</style><button class="item">One</button><button class="item">Two</button><button class="item">Three</button><button class="item" style="padding:16px">Four</button><div style="height:1200px;background:#f4f3f8">Long page</div></body></html>');});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
@@ -26,7 +26,7 @@ try{
   const page=await context.newPage();await page.goto(origin+'/fixture');
   const popup=await context.newPage();await popup.goto('moz-extension://'+uuid+'/popup.html');
   await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();
-  const manifest=await popup.evaluate(()=>browser.runtime.getManifest());assert.equal(manifest.version,'0.4.0');assert(!manifest.permissions.includes('debugger'));
+  const manifest=await popup.evaluate(()=>browser.runtime.getManifest());assert.equal(manifest.version,VERSION);assert(!manifest.permissions.includes('debugger'));
   console.log('Native Firefox popup loaded; manifest and API initialization passed.');
   await page.bringToFront();
   await popup.evaluate(()=>document.querySelector('.review-scan').click());

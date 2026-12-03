@@ -6,7 +6,7 @@ Specter processes inspected pages and screenshots on your device. It has no
 accounts, analytics or service that receives your inspected page content.
 
 Settings, imported design tokens and approved references are saved in local
-extension storage. Interface reviews and Page health results are also saved
+extension storage. Interface reviews, page-value inventories and Page health results are also saved
 locally per tab so you can reopen the popup. They can include page URLs, element
 selectors, short text excerpts, styles and resource URLs. Tab-specific results
 are removed when that tab closes. Removing the extension removes its storage.

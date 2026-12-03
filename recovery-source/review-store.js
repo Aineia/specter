@@ -30,7 +30,7 @@ export async function restoreInterfaceScan(api) {
   const [tab] = await api.tabs.query({ active: true, currentWindow: true });
   if (!tab?.id) return null;
   const entry = (await api.storage.local.get('specter-review:' + tab.id))['specter-review:' + tab.id];
-  if (!entry?.latest || tab.url && entry.latest.pageURL !== tab.url) return null;
+  if (!entry?.latest || entry.latest.schema !== 2 || tab.url && entry.latest.pageURL !== tab.url) return null;
   let stale = true;
   try {
     const [current] = await api.scripting.executeScript({target:{tabId:tab.id,frameIds:[entry.latest.frameId]},func:()=>({url:location.href,documentId:String(performance.timeOrigin)})});

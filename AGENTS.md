@@ -9,6 +9,7 @@
 - Checks: `npm ci --prefix qa && npm test --prefix qa`. Tests use real DOM and
   screenshot pixels with mocked browser APIs. `node qa/firefox-native.mjs`
   separately tests a temporary add-on when Playwright Firefox can launch.
+  `node qa/chromium-native.mjs` tests the real unpacked build in isolated Edge.
   Distinguish fixture checks, native checks and store validation in reports.
 - Package: `node package-release.mjs`. Generated `Specter-publish/` contains
   browser ZIPs, unpacked folders, reviewer source and upload instructions.
@@ -21,6 +22,14 @@
   rectangles, batch DOM writes and redraw only visible rectangles on animation
   frames. Never promise a universal ideal font size or treat discovered tokens
   as an approved reference without confirmation.
+- Keep exploration separate from the approved reference. Scanning page values
+  must never replace imported tokens. Colour comparisons need a known background
+  and a readable candidate; images/layers are unknown, never an automatic pass.
+  Schema 2 invalidates older unsafe saved colour comparisons.
+- Page tools share cleanup through `interaction.js`. Opening the popup ends
+  picking; changing tools cancels the previous picker/selection. Cancel pending
+  picker startup too. Batch pixel reads and redraw per animation frame; suspend
+  active tools in hidden tabs. Avoid periodic full-page scans.
 - Firefox has no Chromium debugger API. Its build substitutes a no-op state
   adapter and explains that state simulation is unavailable. Preserve the
   existing published Firefox extension ID when packaging updates.

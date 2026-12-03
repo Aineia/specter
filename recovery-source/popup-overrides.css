@@ -124,10 +124,6 @@ summary::marker { content: ''; }
 .font-findings > summary { align-items: center; }
 .font-findings > summary > span { margin-left: auto; }
 .font-findings[open] > summary::after { transform: rotate(225deg); margin-top: 5px; }
-.reference-steps { list-style: none; padding: 0 0 0 10px; margin: 0; border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 12px; }
-.reference-steps li { display: flex; flex-direction: column; gap: 5px; font-size: 11px; line-height: 1.5; }
-.reference-steps strong { font-size: 12px; }
-.reference-steps span, .reference-steps small { color: var(--muted); overflow-wrap: anywhere; }
 .health-results { display: flex; flex-direction: column; gap: 12px; font-size: 12px; }
 .health-metrics { margin: 0; }
 .health-metrics > div { display: flex; justify-content: space-between; gap: 8px; padding-block: 3px; }
@@ -166,7 +162,6 @@ html, body { font-size: 14px; }
 .action, .capture-action, .health-results, .font-row { font-size: 14px; }
 .token-actions .action { font-size: 12px; }
 .review-note, .reference-steps li, .reference-steps small, .review-meta, .comparison-counts, .finding-row small, .finding-values small, .locate-hint, .resource-duration, .resource-row a small { font-size: 12px; }
-.reference-steps strong, .finding-row strong, .finding-values code, .resource-row > a > span { font-size: 14px; }
 .finding-values { gap: 10px; }
 .finding-advice { font-size: 12px; line-height: 1.55; color: var(--muted); margin: 9px 0 3px; }
 .font-row { padding-block: 12px; }
@@ -186,3 +181,33 @@ html, body { font-size: 14px; }
 .compact-toolbar { position: fixed; top: 0; left: 0; width: 362px; padding: 8px 12px; box-sizing: border-box; background: var(--bg); border-bottom: 1px solid var(--border); box-shadow: 0 3px 10px #0001; display: flex; align-items: center; gap: 8px; z-index: 40; }
 .compact-toolbar > .action { margin-right: auto; min-height: 36px; }
 .compact-toolbar .icon-action { width: 36px; height: 36px; }
+
+/* Two token jobs, without a permanent setup tutorial. */
+.token-tool, .token-explore, .token-check, .token-import, .token-reference { display:flex; flex-direction:column; gap:10px; min-width:0; }
+.token-tabs { display:flex; gap:4px; padding:4px; background:var(--surface2); border-radius:9px; }
+.token-tabs > button { flex:1; min-height:36px; padding:7px 5px; border-radius:6px; font-size:14px; font-weight:600; color:var(--muted); }
+.token-tabs > button[aria-selected="true"] { color:var(--text); background:var(--surface); box-shadow:0 1px 4px #0002; }
+.token-import .token-input { height:84px; font-size:14px; background:var(--surface2); border:1px solid var(--border); color:var(--text); }
+.token-reference > strong { font-size:14px; }
+.token-reference > small { overflow-wrap:anywhere; }
+.value-category { border-top:1px solid var(--border); }
+.value-category > summary { display:flex; gap:8px; align-items:center; padding:12px 0; cursor:pointer; font-size:14px; font-weight:600; }
+.value-category summary small { font-size:12px; padding:2px 6px; border-radius:5px; background:var(--surface2); color:var(--muted); }
+.value-category summary svg { margin-left:auto; }
+.value-category[open] summary svg { transform:rotate(180deg); }
+.value-list { max-height:240px; overflow:auto; }
+.page-value { display:flex; align-items:center; gap:8px; width:100%; padding:9px 2px; text-align:left; color:var(--text); font-size:14px; border-top:1px solid var(--border); }
+.page-value:hover { background:var(--surface2); }
+.page-value > i { width:20px; height:20px; flex:none; border:1px solid var(--border); border-radius:4px; }
+.page-value > span { min-width:0; overflow-wrap:anywhere; }
+.page-value > small { margin-left:auto; color:var(--muted); white-space:nowrap; font-size:12px; }
+.token-secondary-actions { display:flex; flex-direction:column; gap:8px; padding-top:10px; }
+.text-action, .reference-manage > summary { font-size:12px; color:var(--muted); text-decoration:underline; text-underline-offset:3px; padding:8px 0; cursor:pointer; }
+.reference-manage[open] > summary { margin-bottom:6px; }
+summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--accent); outline-offset:2px; }
+.colour-values { display:grid; grid-template-columns:1fr 1fr; gap:0 10px; }
+.colour-values .page-value { display:grid; grid-template-columns:20px 1fr; gap:3px 7px; }
+.colour-values .page-value > i { grid-row:span 2; }
+.colour-values .page-value > small { margin-left:0; }
+.token-secondary-actions { display:grid; grid-template-columns:1fr 1fr; align-items:center; }
+.token-secondary-actions .action { padding-inline:8px; font-size:12px; }

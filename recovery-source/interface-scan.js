@@ -1,11 +1,16 @@
 // Self-contained: Chrome serializes this function into the inspected frame.
 export function scanInterface(config = {}) {
+  const siblingIndexes=new WeakMap();
+  const siblingIndex=node=>{
+    const parent=node.parentElement;let indexes=siblingIndexes.get(parent);
+    if(!indexes){indexes=new Map();const counts=new Map();for(const child of parent.children){const count=(counts.get(child.tagName)||0)+1;counts.set(child.tagName,count);indexes.set(child,count);}siblingIndexes.set(parent,indexes);}
+    return indexes.get(node);
+  };
   const selector = (el) => {
     if (el.id && document.querySelectorAll('#' + CSS.escape(el.id)).length === 1) return '#' + CSS.escape(el.id);
     const parts = [];
     for (let node = el; node && node !== document.documentElement; node = node.parentElement) {
-      const siblings = [...node.parentElement.children].filter(x => x.tagName === node.tagName);
-      parts.unshift(node.tagName.toLowerCase() + ':nth-of-type(' + (siblings.indexOf(node) + 1) + ')');
+      parts.unshift(node.tagName.toLowerCase() + ':nth-of-type(' + siblingIndex(node) + ')');
     }
     return 'html > ' + parts.join(' > ');
   };
@@ -14,6 +19,40 @@ export function scanInterface(config = {}) {
     return r.width > 0 && r.height > 0 && s.display !== 'none' && s.visibility === 'visible' && !el.closest('[inert],[aria-hidden="true"],[data-specter-ui],[data-specter-capture-ui],#specter-inspector');
   };
   const nodeRef = (el) => ({ selector: selector(el), tag: el.tagName.toLowerCase(), text: (el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 80) });
+  // A class name is not enough evidence that two colours serve the same role.
+  // Resolve only plain, opaque backgrounds; skip image/gradient/blended contexts.
+  const rgb = value => {
+    const match = value.match(/^rgba?\(([^)]+)\)$/);
+    if (!match) return null;
+    const channels=match[1].split(/[, /]+/).map(Number);
+    return channels.length >= 3 && channels.every(Number.isFinite) ? [...channels.slice(0,3),channels[3]??1] : null;
+  };
+  const backdrop = el => {
+    let result=null;
+    for(let node=el;node;node=node.parentElement){
+      const style=getComputedStyle(node);
+      if(Number(style.opacity)!==1 || style.mixBlendMode!=='normal' || style.filter!=='none' || (style.backdropFilter&&style.backdropFilter!=='none')) return null;
+      if(!result){
+        if(style.backgroundImage!=='none')return null;
+        for(const pseudo of ['::before','::after']){
+          const p=getComputedStyle(node,pseudo);
+          if(p.content!=='none'&&p.content!=='normal'&&(p.backgroundImage!=='none'||(rgb(p.backgroundColor)?.[3]||0)>0))return null;
+        }
+        const colour=rgb(style.backgroundColor);
+        if(!colour || (colour[3]!==0&&colour[3]!==1))return null;
+        if(colour[3]===1)result=colour.slice(0,3);
+      }
+    }
+    if(!result)return null;
+    // An overlapping image/canvas is not represented by ancestor CSS colours.
+    const r=el.getBoundingClientRect(),x=Math.max(0,Math.min(innerWidth-1,r.left+r.width/2)),y=Math.max(0,Math.min(innerHeight-1,r.top+r.height/2));
+    if(document.elementsFromPoint(x,y).some(n=>!n.contains(el)&&!el.contains(n)&&(/^(IMG|VIDEO|CANVAS|SVG)$/.test(n.tagName)||getComputedStyle(n).backgroundImage!=='none')))return null;
+    return result;
+  };
+  const contrast=(a,b)=>{
+    const luminance=colour=>colour.slice(0,3).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;}).reduce((sum,v,i)=>sum+v*[.2126,.7152,.0722][i],0);
+    const x=luminance(a),y=luminance(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);
+  };
   const findings = [], groups = new Map(), fonts = new Map();
   const all = [...document.querySelectorAll('body *')], limit = 6000;
   const add = (entry) => {
@@ -42,24 +81,39 @@ export function scanInterface(config = {}) {
     if (!classes.length) continue;
     const key = [el.tagName, classes.join('.'), el.getAttribute('data-variant') || '', el.getAttribute('data-size') || '', el.matches(':disabled'), el.getAttribute('aria-pressed') || ''].join('|');
     const group = groups.get(key) || [];
-    group.push({ ref, values: { padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '), 'font-size': cs.fontSize, color: cs.color, background: cs.backgroundColor, radius: cs.borderRadius } });
+    group.push({ ref, backdrop:backdrop(el), foreground:rgb(cs.color), textOnly:ownText&&!el.children.length, bold:parseFloat(cs.fontWeight)>=700, minimumContrast:parseFloat(cs.fontSize)>=24||(parseFloat(cs.fontSize)>=18.6667&&parseFloat(cs.fontWeight)>=700)?3:4.5, values: { padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '), 'font-size': cs.fontSize, color: cs.color, background: cs.backgroundColor, radius: cs.borderRadius } });
     groups.set(key, group);
   }
   for (const group of groups.values()) {
     if (group.length < 3) continue;
     for (const property of ['padding', 'font-size', 'color', 'background', 'radius']) {
-      const values = new Map();
-      for (const item of group) { const value = item.values[property]; const matches = values.get(value) || []; matches.push(item.ref); values.set(value, matches); }
-      if (values.size < 2) continue;
-      const ranked = [...values.entries()].sort((a,b) => b[1].length - a[1].length);
-      // No clear majority means there is no defensible expected value.
-      if (ranked[0][1].length <= group.length / 2) continue;
-      for (const [actual, nodes] of ranked.slice(1)) add({ type: 'consistency', property, title: property + ' differs in matching components', actual, expected: ranked[0][0], confidence: 'Possible inconsistency', occurrences: nodes.length, nodes: nodes.slice(0, 50), referenceNodes: ranked[0][1].slice(0, 10), explanation: 'Compared with components sharing the same classes and variant state. The common value is a suggestion, not an approved design token.' });
+      const contexts=new Map();
+      for(const item of group){
+        const colourProperty=property==='color'||property==='background';
+        if(colourProperty&&(!item.backdrop||!item.foreground||item.foreground[3]!==1||!item.textOnly))continue;
+        const key=property==='color'?item.backdrop.join(','):property==='background'?item.foreground.join(','):'shared';
+        const items=contexts.get(key)||[];items.push(item);contexts.set(key,items);
+      }
+      for(const items of contexts.values()){
+        if(items.length<3)continue;
+        const values=new Map();
+        for(const item of items){const value=item.values[property],matches=values.get(value)||[];matches.push(item);values.set(value,matches);}
+        if(values.size<2)continue;
+        const ranked=[...values.entries()].sort((a,b)=>b[1].length-a[1].length);
+        if(ranked[0][1].length<=items.length/2)continue;
+        const expected=ranked[0][0],candidate=rgb(expected);
+        for(const [actual,outliers] of ranked.slice(1)){
+          const safe=outliers.filter(item=>property==='color'?candidate?.[3]===1&&contrast(candidate,item.backdrop)>=item.minimumContrast:property==='background'?candidate?.[3]===1&&contrast(item.foreground,candidate)>=item.minimumContrast:property==='font-size'?item.textOnly&&item.backdrop&&item.foreground?.[3]===1&&contrast(item.foreground,item.backdrop)>=(parseFloat(expected)>=24||(parseFloat(expected)>=18.6667&&item.bold)?3:4.5):true);
+          if(!safe.length)continue;
+          const nodes=safe.map(item=>item.ref);
+          add({type:'consistency',property,title:property+' differs in matching components',actual,expected,confidence:'Possible inconsistency',occurrences:nodes.length,nodes:nodes.slice(0,50),referenceNodes:ranked[0][1].slice(0,10).map(item=>item.ref),colourContext:property==='color'||property==='background'?'Solid background and text contrast checked':undefined,explanation:'Compared with components sharing classes, variant state and, for colours, a comparable background or foreground. This is a possible style variation, not an accessibility failure or an approved design token.'});
+        }
+      }
     }
   }
   const preview = [...document.querySelectorAll('iframe')].map(frame => {
     const r = frame.getBoundingClientRect();
     return { url: frame.hasAttribute('srcdoc') ? 'about:srcdoc' : frame.src || 'about:blank', area: Math.max(0, Math.min(r.right,innerWidth)-Math.max(0,r.left))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(0,r.top)) };
   }).filter(x => x.area > innerWidth * innerHeight * .25).sort((a,b) => b.area-a.area);
-  return { schema: 1, url: location.href, documentId: String(performance.timeOrigin), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, scannedAt: Date.now(), inspected, limited: all.length > limit || findings.length >= 150, findings, fonts: [...fonts.values()].sort((a,b) => b.count-a.count), preferredFrameURL: window === top && document.scrollingElement.scrollHeight <= innerHeight + 4 && preview.length === 1 ? preview[0].url : null };
+  return { schema: 2, url: location.href, documentId: String(performance.timeOrigin), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, scannedAt: Date.now(), inspected, limited: all.length > limit || findings.length >= 150, findings, fonts: [...fonts.values()].sort((a,b) => b.count-a.count), preferredFrameURL: window === top && document.scrollingElement.scrollHeight <= innerHeight + 4 && preview.length === 1 ? preview[0].url : null };
 }

@@ -1,3 +1,4 @@
+import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
 import "./browser-api.js";
 import { referenceStatus, opaqueColour } from "./reference.js";
 import { nearbyColors } from "./nearby-colors.js";
@@ -19,7 +20,9 @@ var content = (function() {
   }
   async function bn() {
     const { tokens: a } = await chrome.storage.local.get("tokens");
-    return { ...Ce, ...a ?? {} };
+    const saved={...Ce,...a??{}};
+    saved.colors=Object.fromEntries(Object.entries(saved.colors).map(([key,value])=>[key,opaqueColour(value)]).filter(([,value])=>value));
+    return saved;
   }
   const kt = { white: "#ffffff", black: "#000000", red: "#ff0000", green: "#008000", blue: "#0000ff", yellow: "#ffff00", orange: "#ffa500", purple: "#800080", gray: "#808080", grey: "#808080", silver: "#c0c0c0", transparent: "#00000000", pink: "#ffc0cb", cyan: "#00ffff", magenta: "#ff00ff", lime: "#00ff00", teal: "#008080", navy: "#000080", maroon: "#800000", olive: "#808000", slategray: "#708090", indigo: "#4b0082", violet: "#ee82ee", gold: "#ffd700" };
   function Se(a) {
@@ -64,7 +67,7 @@ var content = (function() {
     return parseFloat(a) || 0;
   }
   function dt(a, r) {
-    return r.length === 0 || r.includes(Math.round(a));
+    return r.length === 0 || r.some(value=>Math.abs(Number(value)-a)<.01);
   }
   function St(a, r) {
     return r.length ? r.reduce((s, o) => Math.abs(o - a) < Math.abs(s - a) ? o : s) : null;
@@ -134,16 +137,23 @@ var content = (function() {
     return r.a < 1 ? `${s} \xB7 ${Math.round(r.a * 100)}%` : s;
   }
   function An(a) {
-    const r = [];
+    const r = [];let known=true,opaque=false;
+    for(let node=a;node;node=node.parentElement){const style=getComputedStyle(node);if(Number(style.opacity)!==1||style.mixBlendMode!=='normal'||style.filter!=='none'||(style.backdropFilter&&style.backdropFilter!=='none'))known=false;}
     let s = a;
     for (; s; ) {
-      const f = He(getComputedStyle(s).backgroundColor);
+      const style=getComputedStyle(s);
+      if(style.backgroundImage!=='none')known=false;
+      for(const pseudo of ['::before','::after']){const p=getComputedStyle(s,pseudo);if(p.content!=='none'&&p.content!=='normal'&&(p.backgroundImage!=='none'||He(p.backgroundColor)))known=false;}
+      const f = He(style.backgroundColor);
+      if(f?.a>=1)opaque=true;
       if (f && r.push({ c: f, node: s }), f && f.a >= 1) break;
       s = s.parentElement;
     }
     let o = { r: 255, g: 255, b: 255 };
     for (let f = r.length - 1; f >= 0; f--) o = yn(r[f].c, o);
-    return { hex: Tt(o), source: r.length ? r[0].node : null };
+    const bounds=a.getBoundingClientRect(),x=Math.max(0,Math.min(innerWidth-1,bounds.left+bounds.width/2)),y=Math.max(0,Math.min(innerHeight-1,bounds.top+bounds.height/2));
+    if(document.elementsFromPoint(x,y).some(node=>!node.contains(a)&&!a.contains(node)&&(/^(IMG|VIDEO|CANVAS|SVG)$/.test(node.tagName)||getComputedStyle(node).backgroundImage!=='none')))known=false;
+    return { hex: Tt(o), source: r.length ? r[0].node : null,known:known&&opaque };
   }
   function Lt(a) {
     return (a.display.includes("flex") || a.display.includes("grid")) && (parseFloat(a.rowGap) > 0 || parseFloat(a.columnGap) > 0);
@@ -176,7 +186,7 @@ var content = (function() {
       return pe > 0 && d.push({ label: "Radius", value: `${pe}px`, status: dt(pe, r.radii) ? "ok" : r.radii.length ? "warn" : "info" }), d.push({ label: "Alt text", value: $.getAttribute("alt") != null ? $.alt ? `\u201C${$.alt.slice(0, 28)}\u201D` : "(empty \u2014 decorative)" : "\u2717 missing", status: $.getAttribute("alt") != null ? "info" : "warn" }), d.push({ label: "Source", value: ((qe = S.split("/").pop()) == null ? void 0 : qe.split("?")[0]) || S, status: "info" }), d.push(...G), { tag: b, width: Math.round(f.width), height: Math.round(f.height), checks: d, tokenOn: 0, tokenTotal: 0, display: o.display, flow: null, hasGap: false };
     }
     const N = ge(o.fontSize), X = dt(N, r.fontSizes), ee = X ? null : St(N, r.fontSizes);
-    d.push({ label: "Font size", value: `${N}px` + (X && r.fontSizes.length ? " \xB7 on scale" : ee != null ? ` \xB7 off scale \u2192 ${ee}px` : ""), status: r.fontSizes.length ? X ? "ok" : "warn" : "info" });
+    d.push({ label: "Font size", value: `${N}px` + (X && r.fontSizes.length ? " \xB7 on scale" : ee != null ? ` \xB7 outside reference scale` : ""), status: r.fontSizes.length ? X ? "ok" : "warn" : "info" });
     const Y = { 100: "Thin", 200: "Extra-light", 300: "Light", 400: "Regular", 500: "Medium", 600: "Semibold", 700: "Bold", 800: "Extra-bold", 900: "Black" }, u = parseInt(o.fontWeight) || 400;
     d.push({ label: "Weight", value: `${u} \xB7 ${Y[u] || ""}`.trim(), status: "info" }), d.push({ label: "Line height", value: o.lineHeight === "normal" ? "normal (auto)" : `${ge(o.lineHeight)}px`, status: "info" }), d.push({ label: "Font family", value: o.fontFamily.split(",")[0].replace(/["']/g, ""), status: "info" });
     const be = o.display, xe = be.includes("flex"), fe = be.includes("grid");
@@ -197,17 +207,19 @@ var content = (function() {
     const ve = Se(o.color), Ee = He(o.backgroundColor), we = An(a), K = we.hex;
     if (p) {
       const $ = Et(ve, r.colors);
-      $ && $.d === 0 ? d.push({ label: "Text colour", value: `${ve} \xB7 ${Ne($.name)}`, status: "ok" }) : d.push({ label: "Text colour", value: $ ? `${ve} \xB7 off-token \u2192 ${Ne($.name)}` : `${ve} \xB7 no tokens`, status: "warn" });
+      $ && $.d === 0 ? d.push({ label: "Text colour", value: `${ve} \xB7 ${Ne($.name)}`, status: "ok" }) : d.push({ label: "Text colour", value: $ ? `${ve} \xB7 outside reference` : `${ve} \xB7 no tokens`, status: "warn" });
     } else d.push({ label: "Text colour", value: ve, status: "info" });
     const A = !(Ee && Ee.a >= 1) && we.source && we.source !== a ? ` \xB7 from <${we.source.tagName.toLowerCase()}>` : "";
-    if (Ee || we.source) if (p) {
+    if(!we.known)d.push({label:"Background",value:"Layered or unspecified — not measured",status:"info"});
+    else if (Ee || we.source) if (p) {
       const $ = Et(K, r.colors);
-      $ && $.d === 0 ? d.push({ label: "Background", value: `${K} \xB7 ${Ne($.name)}${A}`, status: "ok" }) : d.push({ label: "Background", value: $ ? `${K} \xB7 off-token \u2192 ${Ne($.name)}${A}` : `${K}${A}`, status: "warn" });
+      $ && $.d === 0 ? d.push({ label: "Background", value: `${K} \xB7 ${Ne($.name)}${A}`, status: "ok" }) : d.push({ label: "Background", value: $ ? `${K} \xB7 outside reference${A}` : `${K}${A}`, status: "warn" });
     } else d.push({ label: "Background", value: `${K}${A}`, status: "info" });
     else d.push({ label: "Background", value: "transparent", status: "info" });
     const L = Mt(ve, K), R = N >= 24 || N >= 18.66 && (parseInt(o.fontWeight) || 400) >= 700, O = s != null && s.aaa ? R ? 4.5 : 7 : R ? 3 : 4.5, D = s != null && s.aaa ? "AAA" : "AA";
     let U = "";
-    if (L < O && p) {
+    const measurable=we.known&&He(o.color)?.a===1;
+    if (measurable && L < O && p) {
       let $ = null;
       for (const S in r.colors) if (Mt(r.colors[S], K) >= O) {
         const Q = Ct(ve, r.colors[S]);
@@ -215,7 +227,8 @@ var content = (function() {
       }
       $ && (U = ` \u2192 ${Ne($.name)}`);
     }
-    d.push({ label: "Contrast", value: `${L.toFixed(2)} : 1 ${L >= O ? `\xB7 ${D} pass` : U ? `fails ${D}${U}` : `\xB7 fails ${D}`}`, status: L >= O ? "ok" : "warn" });
+    if(!measurable)d.push({label:"Contrast",value:"Cannot measure reliably here. Check the rendered background.",status:"info"});
+    else d.push({ label: "Contrast", value: `${L.toFixed(2)} : 1 ${L >= O ? `\xB7 ${D} pass` : U ? `fails ${D}${U}` : `\xB7 fails ${D}`}`, status: L >= O ? "ok" : "warn" });
     const T = ge(o.borderTopLeftRadius);
     if (T > 0) {
       const $ = dt(T, r.radii), S = $ ? null : St(T, r.radii);
@@ -866,7 +879,7 @@ var content = (function() {
         if (m.visibility === "hidden" || m.display === "none") continue;
         let M = false;
         const y = m.backgroundColor, w = y && !/rgba?\(0,\s*0,\s*0,\s*0\)|transparent/.test(y);
-        if (e.size && (w && norm(y) && !e.has(norm(y)) && (M = true), !M && _t(l) && norm(m.color) && !e.has(norm(m.color)) && (M = true)), !M && t.size && _t(l) && !t.has(Math.round(parseFloat(m.fontSize) || 0)) && (M = true), M) {
+        if (e.size && (w && norm(y) && !e.has(norm(y)) && (M = true), !M && _t(l) && norm(m.color) && !e.has(norm(m.color)) && (M = true)), !M && t.size && _t(l) && !dt(parseFloat(m.fontSize)||0,[...t]) && (M = true), M) {
           const x = l.getBoundingClientRect();
           x.width > 0 && x.height > 0 && O.push(l);
         }
@@ -1095,14 +1108,16 @@ var content = (function() {
     }
     async function on(done, mode = "auto") {
       if (!s() || je) { it("A screenshot is already in progress."); done?.(false); return; }
+      cancelPicker();cancelSelection();await stopInspect();
       je = true;
       try { const result = await launchCapture({ mode, notify: it }); done?.(result); }
       finally { je = false; }
     }
     const frameCaptures = new Map();
-    installFindingOverlay(() => { p || _e(); ft(); return p.shadowRoot; });
+    installFindingOverlay(() => { stopInspect();p || _e(); ft(); return p.shadowRoot; });
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {
+        if(e?.type === "popupOpened"){cancelPicker();n({cancelled:true});return;}
         if (e?.type === "cancelCaptureFrame") { frameCaptures.get(e.requestId)?.abort(); n({ cancelled: true }); return; }
         if (e?.type === "captureFrame") {
           if (frameCaptures.size) { n({ error: "A screenshot is already in progress in this frame." }); return; }
@@ -1125,10 +1140,13 @@ var content = (function() {
       });
     } catch {
     }
-    let Ke = false;
+    let Ke = false,pickerGeneration=0,disposePicker=()=>{};
+    registerPickerCleanup(()=>{pickerGeneration++;disposePicker();disposePicker=()=>{};Ke=false;});
     async function rn() {
       if (!s() || Ke || window.top !== window.self) return;
-      Ke = true;
+      Ke = true;const generation=++pickerGeneration;
+      cancelSelection();await stopInspect();
+      if(generation!==pickerGeneration)return;
       const e = () => new Promise((l) => {
         try {
           chrome.runtime.sendMessage({ type: "capture" }, (m) => l(chrome.runtime.lastError ? null : m));
@@ -1136,19 +1154,25 @@ var content = (function() {
           l(null);
         }
       }), t = () => new Promise((l) => requestAnimationFrame(() => requestAnimationFrame(() => l()))), n = p == null ? void 0 : p.style.visibility;
+      disposePicker=()=>{p&&(p.style.visibility=n||"");};
       p && (p.style.visibility = "hidden"), await t();
+      if(generation!==pickerGeneration)return;
       const i = await e();
+      if(generation!==pickerGeneration)return;
       if (!i) {
-        p && (p.style.visibility = n || ""), Ke = false, it("Couldn't read this page");
+        cancelPicker();it("Couldn't read this page");
         return;
       }
       const c = new Image();
+      disposePicker=()=>{c.onload=null;c.onerror=null;c.src='';p&&(p.style.visibility=n||'');};
       c.onload = () => {
+        if(generation!==pickerGeneration)return;
+        let pickerFrame=0,point=null,previousPalette='';
         const l = c.width / window.innerWidth || window.devicePixelRatio || 1, m = document.createElement("canvas");
         m.width = c.width, m.height = c.height;
         const M = m.getContext("2d", { willReadFrequently: true });
         M.drawImage(c, 0, 0);
-        const y = document.createElement("div");
+        const y = document.createElement("div");y.dataset.specterPicker='';y.dataset.specterUi='';
         y.style.cssText = "position:fixed;inset:0;z-index:2147483646;cursor:none;background:transparent";
         const w = 132, x = 9, g = document.createElement("div");
         g.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${w}px;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2147483647;border:3px solid #fff;box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);transform:translate(-50%,-50%)`;
@@ -1180,31 +1204,32 @@ var content = (function() {
           const ue = Math.min(Math.max(Math.round(I * l), 0), m.width - 1), $e = Math.min(Math.max(Math.round(Z * l), 0), m.height - 1), Ue = M.getImageData(ue, $e, 1, 1).data;
           E = "#" + [Ue[0], Ue[1], Ue[2]].map((at) => at.toString(16).padStart(2, "0")).join(""), z.style.background = E, q.textContent = E.toUpperCase(), g.style.left = I + "px", g.style.top = Z + "px", g.style.opacity = "1", h.style.left = I + "px", h.style.top = Z + w / 2 + 8 + "px", h.style.opacity = "1";
           const colours = nearbyColors(M,m.width,m.height,ue,$e,[Ue[0],Ue[1],Ue[2]]);
-          nearby.replaceChildren();
+          const palette=colours.map(colour=>colour.hex).join(',');
+          if(palette!==previousPalette){previousPalette=palette;nearby.replaceChildren();
           for (const colour of colours) {
             const swatch = document.createElement("button"); swatch.type="button";
             swatch.title=colour.hex.toUpperCase(); swatch.setAttribute("aria-label","Copy nearby colour "+colour.hex.toUpperCase());
             swatch.style.cssText="width:28px;height:28px;flex:none;border:2px solid #fff;border-radius:50%;cursor:pointer;background:"+colour.hex;
             swatch.onclick=event=>{event.preventDefault();event.stopPropagation();E=colour.hex;ae(true,{x:event.clientX,y:event.clientY});}; nearby.append(swatch);
-          }
+          }}
           nearby.style.display=colours.length?"flex":"none";
           nearby.style.left=Math.max(4,Math.min(innerWidth-44,I+90))+"px";
           nearby.style.top=Math.max(28,Math.min(innerHeight-160,Z-70))+"px";
           nearbyLabel.style.display=colours.length?"block":"none";
           nearbyLabel.style.left=Math.max(4,Math.min(innerWidth-100,parseFloat(nearby.style.left)-22))+"px";
           nearbyLabel.style.top=Math.max(4,parseFloat(nearby.style.top)-25)+"px";
-        }, P = (I) => B(I.clientX, I.clientY);
+        }, P = (I) => {point={x:I.clientX,y:I.clientY};if(!pickerFrame)pickerFrame=requestAnimationFrame(()=>{pickerFrame=0;if(generation===pickerGeneration)B(point.x,point.y);});};
         S && B(qe, $);
         const ae = async (I, point) => {
           var Z;
           const at=point||{x:parseFloat(g.style.left)||innerWidth/2,y:parseFloat(g.style.top)||innerHeight/2};
           if(!I){
-            y.removeEventListener("mousemove", P);document.removeEventListener("keydown",V,true);
-            y.remove();g.remove();h.remove();nearby.remove();nearbyLabel.remove();closePicker.remove();Ke=false;p&&(p.style.visibility=n||"");return;
+            cancelPicker();return;
           }
           if(I){
             let message;
             try{const copied=E;if(!navigator.clipboard?.writeText)throw new Error();await navigator.clipboard.writeText(copied);message="Copied "+copied.toUpperCase();}catch{message="Could not copy. Try again.";}
+            if(generation!==pickerGeneration)return;
             document.querySelectorAll("[data-picker-feedback]").forEach(node=>node.remove());
             const feedback=document.createElement("div");feedback.dataset.pickerFeedback="";feedback.setAttribute("role","status");feedback.dataset.specterUi="";feedback.textContent=message;
             feedback.style.cssText="position:fixed;z-index:2147483647;pointer-events:none;background:#18181d;color:#fff;border-radius:8px;padding:7px 10px;font:600 12px system-ui;box-shadow:0 4px 16px #0003";
@@ -1212,16 +1237,23 @@ var content = (function() {
             document.documentElement.append(feedback);setTimeout(()=>feedback.remove(),1600);
           }
         }, ke = (I) => {
-          I.preventDefault(), I.stopPropagation(), ae(true,{x:I.clientX,y:I.clientY});
+          I.preventDefault();I.stopPropagation();cancelAnimationFrame(pickerFrame);pickerFrame=0;B(I.clientX,I.clientY);ae(true,{x:I.clientX,y:I.clientY});
         }, _ = (I) => {
           I.preventDefault(), ae(false);
         }, V = (I) => {
           I.key === "Escape" && (I.preventDefault(), I.stopPropagation(), ae(false));
         };
+        disposePicker=()=>{
+          cancelAnimationFrame(pickerFrame);pickerFrame=0;
+          y.removeEventListener('mousemove',P);y.removeEventListener('click',ke,true);y.removeEventListener('contextmenu',_,true);document.removeEventListener('keydown',V,true);
+          y.remove();g.remove();h.remove();nearby.remove();nearbyLabel.remove();closePicker.remove();
+          document.querySelectorAll('[data-picker-feedback]').forEach(node=>node.remove());
+          m.width=m.height=v.width=v.height=0;c.onload=c.onerror=null;c.src='';p&&(p.style.visibility=n||'');
+        };
         closePicker.onclick=event=>{event.preventDefault();event.stopPropagation();ae(false);};
         y.addEventListener("mousemove", P), y.addEventListener("click", ke, true), y.addEventListener("contextmenu", _, true), y.addEventListener("wheel", (I) => I.preventDefault(), { passive: false }), y.addEventListener("touchmove", (I) => I.preventDefault(), { passive: false }), document.addEventListener("keydown", V, true);
       }, c.onerror = () => {
-        p && (p.style.visibility = n || ""); Ke = false;
+        if(generation===pickerGeneration){cancelPicker();it("Could not open the colour picker. Try again.");}
       }, c.src = i;
     }
     function it(e, t) {
@@ -1470,6 +1502,8 @@ var content = (function() {
       } catch (error) { console.warn("Specter: could not persist stop", error); }
     }
     function mo() {
+      cancelPicker();
+      if(a)return;
       p ? ft() : _e(), a = true, et(), b == null || b.addEventListener("click", go), document.addEventListener("mousemove", en, true), document.addEventListener("keydown", ln, true), document.addEventListener("keyup", tn, true), document.addEventListener("mousedown", cn, true), document.addEventListener("click", dn, true), window.addEventListener("scroll", rt, true), window.addEventListener("resize", rt, true);
     }
     function ho() {
@@ -1482,14 +1516,17 @@ var content = (function() {
       }
       a = false, r = false, u = null, fe = false, K = false, k = false, A = L = null, oe = false, re.length = 0, Te && Me && (Me.style.display = "none", Te = false), ye && (ye = false, le && (le.innerHTML = "")), ce && (ce.innerHTML = ""), document.removeEventListener("mousemove", en, true), document.removeEventListener("keydown", ln, true), document.removeEventListener("keyup", tn, true), document.removeEventListener("mousedown", cn, true), document.removeEventListener("click", dn, true), window.removeEventListener("scroll", rt, true), window.removeEventListener("resize", rt, true), fo();
     }
+    function suspendTools(){cancelPicker();cancelCapture();U&&Kt(false);U=false;ne&&Qt(false);ne=false;ho();}
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTools();else pn(false);});
     async function pn(e = true) {
+      if(document.hidden){suspendTools();return;}
       s() && (d = await hn(), f = await bn(), f = referenceStatus(f, location.href) === "ready" ? f : { ...f, colors:{},spacing:[],fontSizes:[],radii:[] }, p && ft(), !!d.heatmap !== U ? (U = !!d.heatmap, Kt(U)) : U && e && bt(), !!d.a11y !== ne && (ne = !!d.a11y, Qt(ne)), d.inspectEnabled ? mo() : ho());
     }
     watchTheme(() => d?.theme, () => ft());
     chrome.storage.onChanged.addListener((e, t) => {
       t === "local" && (e.settings || e.tokens) && pn(!!e.tokens);
     }), window.addEventListener("pagehide", () => {
-      cancelCapture(); for (const controller of frameCaptures.values()) controller.abort();
+      cancelPicker();cancelCapture(); for (const controller of frameCaptures.values()) controller.abort();
       U && Kt(false), ne && Qt(false);
     }), document.addEventListener("mousemove", (e) => {
       qe = e.clientX, $ = e.clientY, S = true;

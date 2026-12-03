@@ -33,7 +33,7 @@ var background = (function() {
   }
   const V = q(() => {
     registerCaptureMessages();
-    chrome.tabs.onRemoved?.addListener((tabId) => chrome.storage.local.remove(["specter-review:" + tabId,"specter-health:" + tabId]));
+    chrome.tabs.onRemoved?.addListener((tabId) => chrome.storage.local.remove(["specter-review:" + tabId,"specter-health:" + tabId,"specter-styles:" + tabId]));
     var d;
     chrome.runtime.onMessage.addListener((t, i, c) => {
       var n;

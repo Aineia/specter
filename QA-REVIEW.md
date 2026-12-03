@@ -1,0 +1,109 @@
+# Specter 0.4.1 review
+
+Reviewed 3 December 2026. This records implementation checks and an internal UX
+review, not a user study or a claim that every website works.
+
+## Verdict
+
+Specter is useful for investigating a page and checking a fix. It is not yet a
+comprehensive accessibility auditor or a project-wide regression platform.
+The most damaging issue was a convincing-looking recommendation without enough
+evidence: a majority text colour could be suggested against the wrong background.
+That behaviour has been corrected; uncertain cases are deliberately omitted.
+
+## Bugs addressed
+
+| Finding | Result |
+|---|---|
+| Dark text suggested for a dark/image-backed component | Colour checks require comparable, known solid contexts and readable candidates. Images, gradients, alpha, blending and overlays are skipped. |
+| Suggested smaller type could require stronger contrast | Candidate font size is checked against the target text/background before inclusion. |
+| Old saved findings could restore unsafe suggestions | Scan schema changed; older results require a fresh scan. |
+| Inspector could label guessed background contrast as a pass | Uncertain backgrounds now say they cannot be measured reliably. Nearest palette/size values are not presented as automatic replacements. |
+| Exploring values could overwrite imported tokens | Page inventory and approved reference are separate. Replacing the reference requires an explicit action. |
+| Fractional text sizes were rounded before comparison | Reference matching preserves decimals with a small tolerance. |
+| Imported rem sizes assumed a 16px root | CSS and JSON size imports resolve rem against the active page root, or report that resolution is unavailable. |
+| Alpha was lost during token parsing | Transparency is preserved; unsupported/translucent comparison values are explicitly skipped. Empty unsupported imports show an error. |
+| Picker stayed active across actions | Opening the popup, selecting a finding, starting capture or inspecting ends picking. Pending startup is invalidated; canvases, feedback and listeners are cleaned up. |
+| Picker processed every mouse event and repeatedly rebuilt swatches | Drawing is coalesced per animation frame. Nearby sampling uses one pixel block, unchanged swatches are reused, and hidden tabs suspend active tools. |
+| Highlight border crowded the element | A 4px border sits 2px outside it; the existing fill remains. |
+| Missing font icon rendered as an alert | The local Lucide Type asset is included and tested. Inspect uses a pointer; scans use scan lines. |
+| Dense, repetitive setup and padding copy | Removed the three-step tutorial. Repeated padding is displayed as CSS shorthand, and singular element counts are corrected. |
+| Large scans repeatedly traversed the same siblings | Sibling indexes are cached while generating selectors. |
+
+The contrast thresholds used for known text/background pairs follow the
+[W3C contrast guidance](https://www.w3.org/WAI/WCAG22/Understanding/contrast-minimum).
+Passing that limited calculation does not establish WCAG conformance.
+
+## UX review
+
+- **First use:** Explore this page provides a direct action with no reference
+  setup. Results distinguish used values from an approved design system.
+- **Working with a library:** Use your tokens provides import and a single
+  comparison action. Change reference contains the less frequent management work.
+  The chosen mode is remembered.
+- **Understanding a value:** Colour swatches and element counts support page
+  location. Colours use a compact grid; other categories collapse independently.
+  Values can be exported without turning them into a reference.
+- **Understanding a finding:** Actual/common values, specific guidance and Show
+  on page explain the evidence. Style variations are separate from accessibility
+  checks. Padding values no longer repeat four identical numbers.
+- **Working in limited space:** The popup stays 362px wide, with a compact scroll
+  toolbar and bounded menus. Successful page selections close the native popup
+  so it cannot cover the callout. Highlights have a space-aware arrow callout.
+- **Controls:** Inspect, Scan, capture and reference management have separate
+  roles. Keyboard tabs, focus indication, dismissal and theme switching are checked.
+
+The remaining UX weakness is the amount of information in a narrow popup. The
+next substantial navigation change should be evaluated as a persistent workspace
+for results, rather than adding more permanent buttons to this popup.
+
+## Validation
+
+- Chrome-rendered UI and workflow checks: light/dark/System themes, menu bounds,
+  keyboard dismissal, token import/exploration/reference separation, saved scans,
+  value/font location, picker copying and explicit exit.
+- Thirteen colour/type context cases cover the reported dark-background failure,
+  unsafe majority colours, gradients/images, opacity, pseudo-element overlays,
+  valid solid comparisons and text-size contrast changes.
+- A 2,000-element fixture completes within the test's 5-second bound; one local
+  run measured 106ms. This is a fixture measurement, not a benchmark for all sites.
+- Nineteen screenshot cases check real rendered pixels, nested scroll areas,
+  preview cropping, limits, cancellation, failure cleanup and capture sequencing.
+- Native Edge smoke test: actual temporary extension installation, popup,
+  permissions, scripting, local storage, content messaging, highlights and a full
+  stitched PNG download. One run produced a 992 × 1356 PNG. Native capture tests
+  use the actual browser viewport, because emulated CDP dimensions can differ
+  from `captureVisibleTab` output.
+- Resource fixture: 600 mouse events produced two pixel reads; five picker open/close cycles retained 274 KiB of JS heap after GC; idle renderer work measured 0.5ms over 700ms after cleanup. These are local fixture measurements, not a guarantee for every machine or page.
+- Visual inspection covers the token modes, typography, icons, spacing and menu
+  screenshots in `qa/artifacts/` (local artifacts, not committed).
+
+Run `npm test --prefix qa` and `node qa/chromium-native.mjs` after building.
+
+## Remaining issues and product gaps
+
+1. **Firefox runtime verification:** its test browser fails at profile startup
+   before loading the add-on. Manifest lint is a separate check, not proof of
+   runtime behaviour. Firefox store review also needs to assess the disclosed
+   missing original 0.2.0 authoring source and dynamic HTML warnings.
+2. **Partial accessibility coverage:** missing descriptions/names and supported
+   solid-colour checks do not replace keyboard, focus-order, semantics, screen
+   reader or full WCAG testing. Layered backgrounds need visual investigation.
+3. **Token membership is not token usage:** current reference checking compares
+   supported colour values and text sizes. It does not prove that code uses
+   `var(--correct-token)`, enforce semantic roles, or check spacing/corners against
+   the reference. The UI states that coverage. Exploration inventories active
+   rendered values, not unused tokens, all breakpoints or hidden component states.
+4. **One approved reference:** the current model is not a multi-project library
+   manager. Cross-site use requires confirmation. Add a deliberate project model
+   before promising team-wide governance.
+5. **Review history is tab-local:** closing the popup preserves results; closing
+   the tab removes its review/health/inventory records. A durable project baseline
+   and multi-page comparison are still needed for future regression workflows.
+6. **Bounded coverage:** scans cap element counts; fonts keep up to 500 references
+   and individual value samples up to 50. Highlight counts explain sampled results.
+   Closed shadow roots, restricted frames and virtualised/unmounted content cannot
+   be treated as fully inspected. Test real editor previews before claiming support.
+
+The next priorities are reliable project baselines and verified token bindings.
+More summary scores or additional audit buttons would not resolve these gaps.

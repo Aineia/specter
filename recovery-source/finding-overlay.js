@@ -1,18 +1,20 @@
+import {cancelPicker,registerSelectionCleanup} from "./interaction.js";
 import { calloutPosition } from "./finding-copy.js";
 export function installFindingOverlay(getRoot) {
   let overlay, keyHandler, frame=0, detach=()=>{};
   const clear=()=>{cancelAnimationFrame(frame);detach();overlay?.remove();overlay=null;document.removeEventListener('keydown',keyHandler,true);};
+  registerSelectionCleanup(clear);
   chrome.runtime.onMessage.addListener((message,sender,respond)=>{
     if(message?.type!=='showReviewFinding')return;
-    clear();
+    cancelPicker();clear();
     if(message.url!==location.href||message.documentId!==String(performance.timeOrigin)){respond({error:'The page changed. Re-scan before locating this finding.'});return;}
-    const all=message.kind==='font',nodes=[];
+    const fontSelection=message.kind==='font',all=fontSelection||message.kind==='value',nodes=[];
     for(const ref of message.nodes||[]){
       let el;try{el=document.querySelector(ref.selector);}catch{}
-      const sameFont=!all||getComputedStyle(el||document.documentElement).fontFamily.split(',')[0].replace(/["']/g,'').trim()===message.title;
+      const sameFont=!fontSelection||getComputedStyle(el||document.documentElement).fontFamily.split(',')[0].replace(/["']/g,'').trim()===message.title;
       if(el&&sameFont&&el.tagName.toLowerCase()===ref.tag&&(el.textContent||'').trim().replace(/\s+/g,' ').slice(0,80)===ref.text)nodes.push(el);
     }
-    if(all&&nodes.length<(message.total||0)){
+    if(fontSelection&&nodes.length<(message.total||0)){
       const seen=new Set(nodes);
       for(const el of document.querySelectorAll('body *')){
         if(nodes.length>=500)break;
@@ -29,7 +31,7 @@ export function installFindingOverlay(getRoot) {
     const callout=document.createElement('div');callout.setAttribute('role','tooltip');callout.dataset.findingCallout='';
     callout.style.cssText='position:fixed;box-sizing:border-box;max-width:min(290px,calc(100vw - 24px));padding:10px 12px;background:#17171d;color:#fff;border:1px solid '+colour+';border-radius:9px;box-shadow:0 5px 22px #0004;font:14px/1.5 system-ui;pointer-events:none;z-index:2';
     const heading=document.createElement('strong');heading.style.cssText='display:block;font-size:14px;margin-bottom:3px';heading.textContent=message.title||'Selected element';
-    const detail=document.createElement('div');detail.textContent=message.advice|| (all?'All matching text is highlighted.':message.actual?`Scanned: ${message.actual}. ${message.expected?'Common value: '+message.expected+'. ':''}Check whether this difference is intentional.`:'This is the element from your scan.');
+    const detail=document.createElement('div');detail.textContent=message.advice|| (all?'Matching elements are highlighted.':message.actual?`Scanned: ${message.actual}. ${message.expected?'Common value: '+message.expected+'. ':''}Check whether this difference is intentional.`:'This is the element from your scan.');
     const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');arrow.dataset.calloutArrow='';
     arrow.style.cssText='position:absolute;width:10px;height:10px;background:#17171d;transform:rotate(45deg);pointer-events:none';
     callout.append(heading,detail,arrow);
@@ -43,12 +45,12 @@ export function installFindingOverlay(getRoot) {
       for(const node of all?nodes:[nodes[index]]){
         if(!node.isConnected)continue;
         let rects=[node.getBoundingClientRect()];
-        if(all){rects=[];for(const child of node.childNodes)if(child.nodeType===3&&child.textContent.trim()){const range=document.createRange();range.selectNodeContents(child);rects.push(...range.getClientRects());}}
-        for(const r of rects){if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;const marker=document.createElement('div');marker.dataset.selectionMarker='';marker.style.cssText=`position:fixed;left:${r.left-2}px;top:${r.top-2}px;width:${r.width+4}px;height:${r.height+4}px;border:3px solid ${colour};border-radius:3px;background:${all?'rgba(224,64,251,.13)':'rgba(37,99,235,.08)'};pointer-events:none`;fragment.append(marker);}
+        if(fontSelection){rects=[];for(const child of node.childNodes)if(child.nodeType===3&&child.textContent.trim()){const range=document.createRange();range.selectNodeContents(child);rects.push(...range.getClientRects());}}
+        for(const r of rects){if(r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;const marker=document.createElement('div');marker.dataset.selectionMarker='';marker.style.cssText=`position:fixed;box-sizing:border-box;left:${r.left-6}px;top:${r.top-6}px;width:${r.width+12}px;height:${r.height+12}px;border:4px solid ${colour};border-radius:3px;background:${all?'rgba(224,64,251,.13)':'rgba(37,99,235,.08)'};pointer-events:none`;fragment.append(marker);}
       }
       markers.replaceChildren(fragment);
       const r=nodes[index].getBoundingClientRect();
-      if(all&&message.total>nodes.length)detail.textContent=`${nodes.length} matching text elements are selected (${message.total} found in the scan).`;
+      if(all&&message.total>nodes.length)detail.textContent=`${nodes.length} matching elements are selected (${message.total} found in the scan).`;
       const pos=calloutPosition(r,callout.offsetWidth||290,callout.offsetHeight||100,innerWidth,innerHeight);
       callout.style.left=pos.left+'px';callout.style.top=pos.top+'px';callout.dataset.placement=pos.side;
       arrow.style.left=pos.arrow+'px';arrow.style.top=pos.side==='bottom'?'-6px':'auto';arrow.style.bottom=pos.side==='top'?'-6px':'auto';
