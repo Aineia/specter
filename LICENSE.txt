@@ -1,0 +1,20 @@
+Specter — design inspector
+Copyright © 2026 Eni (eneapapa.com). All rights reserved.
+
+This software and its source code are the proprietary work of the author,
+published at eneapapa.com.
+
+You may install and use the published browser extension for its intended
+purpose. You may NOT, without the author's prior written permission:
+
+  • copy, reproduce, or republish the source code or assets, in whole or part;
+  • redistribute, sell, sublicense, or rebrand this extension or a derivative
+    of it under your own or any other name;
+  • claim authorship of this work or present it as your own.
+
+"Specter", the spectral-eye mark, and the eneapapa.com brand are the property
+of the author. Unauthorized commercial use or redistribution is prohibited.
+
+Built with WXT, React, and the Geist typeface (their own licenses apply).
+
+Contact: revonatio@gmail.com · eneapapa.com

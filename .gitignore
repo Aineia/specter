@@ -1,0 +1,28 @@
+# Dependencies and generated builds
+**/node_modules/
+**/.output/
+**/.wxt/
+/Specter-test-chromium/
+/qa/artifacts/
+**/_metadata/
+*.zip
+*.crx
+*.xpi
+*.log
+
+# Machine files and credentials
+.DS_Store
+._*
+.env
+.env.*
+*.pem
+*.key
+.aws/
+.codex/
+.agents/
+.idea/
+.vscode/
+
+# Local planning notes (kept in the workspace, not published)
+/SPECTER-PRODUCT-REVIEW.md
+/RECOVERY-NOTES.txt

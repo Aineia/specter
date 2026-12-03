@@ -1,0 +1,144 @@
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { scanInterface } from '../recovery-source/interface-scan.js';
+import { runInterfaceScan, restoreInterfaceScan } from '../recovery-source/review-store.js';
+import { referenceStatus, opaqueColour } from '../recovery-source/reference.js';
+import { nearbyColors } from '../recovery-source/nearby-colors.js';
+
+const root=resolve(fileURLToPath(new URL('../Specter-test-chromium',import.meta.url)));
+const server=createServer(async(req,res)=>{
+  if(req.url==='/sample-image.svg'){res.setHeader('Content-Type','image/svg+xml');await new Promise(done=>setTimeout(done,60));return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="red"/></svg>');}
+  if(req.url==='/fixture'){res.setHeader('Content-Type','text/html');return res.end('<!doctype html><html><body style="font-family:Arial;margin:60px"><style>:root{--brand:#ff0000;--font-size-body:16px;--space-1:8px}.test-btn{padding:8px;background:white;color:black;border:1px solid black}</style><button id="a" class="test-btn">One</button><button id="b" class="test-btn">Two</button><button id="c" class="test-btn">Three</button><button id="outlier" class="test-btn" style="padding:16px">Four</button><img id="missing" width="12" height="12" src="/sample-image.svg"><div style="position:absolute;top:250px;left:100px;width:50px;height:100px;background:#ff0000"></div><div style="position:absolute;top:250px;left:150px;width:50px;height:100px;background:#00ff00"></div></body></html>');}
+  const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!path.startsWith(root+'/')){res.writeHead(403);return res.end();}
+  try{res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream');res.end(await readFile(path));}catch{res.writeHead(404);res.end();}
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const context=await browser.newContext({viewport:{width:900,height:700},permissions:['clipboard-read','clipboard-write']});
+const store={settings:{theme:'light',inspectEnabled:false,heatmap:true}};
+let fixture, popup; const errors=[];
+const api={
+  tabs:{query:async()=>[{id:1,url:origin+'/fixture'}],sendMessage:async(id,message)=>fixture.evaluate(message=>{
+    let response;for(const fn of window.__messages)fn(message,{},value=>{response=value;});return response;
+  },message)},
+  scripting:{executeScript:async({func,args=[]})=>[{frameId:0,result:await fixture.evaluate(({source,args})=>(0,eval)('('+source+')')(...args),{source:func.toString(),args})}]},
+  storage:{local:{get:async key=>({[key]:store[key]}),set:async patch=>Object.assign(store,patch)}}
+};
+await context.exposeBinding('extensionBridge',async(_,type,payload)=>{
+  if(type==='get')return api.storage.local.get(payload);
+  if(type==='set')return api.storage.local.set(payload);
+  if(type==='query')return api.tabs.query();
+  if(type==='execute')return [{frameId:0,result:await fixture.evaluate(({source,args})=>(0,eval)('('+source+')')(...args),payload)}];
+  if(type==='send')return api.tabs.sendMessage(1,payload);
+  if(type==='capture')return 'data:image/png;base64,'+(await fixture.screenshot()).toString('base64');
+});
+await context.addInitScript(()=>{
+  const event=()=>({addListener(){},removeListener(){}});window.__messages=[];
+  window.chrome={runtime:{id:'test',getURL:path=>location.origin+'/'+path,onMessage:{addListener(fn){window.__messages.push(fn);}},connect:()=>({onMessage:event(),onDisconnect:event(),postMessage(){},disconnect(){}}),sendMessage:(message,cb)=>{const p=window.extensionBridge('capture');if(cb)p.then(cb);return p;}},
+    tabs:{query:()=>window.extensionBridge('query'),sendMessage:(id,message)=>window.extensionBridge('send',message),create(){}},
+    storage:{local:{get:(key,cb)=>{const p=window.extensionBridge('get',key);if(cb)p.then(cb);return p;},set:patch=>window.extensionBridge('set',patch)},onChanged:event()},
+    scripting:{executeScript:({func,args=[]})=>window.extensionBridge('execute',{source:func.toString(),args})}};
+});
+const openPopup=async()=>{popup=await context.newPage();popup.on('pageerror',e=>errors.push(e.message));await popup.setViewportSize({width:362,height:600});await popup.goto(origin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();};
+try{
+  fixture=await context.newPage();fixture.on('pageerror',e=>errors.push(e.message));await fixture.goto(origin+'/fixture');
+  await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});
+  await fixture.waitForFunction(()=>document.querySelector('#specter-inspector'));
+  assert.equal(await fixture.locator('.heatchip').count(),0,'no empty red badge with an old enabled setting');
+  assert.equal(referenceStatus({},origin),'missing');
+  assert.equal(referenceStatus({baseline:{approved:false,origin}},origin),'unconfirmed');
+  assert.equal(referenceStatus({baseline:{approved:true,origin}},origin),'ready');
+  assert.equal(referenceStatus({baseline:{approved:true,origin}},'https://other.example'),'different-site');
+  assert.equal(await fixture.evaluate(opaqueColour,'#FF0000'),'#ff0000');
+  assert.equal(await fixture.evaluate(opaqueColour,'rgba(255,0,0,.5)'),null);
+  assert.equal(await fixture.evaluate(opaqueColour,'var(--brand)'),null);
+
+  const initial=await runInterfaceScan(api,scanInterface);
+  assert(initial.findings.some(f=>f.property==='padding'));
+  assert(initial.findings.some(f=>f.property==='alt'));
+  assert(initial.fonts.find(f=>f.family==='Arial').count>=4);
+  const restored=await restoreInterfaceScan(api);assert.equal(restored.stale,false);
+  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).waitFor();
+  assert(await popup.locator('.finding-row').count()>=2);
+  assert(await popup.locator('.lucide-icon').count()>=6);
+  assert.equal(await popup.locator('.finding-group').count(),2);
+  assert.equal(await popup.locator('.scan-totals > div + div').evaluate(el=>getComputedStyle(el).borderLeftWidth),'1px');
+  assert.equal(await popup.getByLabel('Report format').count(),0);
+  assert.equal(await popup.locator('.review-section .font-row').count(),0);
+  assert(await popup.getByRole('button',{name:'Download Markdown report',exact:true}).isVisible());
+  assert(await popup.getByRole('button',{name:'Download JSON report',exact:true}).isVisible());
+  await popup.getByRole('button',{name:'Detect from page',exact:true}).click();
+  await popup.getByText('Discovered from this page’s CSS variables.',{exact:true}).waitFor();
+  assert.equal(await popup.getByRole('button',{name:'Highlight differences',exact:true}).isEnabled(),false);
+  assert.equal(store.tokens.baseline.approved,false);
+  await popup.getByRole('button',{name:'Use as reference',exact:true}).click();
+  await popup.getByText('Using your saved reference for this site.',{exact:true}).waitFor();
+  assert.equal(store.tokens.baseline.approved,true);
+  assert(await popup.getByRole('button',{name:'Highlight differences',exact:true}).isEnabled());
+  await popup.getByRole('button',{name:'Scan page health',exact:true}).click();
+  await popup.getByRole('button',{name:'Re-scan page health',exact:true}).waitFor();
+  const health=popup.locator('.tool-card').filter({has:popup.getByRole('heading',{name:'Page health',exact:true})});
+  assert.equal(await health.getByRole('region',{name:'Font families',exact:true}).count(),1);
+  await health.getByRole('button',{name:'Show Arial on page',exact:true}).click();
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
+  assert(await fixture.locator('[data-selection-marker]').count()>=4);
+  assert(await fixture.getByRole('tooltip').isVisible());
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  assert(await health.locator('.timing-dots').count()>=2);
+  assert(await health.locator('.resource-row').count()>0);
+  const imageResource=health.locator('.resource-row').filter({hasText:'sample-image.svg'});
+  assert.equal(await imageResource.locator('a').getAttribute('href'),origin+'/sample-image.svg');
+  await imageResource.getByRole('button',{name:'Show sample-image.svg on page',exact:true}).click();
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  await popup.screenshot({path:fileURLToPath(new URL('./artifacts/grouped-health.png',import.meta.url)),fullPage:true});
+
+  await popup.getByRole('button',{name:"Show Padding on page",exact:true}).click();
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
+  await popup.close();assert(await fixture.getByRole('button',{name:'Clear highlights',exact:true}).isVisible());
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  await fixture.locator('#outlier').evaluate(el=>el.style.padding='8px');
+  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).click();
+  await popup.getByText('1 resolved',{exact:true}).waitFor();
+  assert(!store['specter-review:1'].latest.findings.some(f=>f.property==='padding'));
+  assert.equal(store['specter-review:1'].latest.comparison.still,1);
+  await popup.screenshot({path:fileURLToPath(new URL('./artifacts/review-workflow.png',import.meta.url)),fullPage:true});
+  await popup.close();
+  // The original snapshot identifies the previous document and must not locate
+  // matching-looking nodes after a navigation/reload.
+  await fixture.reload();await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});
+  const stale=await restoreInterfaceScan(api);assert.equal(stale.stale,true);
+  const reply=await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,nodes:initial.findings[0].nodes});assert.match(reply.error,/page changed/);
+  // The picker uses a real screenshot, contextual swatches and cleanup.
+  await fixture.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.__copied=text;};for(const fn of window.__messages)fn({type:'pickColor'},{},()=>{});});
+  await fixture.mouse.move(150,280);
+  const swatches=fixture.getByRole('group',{name:'Nearby colours'});
+  await swatches.getByRole('button').first().waitFor();
+  const label=await swatches.getByRole('button').first().getAttribute('aria-label');
+  assert(await fixture.getByText('Nearby colours',{exact:true}).isVisible());
+  const swatchBox=await swatches.getByRole('button').first().boundingBox();
+
+  await swatches.getByRole('button').first().click();
+  await fixture.waitForFunction(()=>!!window.__copied);
+  assert.equal(await fixture.evaluate(()=>window.__copied.toUpperCase()),label.replace('Copy nearby colour ',''));
+  assert.equal(await swatches.count(),1);
+  await swatches.getByRole('button').first().click();
+  assert(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).isVisible());
+  const feedback=fixture.getByRole('status').filter({hasText:'Copied '});await feedback.waitFor();
+  const feedbackBox=await feedback.boundingBox();assert(Math.abs(feedbackBox.y-swatchBox.y)<90);
+  assert.equal(await fixture.locator('.heatchip').filter({hasText:/^0 /}).count(),0);
+  await fixture.getByRole('button',{name:'Close colour picker',exact:true}).click();
+  assert.equal(await swatches.count(),0);
+  assert.equal(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).count(),0);
+
+  const sampled=nearbyColors({getImageData:(x,y)=>({data:x<10?[255,0,0,255]:[0,255,0,255]})},40,40,10,10,[0,255,0]);
+  assert.equal(sampled.length,1);assert.equal(sampled[0].hex,'#ff0000');
+  assert.deepEqual(errors,[]);
+  console.log('PASS: real DOM consistency scan, stored/reopened results, pinned location, fix and resolved comparison, stale-document guard, Lucide actions, screenshot-based nearby colour selection and cleanup.');
+}finally{await browser.close();server.close();}

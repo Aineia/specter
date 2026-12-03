@@ -1,0 +1,11 @@
+{
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node recovery.mjs && node workflow.mjs && node capture.mjs"
+  },
+  "devDependencies": {
+    "lucide-static": "^1.87.0",
+    "playwright": "1.65.2"
+  }
+}

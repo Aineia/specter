@@ -1,0 +1,65 @@
+{
+   "action": {
+      "default_popup": "popup.html",
+      "default_title": "Specter"
+   },
+   "author": "Eni — eneapapa.com",
+   "background": {
+      "service_worker": "background.js"
+   },
+   "browser_specific_settings": {
+      "gecko": {
+         "data_collection_permissions": {
+            "required": [ "none" ]
+         }
+      }
+   },
+   "commands": {
+      "full-page-screenshot": {
+         "description": "Screenshot the full page",
+         "suggested_key": {
+            "default": "Ctrl+Shift+U",
+            "mac": "Command+Shift+U"
+         }
+      },
+      "pick-color": {
+         "description": "Pick a colour (live eyedropper)",
+         "suggested_key": {
+            "default": "Ctrl+Shift+E",
+            "mac": "Command+Shift+E"
+         }
+      },
+      "toggle-inspect": {
+         "description": "Toggle the Specter inspector",
+         "suggested_key": {
+            "default": "Ctrl+Shift+Y",
+            "mac": "Command+Shift+Y"
+         }
+      }
+   },
+   "content_scripts": [ {
+      "all_frames": true,
+      "js": [ "content-scripts/content.js" ],
+      "matches": [ "\u003Call_urls>" ],
+      "run_at": "document_idle"
+   } ],
+   "description": "Hover any element to see spacing, type, colour, contrast, grid + design-token fidelity. DevTools, reimagined for designers.",
+   "homepage_url": "https://eneapapa.com",
+   "host_permissions": [ "\u003Call_urls>" ],
+   "icons": {
+      "128": "icon/128.png",
+      "16": "icon/16.png",
+      "32": "icon/32.png",
+      "48": "icon/48.png"
+   },
+   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAmaSU7U+l0CJTRZe9XSV8o9du5z5mG32Y7wdOKss/XEMvoblG5g+a7hjiiqBa602TXQjqji0zHw7OQaolVlr4aC0nORIAHFy5JZqcnSH2LFkKLTYnoo5kxxrwE1AlspNqlpStMF7NspjGzQhSd6WZGPlPYYkDgYIDpCvqIeuZUT8FUeGnanc7hg3nS4/Wn811RGgjiM3JuJfG4Y0IVXSAP10cwKfUGPQDaIRc1qZwl1y8HqglrFxPWm3uLlagPftIiqNZTgw7/7KLR+si8sc0jPNbmJWzPXgjZtbK5/d/HtkxnMwNrf1ugwcoU9GgGYR7YwJpmQkWfjhWb3ETMZg3JQIDAQAB",
+   "manifest_version": 3,
+   "name": "Specter — design inspector",
+   "permissions": [ "storage", "activeTab", "scripting", "debugger" ],
+   "update_url": "https://edge.microsoft.com/extensionwebstorebase/v1/crx",
+   "version": "0.2.0",
+   "web_accessible_resources": [ {
+      "matches": [ "\u003Call_urls>" ],
+      "resources": [ "fonts/*.woff2" ]
+   } ]
+}
