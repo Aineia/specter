@@ -1,86 +1,104 @@
-# Specter — design inspector
+# Specter
 
-Visual inspection and interface QA for designers and frontend developers.
+Check how a website is built, find inconsistent styles, and see where they
+appear on the page.
 
-**Public source, proprietary software.** Copyright © 2026 Eni (eneapapa.com).
-The source is available to view; it is not offered under an open-source licence.
-Use and redistribution are governed by [LICENSE.txt](LICENSE.txt). Third-party
-components retain their own licences; see [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+Specter is a browser extension for designers and frontend developers. Point at
+an element to inspect its spacing, type and colours. Scan the interface for
+possible inconsistencies, click a finding to locate it, then re-scan after a fix
+to see what changed.
 
-## Status
+## What it does
 
-Current development version: **0.3.2 local test**. This is not a published store
-release and does not promise support for every app, frame or browser surface.
-The recovered published baseline is 0.2.0. Store updates are manual.
+- Inspects elements, spacing, typography, colours and layout.
+- Finds possible differences between matching components.
+- Keeps scan results when you close and reopen the popup.
+- Highlights findings and text using a selected font family.
+- Compares values against a reference you choose or import from code.
+- Picks colours, including nearby swatches, and takes page or preview screenshots.
+- Downloads findings as Markdown or JSON.
 
-Current work targets Chromium (Edge and sideloaded Chrome). Firefox release
-packaging and compatibility verification remain separate work.
+The checks help you investigate a page. They don't prove that every difference
+is a bug or that a site passes an accessibility standard.
 
-## Local build
+## Try it locally
 
-Requires Node.js 22 and npm.
+The current development build is **0.3.3**. It isn't a new store release.
+Development currently targets Edge and sideloaded Chrome; the updated Firefox
+build still needs separate compatibility testing.
+
+You'll need Node.js 22, npm, and Chrome or Edge.
 
 ```sh
 npm ci --prefix specter
 node build-recovery.mjs
 ```
 
-Open `edge://extensions` or `chrome://extensions`, enable Developer mode and
-choose **Load unpacked → Specter-test-chromium**. Disable any other Specter copy
-while testing. After rebuilding, reload the local extension and refresh the
-inspected website.
+Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**,
+then choose **Load unpacked** and select `Specter-test-chromium`.
+Disable any other Specter copy while testing. After rebuilding, reload the
+extension and refresh the website.
 
-The test extension has separate storage/identity from the store extension.
+## Working on the code
 
-## Tests
+Start in **`recovery-source/`**. That's where current changes belong.
+
+The working code was recovered from an installed 0.2.0 extension.
+Some files still contain bundled code and short variable names. We're improving
+that structure as we work on it.
+
+`specter/` contains the older 0.1.0 TypeScript project and the build dependencies.
+Its own build scripts produce the old version. Use `node build-recovery.mjs`
+from the repository root for the current build.
+
+| Path | Contents |
+|---|---|
+| `recovery-source/` | Current extension code and styles |
+| `recovered-specter-0.2.0/` | Recovered baseline and build assets |
+| `specter/` | Older source and build dependencies |
+| `qa/` | UI, workflow and screenshot tests |
+| `CHANGELOG.md` | Changes from the earliest recovered version onward |
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
+Small fixes, reproducible bug reports and browser testing are welcome.
+
+## Run the tests
 
 ```sh
 npm ci --prefix qa
 npm test --prefix qa
 ```
 
-The tests use an isolated Google Chrome profile. On macOS they use the standard
-application path. Override it with `CHROME_PATH` elsewhere, for example:
+Tests run Chrome in a separate temporary profile. They don't touch your normal
+browser profile. On macOS, the default Chrome installation is used. Elsewhere,
+set its executable path:
 
 ```sh
 CHROME_PATH=/usr/bin/google-chrome npm test --prefix qa
 ```
 
-UI/workflow tests use real rendered pages and screenshots behind mocked
-extension APIs. Native sideloaded permissions, store installation and live
-preview applications still require manual testing.
+The tests use rendered pages and real screenshot pixels, with mocked extension
+APIs. We still test sideloaded builds manually for permissions, downloads and
+embedded app previews. Passing fixtures isn't a guarantee that every site works.
 
-## Repository layout
+## Your data
 
-| Path | Purpose |
-|---|---|
-| `recovery-source/` | Current working JavaScript modules and popup styles |
-| `recovered-specter-0.2.0/` | Recovered built baseline, including assets used by the build |
-| `specter/` | Historical 0.1.0 TypeScript source and build dependencies |
-| `build-recovery.mjs` | Builds the current local Chromium extension |
-| `qa/` | UI, workflow and capture regression checks |
-| `CHANGELOG.md` | User-visible development changes |
+Reference tokens and review results stay in local extension storage. Reviews
+are kept per tab and cleared when the tab closes. Reports download only when
+you request them; their page metadata omits URL queries and fragments.
 
-Do not use the historical `specter/` build scripts for a current release: they
-build the old source. Current working code includes recovered bundle sections
-with compressed identifiers; it is not a complete restoration of the original
-TypeScript source.
+## Licence and future paid features
 
-## Data and limitations
+Specter's core code is licensed under **[Apache 2.0](LICENSE.txt)**. You can use
+it, contribute changes and build on it under those terms. Contributors keep
+copyright in their contributions.
 
-Review snapshots and reference tokens stay in local extension storage. Reviews
-are scoped per tab and cleared when the tab closes. Reports are downloaded only
-on user action; URL queries/hashes are omitted from report metadata.
+We may offer separately licensed paid features or services later. There are no
+subscription features in this repository today. Code already released under
+Apache 2.0 stays available under that licence.
 
-Consistency findings are suggestions, not automatic proof of defects.
-Accessibility checks are partial, not a compliance certification. Declared font
-families are not proof of the font used for every rendered glyph. Timing dots are
-a display guide, not an overall performance score.
+The Specter name, logos and extension icons are reserved. See
+[LICENSING.md](LICENSING.md), [BRANDING.md](BRANDING.md), and the
+[third-party notices](THIRD_PARTY_NOTICES.md) for the boundaries.
 
-## Releases
-
-Keep source changes and a changelog entry together. Verify the local extension
-in the target browser before preparing a store package. Do not upload the local
-test manifest to a store or treat Chromium fixtures as Firefox verification.
-
-Contact: revonatio@gmail.com · https://eneapapa.com
+Made by Eni — [eneapapa.com](https://eneapapa.com)

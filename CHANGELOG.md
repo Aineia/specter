@@ -1,40 +1,147 @@
 # Changelog
 
-Versions below describe local development builds unless stated otherwise.
+This history starts at **0.1.0**, the earliest version recovered—not a 1.0 release.
+Versions 0.2.1 onward below are development builds made during recovery on
+3 December 2026. They are not extension-store releases.
 
-## 0.3.2 — Unreleased
+The original Git history was not recovered. Earlier entries use available source,
+backup version labels and the published 0.2.0 build. Gaps are marked rather than
+filled with guessed changes. Git history in this repository begins at 0.3.2.
 
-- Finding callouts explain the selected element and its scanned/common values.
-- Font selection highlights matching text together using a distinct colour;
-  font information appears once, in Page health.
-- Colour picking remains active after copying, with nearby swatches and an
-  explicit Done/Escape exit.
-- Page health uses compact four-step timing indicators and simple resource links.
-- Markdown and JSON reports have direct download actions.
-- Source, build instructions and regression checks prepared for version control.
+## Unreleased
 
-## 0.3.1 — Local development
+Add new user-visible changes here before the next version is prepared.
 
-- Grouped findings with vertical guides and readable comparison values.
-- Explicit discovered/imported token references and per-origin comparison gates.
-- Removed misleading empty difference badges and incomplete fidelity scores.
-- Added page-health font/resource location and local picker copy feedback.
+## 0.3.3 — Open-source core · 3 December 2026
 
-## 0.3.0 — Local development
+- Released the first-party core code under Apache 2.0, with branding reserved.
+- Documented how future separately licensed paid modules or services can coexist
+  with the open core. No subscription feature has been added.
+- Rewrote the project description and README in plain language.
+- Added contribution instructions, licensing boundaries and attribution notices.
+- Expanded this changelog back to the first recovered version.
+- Included licence and notice files in generated local builds.
 
-- Added a unified interface scan, per-tab saved findings, on-page location and
-  previous-scan comparison.
+This changes the licensing of the current source tree. Earlier commits and
+published packages retain their original notices. It does not add new inspector
+features or publish a store update.
+
+## 0.3.2 — Local development · 3 December 2026
+
+- Added page callouts explaining a selected finding and its scanned/common values.
+- Highlighted matching text together when selecting a font family, using a distinct
+  colour. Consolidated font information into Page health.
+- Kept the colour picker open after copying, with Done and Escape to exit.
+- Added compact four-step duration indicators and simpler resource-file links.
+- Replaced the report-format dropdown with direct Markdown and JSON downloads.
+- Created this GitHub repository with build instructions, tests and a changelog.
+
+The initial repository snapshot is tagged `v0.3.2-dev`. It used the earlier
+proprietary licensing policy; the open-core change is recorded in 0.3.3.
+
+## 0.3.1 — Local development · 3 December 2026
+
+- Grouped findings by category, with vertical guides and separate comparison values.
+- Added a reference flow: find CSS values, choose a reference, then find differences.
+- Recorded whether reference tokens were detected or imported and which site they
+  belong to. Detected values require confirmation before comparison.
+- Suppressed empty difference badges and stopped comparisons without a confirmed,
+  matching reference. Unsupported/translucent colours are excluded.
+- Removed the incomplete page-health token-fidelity percentage output.
+- Made page-health font rows locate text; resource rows identify files and locate
+  matched image/background elements.
+- Labelled nearby colours and moved copy feedback beside the picker.
+
+## 0.3.0 — Local development · 3 December 2026
+
+- Added Scan interface for possible component inconsistencies and basic missing
+  accessible-name/alt checks.
+- Saved the latest and previous comparable review per tab, restoring results when
+  the popup reopens and flagging changed documents.
+- Added New, Still present and Resolved comparisons on re-scan.
+- Added pinned on-page findings/font selection with next, previous and clear controls.
 - Added nearby-colour swatches, Lucide action icons and report downloads.
+- Added an end-to-end fixture for scan, reopen, locate, fix and re-scan.
 
-## 0.2.1–0.2.5 — Recovery and local fixes
+## 0.2.5 — Local development · 3 December 2026
 
-- Recovered the installed 0.2.0 build alongside historical 0.1.0 source.
-- Added Light/Dark/System preferences and menu dismissal improvements.
-- Corrected popup sizing, loading states and repeat-action copy.
-- Reworked document/scroll-area/preview captures and fixed a screenshot trigger
-  that could skip capture when no callback was supplied.
+- Fixed the full-page screenshot message route skipping capture when an optional
+  callback was absent.
+- Added a regression check for the actual message entry point, beyond testing the
+  capture engine alone.
 
-## 0.2.0 — Published baseline
+## 0.2.4 — Local development · 3 December 2026
 
-Recovered from the installed Edge extension. Full original release history was
-not available in this workspace; no earlier changes are invented here.
+- Added action states: Scan / Scanning / Re-scan, with retry copy after failures.
+- Added repeat-action labels for audits and consistency checks.
+- Increased padding and gaps in settings choice groups.
+
+## 0.2.3 — Local development · 3 December 2026
+
+- Restored the original 362px popup width and removed viewport-dependent shrinking.
+- Kept paired action labels on one line.
+- Constrained settings/shortcut panels to the popup, with internal scrolling.
+- Made empty token import focus its input instead of looking permanently busy.
+- Added a detection timeout and loading-state cleanup.
+
+## 0.2.2 — Local development · 3 December 2026
+
+- Reworked full-page capture for documents, scrollable areas and embedded previews.
+- Added bounded preparation for lazy content, two-dimensional stitching, pixel-scale
+  handling, active-tab checks and capture queuing.
+- Reported incomplete/blocked captures as failures rather than exporting silent gaps.
+- Restored scroll positions and changed styles after captures or errors.
+- Removed the floating stop control that covered page content.
+- Reorganized popup actions while keeping tokens and Design review visible.
+- Added capture fixtures for fixed/sticky layouts, scaling, virtualized content,
+  iframe crops, cancellation and failures.
+
+## 0.2.1 — Local development · 3 December 2026
+
+- Established a working recovery baseline from the installed 0.2.0 extension.
+- Made light the default and added Light / Dark / System preferences.
+- Softened dark surfaces and improved accent contrast.
+- Added explicit menu/inspector close controls, outside-click and Escape handling.
+- Checked the historical TypeScript build and both of its browser outputs; this
+  did not establish current Firefox compatibility.
+
+## 0.2.0 — Recovered published version
+
+The installed Edge package confirms version 0.2.0. Its indexed store record gives
+an update date of **15 August 2026**. The recovered build includes the element
+inspector, design-token checks, page health, audits/consistency checks, image tools,
+colour picking and screenshots. This is a feature inventory, not a claim that all
+of those features were introduced in this release.
+
+Compared with the recovered 0.1.0 manifest, the 0.2.0 manifest includes global colour
+picker and full-page screenshot shortcuts and no longer requests the `tabs`
+permission. The exact release in which each change first appeared is unknown.
+
+## Before 0.2.0 — Incomplete release history
+
+A [third-party Edge listing history](https://chrome-stats.com/d/ofiocjcgdalcpcmnlhdhdngcciglnbio)
+records a transition from **0.1.7 to 0.2.0**. We have not recovered the 0.1.7 source
+or package, so there is no verified feature-by-feature changelog for it or the
+other intervening versions. This external record is not an original release note.
+
+## 0.1.1 — Backup version confirmed
+
+A previously inspected deleted backup contained source, an extension manifest and
+Chrome/Firefox/source packages labelled 0.1.1. Its original release notes and a
+verified feature diff are unavailable. No release date or feature additions are
+assigned here.
+
+## 0.1.0 — Earliest recovered source
+
+The TypeScript project in `specter/` is labelled 0.1.0. Its available source includes:
+
+- Hover inspection of layout, typography, spacing, colours and contrast.
+- Token import/detection and per-element/page comparison tools.
+- Page-health, audit and component-consistency checks.
+- Element comparison, CSS/Tailwind copying and image/export tools.
+- WXT build configuration for Chromium and Firefox.
+
+These features are present in the recovered snapshot; there is no original Git
+history proving when each was added. Some development may have occurred without
+updating the version field. This is the start of the available record, not a
+reconstructed account of every original release.
