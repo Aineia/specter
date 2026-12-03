@@ -10,7 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
-Add new user-visible changes here before the next version is prepared.
+- Added a GitHub Releases timeline for the tracked development versions, with
+  browser downloads, matching source and checksums attached to 0.4.1.
 
 ## 0.4.1 — Local development · 3 December 2026
 

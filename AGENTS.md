@@ -36,5 +36,8 @@
 - Update README/CHANGELOG when behaviour or release steps change. Keep this file
   short and current. The owner requested commits and pushes to Aineia/specter
   after verified changes; never include local planning notes or credentials.
+- GitHub Releases provides the public version timeline. Development builds are
+  pre-releases; attach browser ZIPs, matching source, checksums and upload notes.
+  Use existing verified tags and never invent missing historical releases.
 - Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
   Preserve third-party notices and don't rewrite earlier release history.

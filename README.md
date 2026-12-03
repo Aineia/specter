@@ -22,6 +22,17 @@ to see what changed.
 The checks help you investigate a page. They don't prove that every difference
 is a bug or that a site passes an accessibility standard.
 
+## Downloads and release history
+
+[Download the current development build](https://github.com/Aineia/specter/releases/tag/v0.4.1-dev)
+for Edge, Chrome or Firefox, with installation notes and the matching source.
+Firefox native runtime verification is still pending.
+
+Browse the [release timeline](https://github.com/Aineia/specter/releases) for
+version notes and downloads, or read the [full changelog](CHANGELOG.md) for the
+earlier recovered history. Development downloads are marked as pre-releases;
+they are separate from versions published in extension stores.
+
 ## Try it locally
 
 The current development build is **0.4.1**. It isn't a new store release.
