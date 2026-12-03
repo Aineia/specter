@@ -23,9 +23,9 @@ is a bug or that a site passes an accessibility standard.
 
 ## Try it locally
 
-The current development build is **0.3.3**. It isn't a new store release.
-Development currently targets Edge and sideloaded Chrome; the updated Firefox
-build still needs separate compatibility testing.
+The current development build is **0.4.0**. It isn't a new store release.
+Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
+prepared, but native Firefox runtime verification is still outstanding.
 
 You'll need Node.js 22, npm, and Chrome or Edge.
 
@@ -38,6 +38,16 @@ Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**,
 then choose **Load unpacked** and select `Specter-test-chromium`.
 Disable any other Specter copy while testing. After rebuilding, reload the
 extension and refresh the website.
+
+To prepare the browser ZIPs, unpacked test folders and Firefox reviewer source:
+
+```sh
+node package-release.mjs
+```
+
+Open `Specter-publish/UPLOAD-GUIDE.txt` for the right file for each store. The
+packages are prepared locally; this does not publish a store update. Firefox
+source and build limitations are documented in [REVIEWER-BUILD.md](REVIEWER-BUILD.md).
 
 ## Working on the code
 
@@ -81,11 +91,18 @@ The tests use rendered pages and real screenshot pixels, with mocked extension
 APIs. We still test sideloaded builds manually for permissions, downloads and
 embedded app previews. Passing fixtures isn't a guarantee that every site works.
 
+`node build-recovery.mjs --firefox` prepares a Firefox test build. With Playwright
+Firefox installed, `node qa/firefox-native.mjs` exercises a temporary add-on.
+The current machine's Firefox test binary fails at profile startup before loading
+the extension, so that native check has not passed. Mozilla lint reports no
+errors, with dynamic HTML warnings in recovered code still requiring review.
+
 ## Your data
 
-Reference tokens and review results stay in local extension storage. Reviews
+Reference tokens, review results and Page health scans stay in local extension storage. Reviews
 are kept per tab and cleared when the tab closes. Reports download only when
-you request them; their page metadata omits URL queries and fragments.
+you request them; their main page URL omits query strings and fragments. See
+[the privacy policy](PRIVACY.md) for details.
 
 ## Licence and future paid features
 

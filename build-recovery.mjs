@@ -1,35 +1,48 @@
-import { cpSync, readFileSync, writeFileSync, rmSync } from "node:fs";
-import { fileURLToPath } from "node:url";
-import { build } from "./specter/node_modules/esbuild/lib/main.js";
+import { cpSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { resolve, relative } from 'node:path';
+import { build } from './specter/node_modules/esbuild/lib/main.js';
 
-const root = new URL("./", import.meta.url);
-const path = (relative) => fileURLToPath(new URL(relative, root));
-const output = path("Specter-test-chromium");
-// Only this generated test directory is replaced. The recovered store copy and
-// original 0.1.0 TypeScript project remain unchanged.
-rmSync(output, { recursive: true, force: true });
-cpSync(path("recovered-specter-0.2.0/0.2.0_0"), output, { recursive: true });
-rmSync(`${output}/_metadata`, { recursive: true, force: true });
-const manifest = JSON.parse(readFileSync(`${output}/manifest.json`, "utf8"));
-delete manifest.key;
-delete manifest.update_url;
-delete manifest.browser_specific_settings;
-manifest.name = "Specter — local test";
-manifest.version = "0.3.3";
-manifest.version_name = "0.3.3 local test";
-for (const script of manifest.content_scripts || []) {
-  script.match_about_blank = true;
-  script.match_origin_as_fallback = true;
+export const VERSION='0.4.0';
+export const FIREFOX_ID='{7e698d23-9214-4f4d-a38c-77121b52ccb4}';
+const root=fileURLToPath(new URL('./',import.meta.url));
+const path=relativePath=>resolve(root,relativePath);
+
+export async function buildExtension({browser='chromium',output=browser==='firefox'?'Specter-test-firefox':'Specter-test-chromium',release=false}={}) {
+  if(!['chromium','chrome','edge','firefox'].includes(browser))throw new Error('Unknown browser');
+  const destination=path(output),localPath=relative(root,destination);
+  if(localPath.startsWith('..')||!/^Specter-(test-|publish\/)/.test(localPath))throw new Error('Output must be a generated Specter test/publish directory inside this project.');
+  rmSync(destination,{recursive:true,force:true});
+  cpSync(path('recovered-specter-0.2.0/0.2.0_0'),destination,{recursive:true});
+  rmSync(`${destination}/_metadata`,{recursive:true,force:true});
+  const manifest=JSON.parse(readFileSync(`${destination}/manifest.json`,'utf8'));
+  delete manifest.key;delete manifest.update_url;delete manifest.browser_specific_settings;
+  manifest.name=release?'Specter — design inspector':'Specter — local test';
+  manifest.version=VERSION;
+  if(!release)manifest.version_name=VERSION+' local test';else delete manifest.version_name;
+  for(const script of manifest.content_scripts||[]){script.match_about_blank=true;script.match_origin_as_fallback=true;}
+  if(browser==='firefox'){
+    manifest.background={scripts:['background.js']};
+    manifest.permissions=manifest.permissions.filter(permission=>permission!=='debugger');
+    delete manifest.version_name;
+    manifest.browser_specific_settings={gecko:{id:FIREFOX_ID,strict_min_version:'142.0',data_collection_permissions:{required:['none']}}};
+  }
+  writeFileSync(`${destination}/manifest.json`,JSON.stringify(manifest,null,2)+'\n');
+  for(const [entry,outfile,format] of [['popup.js','chunks/popup-BZtk59Dy.js','esm'],['content.js','content-scripts/content.js','iife'],['background.js','background.js','iife']]){
+    await build({entryPoints:[path('recovery-source/'+entry)],outfile:`${destination}/${outfile}`,bundle:true,format,legalComments:'inline',plugins:browser==='firefox'?[{name:'firefox-state-preview',setup(plugin){plugin.onResolve({filter:/^\.\/state-preview\.js$/},()=>({path:path('recovery-source/state-preview-firefox.js')}));}}]:[]});
+  }
+  cpSync(path('recovery-source/LUCIDE-LICENSE'),`${destination}/LUCIDE-LICENSE`);
+  for(const file of ['LICENSE.txt','NOTICE','LICENSING.md','BRANDING.md','THIRD_PARTY_NOTICES.md'])cpSync(path(file),`${destination}/${file}`);
+  cpSync(path('licenses'),`${destination}/licenses`,{recursive:true});
+  const css=`${destination}/assets/popup-yBPbHFaX.css`;
+  writeFileSync(css,readFileSync(css,'utf8')+'\n'+readFileSync(path('recovery-source/popup-overrides.css'),'utf8'));
+  const html=`${destination}/popup.html`;
+  writeFileSync(html,readFileSync(html,'utf8').replace('class="dark"','data-theme="light"'));
+  console.log(`Built ${browser} ${VERSION}: ${destination}`);
+  return destination;
 }
-writeFileSync(`${output}/manifest.json`, JSON.stringify(manifest, null, 2) + "\n");
-await build({ entryPoints: [path("recovery-source/popup.js")], outfile: `${output}/chunks/popup-BZtk59Dy.js`, bundle: true, format: "esm", legalComments: "inline" });
-await build({ entryPoints: [path("recovery-source/content.js")], outfile: `${output}/content-scripts/content.js`, bundle: true, format: "iife", legalComments: "inline" });
-await build({ entryPoints: [path("recovery-source/background.js")], outfile: `${output}/background.js`, bundle: true, format: "iife", legalComments: "inline" });
-cpSync(path("recovery-source/LUCIDE-LICENSE"), `${output}/LUCIDE-LICENSE`);
-for (const file of ["LICENSE.txt","NOTICE","LICENSING.md","BRANDING.md","THIRD_PARTY_NOTICES.md"]) cpSync(path(file), `${output}/${file}`);
-cpSync(path("licenses"), `${output}/licenses`, { recursive: true });
-const css = `${output}/assets/popup-yBPbHFaX.css`;
-writeFileSync(css, readFileSync(css, "utf8") + "\n" + readFileSync(path("recovery-source/popup-overrides.css"), "utf8"));
-const html = `${output}/popup.html`;
-writeFileSync(html, readFileSync(html, "utf8").replace('class="dark"', 'data-theme="light"'));
-console.log(`Built local Chrome/Edge test extension: ${output}`);
+
+if(process.argv[1]&&resolve(process.argv[1])===fileURLToPath(import.meta.url)){
+  const args=process.argv.slice(2),browser=args.includes('--firefox')?'firefox':'chromium';
+  await buildExtension({browser});
+}

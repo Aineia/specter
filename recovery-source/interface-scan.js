@@ -30,7 +30,7 @@ export function scanInterface(config = {}) {
     if (ownText) {
       const family = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim();
       const font = fonts.get(family) || { family, count: 0, nodes: [] };
-      font.count++; if (font.nodes.length < 50) font.nodes.push(ref); fonts.set(family, font);
+      font.count++; if (font.nodes.length < 500) font.nodes.push(ref); fonts.set(family, font);
     }
     if (/^(BUTTON|A)$/.test(el.tagName) || el.getAttribute('role') === 'button') {
       const labelled = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ').trim();

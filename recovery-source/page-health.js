@@ -14,7 +14,7 @@ export function pageHealth() {
     if(![...el.childNodes].some(n=>n.nodeType===3&&n.textContent.trim()))continue;
     colors.add(s.color); sizes.add(parseFloat(s.fontSize));
     const family=s.fontFamily.split(',')[0].replace(/["']/g,'').trim();
-    const entry=fonts.get(family)||{family,count:0,nodes:[]};entry.count++;if(entry.nodes.length<50)entry.nodes.push(ref(el));fonts.set(family,entry);
+    const entry=fonts.get(family)||{family,count:0,nodes:[]};entry.count++;if(entry.nodes.length<500)entry.nodes.push(ref(el));fonts.set(family,entry);
   }
   const resources=performance.getEntriesByType('resource').filter(r=>! /^(chrome|moz)-extension:/.test(r.name));
   const slowest=[...resources].sort((a,b)=>b.duration-a.duration).slice(0,4).map(r=>{

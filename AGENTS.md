@@ -1,0 +1,31 @@
+# Working on Specter
+
+- Current code: `recovery-source/`. The recovered Edge 0.2.0 assets in
+  `recovered-specter-0.2.0/` are build inputs; preserve that baseline.
+- `specter/` is the older 0.1.0 WXT project. Its package lock supplies the build
+  dependencies. Its WXT build commands do **not** build the current extension.
+- Install: `npm ci --prefix specter`. Build: `node build-recovery.mjs` or
+  `node build-recovery.mjs --firefox`. Version lives in `build-recovery.mjs`.
+- Checks: `npm ci --prefix qa && npm test --prefix qa`. Tests use real DOM and
+  screenshot pixels with mocked browser APIs. `node qa/firefox-native.mjs`
+  separately tests a temporary add-on when Playwright Firefox can launch.
+  Distinguish fixture checks, native checks and store validation in reports.
+- Package: `node package-release.mjs`. Generated `Specter-publish/` contains
+  browser ZIPs, unpacked folders, reviewer source and upload instructions.
+  Packages are local artifacts, never committed. No store upload is automatic.
+- Keep the popup 362px wide. Use Lucide, 14px readable content/control text,
+  12px supporting metadata, light default and accessible dark colours.
+- Native action popups cannot paint outside their own browser window. Close
+  after a successful page selection; preserve results in local storage.
+- Highlights must validate document identity. Font markers use direct text
+  rectangles, batch DOM writes and redraw only visible rectangles on animation
+  frames. Never promise a universal ideal font size or treat discovered tokens
+  as an approved reference without confirmation.
+- Firefox has no Chromium debugger API. Its build substitutes a no-op state
+  adapter and explains that state simulation is unavailable. Preserve the
+  existing published Firefox extension ID when packaging updates.
+- Update README/CHANGELOG when behaviour or release steps change. Keep this file
+  short and current. The owner requested commits and pushes to Aineia/specter
+  after verified changes; never include local planning notes or credentials.
+- Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
+  Preserve third-party notices and don't rewrite earlier release history.

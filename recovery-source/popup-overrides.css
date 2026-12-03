@@ -159,3 +159,30 @@ summary::marker { content: ''; }
 .icon-action { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 6px; background: transparent; color: var(--text); flex: none; }
 .report-actions { justify-content: flex-end; }
 .report-actions > .action { min-width: 78px; }
+
+/* Reading scale: 14px for controls/content, 12px for supporting metadata. */
+html, body { font-size: 14px; }
+.specter-app h2, .resource-list h3, .health-fonts h3, .finding-group > summary { font-size: 14px; }
+.action, .capture-action, .health-results, .font-row { font-size: 14px; }
+.token-actions .action { font-size: 12px; }
+.review-note, .reference-steps li, .reference-steps small, .review-meta, .comparison-counts, .finding-row small, .finding-values small, .locate-hint, .resource-duration, .resource-row a small { font-size: 12px; }
+.reference-steps strong, .finding-row strong, .finding-values code, .resource-row > a > span { font-size: 14px; }
+.finding-values { gap: 10px; }
+.finding-advice { font-size: 12px; line-height: 1.55; color: var(--muted); margin: 9px 0 3px; }
+.font-row { padding-block: 12px; }
+.font-row small { font-size: 14px; line-height: 1.4; }
+.health-fonts h3 small { font-size: 14px; background: var(--surface2); border-radius: 6px; padding: 3px 9px; min-width: 26px; text-align: center; }
+.value-swatch { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.value-swatch i { width: 20px; height: 16px; flex: none; border: 1px solid var(--border); border-radius: 4px; }
+.value-swatch code { min-width: 0; }
+.finding-group > summary { display: flex; align-items: center; gap: 8px; cursor: pointer; padding: 9px 0; font-weight: 650; }
+.group-count { font-size: 12px; color: var(--muted); background: var(--surface2); border-radius: 5px; padding: 2px 7px; }
+.finding-group > summary > svg { margin-left: auto; }
+.finding-group[open] > summary > svg { transform: rotate(180deg); }
+.timing-dots { gap: 4px; }
+.timing-dots i { width: 8px; height: 8px; }
+.timing-dots[data-level="1"] { --timing-colour: #16a34a; }
+.timing-dots[data-level="4"] { --timing-colour: #ef2929; }
+.compact-toolbar { position: fixed; top: 0; left: 0; width: 362px; padding: 8px 12px; box-sizing: border-box; background: var(--bg); border-bottom: 1px solid var(--border); box-shadow: 0 3px 10px #0001; display: flex; align-items: center; gap: 8px; z-index: 40; }
+.compact-toolbar > .action { margin-right: auto; min-height: 36px; }
+.compact-toolbar .icon-action { width: 36px; height: 36px; }

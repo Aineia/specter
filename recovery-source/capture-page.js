@@ -204,7 +204,7 @@ export async function captureFullPage({ target = document.scrollingElement, fram
 
 function captureUI(title) {
   const host = document.createElement("div"); host.dataset.specterCaptureUi = "";
-  host.style.cssText = "position:fixed;bottom:16px;left:16px;z-index:2147483647;max-width:calc(100vw - 32px)";
+  host.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 32px)";
   const shadow = host.attachShadow({ mode: "open" });
   shadow.innerHTML = `<style>:host{font:13px system-ui;color-scheme:light}*{box-sizing:border-box}section{width:320px;max-width:calc(100vw - 32px);padding:16px;border:1px solid #dedde5;border-radius:14px;background:#fff;color:#18181d;box-shadow:0 8px 32px #0003}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}button{font:inherit;cursor:pointer;border:1px solid #dedde5;background:#f7f6fb;color:#18181d;border-radius:8px;padding:9px 12px}button:focus-visible{outline:2px solid #5b4ddb;outline-offset:2px}.target{display:block;width:100%;text-align:left;margin-top:8px}.detail{font-size:12px;color:#595663;margin-top:5px}p{line-height:1.5;margin:10px 0 0}#options{max-height:55vh;overflow:auto}</style><section role="dialog" aria-label="Screenshot"><header><strong></strong><button id="cancel" aria-label="Cancel screenshot">✕</button></header><div id="options"></div></section>`;
   shadow.querySelector("strong").textContent = title;

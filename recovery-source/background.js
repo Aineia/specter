@@ -1,25 +1,10 @@
+import {forceState,detachState,registerDebuggerCleanup} from "./state-preview.js";
+import "./browser-api.js";
 import { registerCaptureMessages } from "./capture-background.js";
 var background = (function() {
   "use strict";
   function q(r) {
     return r == null || typeof r == "function" ? { main: r } : r;
-  }
-  const M = /* @__PURE__ */ new Set();
-  async function _(r) {
-    M.has(r) || (await chrome.debugger.attach({ tabId: r }, "1.3"), M.add(r), await chrome.debugger.sendCommand({ tabId: r }, "DOM.enable"), await chrome.debugger.sendCommand({ tabId: r }, "CSS.enable"));
-  }
-  async function D(r, d, t) {
-    if (!chrome.debugger) return false;
-    await _(r);
-    const i = await chrome.debugger.sendCommand({ tabId: r }, "DOM.getDocument", { depth: 1 }), c = await chrome.debugger.sendCommand({ tabId: r }, "DOM.querySelector", { nodeId: i.root.nodeId, selector: d });
-    return !c || !c.nodeId ? false : (await chrome.debugger.sendCommand({ tabId: r }, "CSS.forcePseudoState", { nodeId: c.nodeId, forcedPseudoClasses: t }), true);
-  }
-  async function N(r) {
-    try {
-      await chrome.debugger.detach({ tabId: r });
-    } catch {
-    }
-    M.delete(r);
   }
   function W(r) {
     const d = {};
@@ -48,7 +33,7 @@ var background = (function() {
   }
   const V = q(() => {
     registerCaptureMessages();
-    chrome.tabs.onRemoved?.addListener((tabId) => chrome.storage.local.remove("specter-review:" + tabId));
+    chrome.tabs.onRemoved?.addListener((tabId) => chrome.storage.local.remove(["specter-review:" + tabId,"specter-health:" + tabId]));
     var d;
     chrome.runtime.onMessage.addListener((t, i, c) => {
       var n;
@@ -84,7 +69,7 @@ var background = (function() {
         if (i != null) if (a.type === "force") {
           let l = false;
           try {
-            l = await D(i, a.selector, a.states);
+            l = await forceState(i, a.selector, a.states);
           } catch {
             l = false;
           }
@@ -92,15 +77,14 @@ var background = (function() {
             t.postMessage({ type: l ? "forced" : "forceFailed" });
           } catch {
           }
-        } else a.type === "detach" && await N(i);
+        } else a.type === "detach" && await detachState(i);
       }), t.onDisconnect.addListener(() => {
         if (i == null) return;
         const a = (r.get(i) || 1) - 1;
-        a <= 0 ? (r.delete(i), N(i)) : r.set(i, a);
+        a <= 0 ? (r.delete(i), detachState(i)) : r.set(i, a);
       });
-    }), chrome.debugger.onDetach.addListener((t) => {
-      t.tabId != null && M.delete(t.tabId);
     });
+    registerDebuggerCleanup();
   });
   function Y() {
   }

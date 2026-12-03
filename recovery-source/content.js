@@ -1,3 +1,4 @@
+import "./browser-api.js";
 import { referenceStatus, opaqueColour } from "./reference.js";
 import { nearbyColors } from "./nearby-colors.js";
 import { installFindingOverlay } from "./finding-overlay.js";
@@ -725,9 +726,9 @@ var content = (function() {
           <div class="crumbs">${On()}</div>
         </div>
         <div class="scroll">
-          <div class="states"><span class="hint">Simulate</span><span class="stgroup">
+          ${/Firefox\//.test(navigator.userAgent) ? '<div class="states"><span class="hint">State previews are available in Chrome and Edge.</span></div>' : `<div class="states"><span class="hint">Simulate</span><span class="stgroup">
             ${["hover", "focus", "active"].map((_) => `<span class="st ${de === _ ? "on" : ""}" data-st="${_}">${_[0].toUpperCase() + _.slice(1)}</span>`).join("")}
-          </span></div>
+          </span></div>`}
           <div class="zlbl">Box model${z}</div>
           <div class="bm">${Pt(i, "mbox", "Margin", Pt(n, "pbox", "Padding", `<div class="cbox">${E}${c} \xD7 ${l}<span class="ihint" data-tip="Rendered size \u2014 the element's width \xD7 height in CSS pixels. Sides with spacing are highlighted; grey sides are zero.">${F}</span></div>`))}</div>
           ${ke}
@@ -1170,8 +1171,8 @@ var content = (function() {
         nearbyLabel.style.cssText="position:fixed;pointer-events:none;z-index:2147483647;background:#18181d;color:white;border:1px solid #45434f;border-radius:6px;padding:4px 7px;font:11px system-ui;white-space:nowrap;display:none";
         for(const own of [y,g,h,nearby,nearbyLabel])own.dataset.specterUi="";
         document.documentElement.append(nearby,nearbyLabel);
-        const closePicker=document.createElement("button");closePicker.type="button";closePicker.textContent="Done · Esc";closePicker.setAttribute("aria-label","Close colour picker");closePicker.dataset.specterUi="";
-        closePicker.style.cssText="position:fixed;bottom:16px;left:16px;z-index:2147483647;padding:8px 12px;border:1px solid #45434f;background:#18181d;color:white;border-radius:8px;font:12px system-ui;cursor:pointer";
+        const closePicker=document.createElement("button");closePicker.type="button";closePicker.textContent="Finish picking · Esc";closePicker.setAttribute("aria-label","Close colour picker");closePicker.dataset.specterUi="";
+        closePicker.style.cssText="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;border:2px solid #fff;background:#5b4ddb;color:white;border-radius:12px;font:600 14px system-ui;cursor:pointer;box-shadow:0 4px 24px #0005";
         document.documentElement.append(closePicker);
         let E = "#000000";
         const j = w / x * l, B = (I, Z) => {

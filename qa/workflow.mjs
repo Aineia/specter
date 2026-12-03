@@ -8,6 +8,8 @@ import { scanInterface } from '../recovery-source/interface-scan.js';
 import { runInterfaceScan, restoreInterfaceScan } from '../recovery-source/review-store.js';
 import { referenceStatus, opaqueColour } from '../recovery-source/reference.js';
 import { nearbyColors } from '../recovery-source/nearby-colors.js';
+import {pageHealth} from '../recovery-source/page-health.js';
+import {calloutPosition, findingAdvice} from '../recovery-source/finding-copy.js';
 
 const root=resolve(fileURLToPath(new URL('../Specter-test-chromium',import.meta.url)));
 const server=createServer(async(req,res)=>{
@@ -68,6 +70,18 @@ try{
   assert(await popup.locator('.finding-row').count()>=2);
   assert(await popup.locator('.lucide-icon').count()>=6);
   assert.equal(await popup.locator('.finding-group').count(),2);
+  assert(await popup.locator('.finding-advice').filter({hasText:'image description'}).isVisible());
+  const firstGroup=popup.locator('.finding-group').first();
+  await firstGroup.locator('summary').click();assert.equal(await firstGroup.evaluate(el=>el.open),false);
+  await firstGroup.locator('summary').click();assert.equal(await firstGroup.evaluate(el=>el.open),true);
+  await popup.evaluate(()=>scrollTo(0,200));
+  await popup.getByRole('navigation',{name:'Quick controls'}).waitFor();
+  await popup.getByRole('button',{name:'Settings',exact:true}).click();
+  assert(await popup.getByRole('dialog',{name:'Settings'}).isVisible());
+  await popup.getByRole('button',{name:'Close settings'}).click();
+  await popup.evaluate(()=>scrollTo(0,0));
+  await popup.waitForFunction(()=>!document.querySelector('.compact-toolbar'));
+
   assert.equal(await popup.locator('.scan-totals > div + div').evaluate(el=>getComputedStyle(el).borderLeftWidth),'1px');
   assert.equal(await popup.getByLabel('Report format').count(),0);
   assert.equal(await popup.locator('.review-section .font-row').count(),0);
@@ -85,6 +99,9 @@ try{
   await popup.getByRole('button',{name:'Re-scan page health',exact:true}).waitFor();
   const health=popup.locator('.tool-card').filter({has:popup.getByRole('heading',{name:'Page health',exact:true})});
   assert.equal(await health.getByRole('region',{name:'Font families',exact:true}).count(),1);
+  assert.equal(await health.locator('.font-row small').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');
+  assert.equal(await health.locator('.health-fonts h3 small').evaluate(el=>getComputedStyle(el).fontSize),'14px');
+  assert.equal(await health.locator('.timing-dots i').first().evaluate(el=>getComputedStyle(el).width),'8px');
   await health.getByRole('button',{name:'Show Arial on page',exact:true}).click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
   assert(await fixture.locator('[data-selection-marker]').count()>=4);
@@ -137,6 +154,23 @@ try{
   assert.equal(await swatches.count(),0);
   assert.equal(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).count(),0);
 
+  // A saved scan from the previous 50-reference cap must locate the rest
+  // immediately; only visible text rectangles should be inserted into the DOM.
+  await fixture.evaluate(()=>{const box=document.createElement('div');box.innerHTML=Array.from({length:130},(_,i)=>'<p>Font sample '+i+'</p>').join('');document.body.append(box);});
+  const fontHealth=await fixture.evaluate(pageHealth),font=fontHealth.fontLocations.find(f=>f.family==='Arial');
+  assert(font.count>=130);assert.equal(font.nodes.length,font.count);
+  const started=performance.now();
+  const located=await api.tabs.sendMessage(1,{type:'showReviewFinding',kind:'font',title:font.family,total:font.count,nodes:font.nodes.slice(0,50),url:fontHealth.url,documentId:fontHealth.documentId});
+  assert.equal(located.matched,font.count);assert(performance.now()-started<2000,'font selection should finish promptly');
+  const callout=fixture.getByRole('tooltip');assert(await callout.isVisible());
+  assert.equal(await callout.locator('[data-callout-arrow]').count(),1);
+  const rect=await callout.boundingBox();assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=900&&rect.y+rect.height<=700);
+  assert(await fixture.locator('[data-selection-marker]').count()<font.count,'offscreen markers should be skipped');
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  for(const anchor of [{left:0,top:0,width:20,bottom:20},{left:310,top:480,width:10,bottom:500}]){
+    const pos=calloutPosition(anchor,290,120,320,500);assert(pos.left>=12&&pos.left+290<=308);assert(pos.top>=0&&pos.top+120<=500);
+  }
+  assert.match(findingAdvice({property:'font-size',expected:'16px'}),/same role/);
   const sampled=nearbyColors({getImageData:(x,y)=>({data:x<10?[255,0,0,255]:[0,255,0,255]})},40,40,10,10,[0,255,0]);
   assert.equal(sampled.length,1);assert.equal(sampled[0].hex,'#ff0000');
   assert.deepEqual(errors,[]);

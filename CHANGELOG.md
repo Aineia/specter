@@ -12,6 +12,31 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 Add new user-visible changes here before the next version is prepared.
 
+## 0.4.0 — Local development · 3 December 2026
+
+- Increased font-family counts and element counts to 14px, with 12px supporting
+  text. Enlarged duration dots and strengthened their green/red colours.
+- Removed the old 50-location font limit: scans keep up to 500 references and
+  existing smaller snapshots can discover missing matching text on selection.
+- Batched visible highlight markers and animation-frame redraws during scrolling.
+- Added viewport-aware callouts with arrows. Successful page selections close
+  the popup so it cannot cover the highlight; Page health results persist locally.
+- Moved the colour picker's Finish control to a clear top-centre position.
+- Added a compact Inspect/shortcuts/settings toolbar while the popup is scrolled.
+- Made finding categories collapsible. Added specific accessibility and style
+  guidance, plus actual/common colour swatches. Typography suggestions explain
+  the matching-component comparison rather than claiming a universal ideal size.
+- Added separate Edge, Chrome and Firefox package generation and reviewer source.
+  Firefox excludes Chromium-only debugger state simulation and explains the limit.
+- Updated the privacy policy to describe locally saved reviews and page details.
+- Added AGENTS.md with the working source, build steps and project decisions.
+
+These are prepared development packages, not store releases. Chromium fixture
+checks pass; native Firefox testing is blocked by the test browser's profile
+startup failure. Firefox lint has no errors; recovered dynamic HTML warnings and
+store acceptance still require review. Original 0.2.0 authoring source is missing,
+which is disclosed in the Firefox reviewer instructions.
+
 ## 0.3.3 — Open-source core · 3 December 2026
 
 - Released the first-party core code under Apache 2.0, with branding reserved.

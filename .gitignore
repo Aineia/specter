@@ -3,6 +3,8 @@
 **/.output/
 **/.wxt/
 /Specter-test-chromium/
+/Specter-test-firefox/
+/Specter-publish/
 /qa/artifacts/
 **/_metadata/
 *.zip
