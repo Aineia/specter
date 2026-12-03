@@ -8,7 +8,7 @@ portfolio product, not accounts or subscriptions.
 
 - Edge and Firefox: direct normal users to their existing official store listings.
 - Chrome / Chromium: GitHub pre-release ZIP, with unpacked-install instructions.
-- Portfolio: link to https://Aineia.github.io/specter/ for installation and a demo.
+- Portfolio: link to https://specter.eneapapa.com/ for installation and a demo.
 - GitHub Releases: the version timeline and matching development downloads.
 
 Store builds and beta builds are distinct. Do not call a new package stable just

@@ -26,7 +26,7 @@ is a bug or that a site passes an accessibility standard.
 
 ## Install Specter
 
-[Website and hands-on demo](https://Aineia.github.io/specter/)
+[Website and hands-on demo](https://specter.eneapapa.com/)
 
 | Browser | Install |
 | --- | --- |
