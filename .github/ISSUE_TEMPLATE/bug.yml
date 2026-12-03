@@ -1,0 +1,23 @@
+name: Report a bug
+description: Something did not work as expected.
+title: "[Bug] "
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Specter version and browser
+      placeholder: "0.4.1 beta · Edge · macOS"
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: What happened?
+      description: Tell us the steps, what you expected, and what happened instead. Mention embedded previews if relevant.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Example or screenshot
+      description: A public URL or small reproduction helps. Remove private text, tokens, signed URLs and customer data.

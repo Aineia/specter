@@ -5974,14 +5974,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     var w;
     return (w = navigator.clipboard) == null ? void 0 : w.writeText(O(_e));
   }, className: "flex-1 rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--text)" }, children: "Copy" }), c.jsx("button", { onClick: () => Ye(O(_e), "specter-consistency.md", "text/markdown"), className: "flex-1 rounded-lg py-1.5 text-[12px] font-medium", style: { background: "var(--surface2)", color: "var(--text)" }, children: ".md" })] })] }) : _e != null && _e.error ? c.jsx("span", { className: "text-[12px]", style: { color: "var(--faint)" }, children: "Can't check this page." }) : c.jsx("span", { className: "text-[12px]", style: { color: "var(--faint)" }, children: "Find components (.btn, .card\u2026) that ship different padding, colour, or size across the page." })] })] });
-  const footer = c.jsxs("footer", { className: "flex items-center justify-center gap-1 pb-1 text-[12px]", style: { color: "var(--faint)" }, children: [c.jsx("span", { children: "Specter \u2014 made by" }), c.jsx("a", { href: "https://eneapapa.com", target: "_blank", rel: "noopener noreferrer", onClick: (w) => {
+  const footer = c.jsxs("footer", { className: "flex items-center justify-center gap-1 pb-1 text-[12px]", style: { color: "var(--faint)" }, children: [c.jsx("span", { children: "Created by" }), c.jsx("a", { href: "https://eneapapa.com", target: "_blank", rel: "noopener noreferrer", onClick: (w) => {
     w.preventDefault();
     try {
       chrome.tabs.create({ url: "https://eneapapa.com" });
     } catch {
       window.open("https://eneapapa.com", "_blank");
     }
-  }, className: "cursor-pointer font-semibold", style: { color: "var(--accent)" }, children: "eneapapa.com" })] });
+  }, className: "cursor-pointer font-semibold", style: { color: "var(--accent)" }, children: "Enea Papa" })] });
   const clone = Hf.cloneElement;
   const secondary = (element, extra = {}) => clone(element, { ...extra, className: "action action-secondary", style: undefined });
   const healthAction = secondary(healthPanel.props.children[0].props.children[1], { disabled: le, "aria-busy": le, "aria-label": le ? "Scanning page health" : k?.error ? "Retry page health scan" : k ? "Re-scan page health" : "Scan page health", children: [c.jsx(Icon,{name:"scan-line"}),le ? "Scanning…" : k?.error ? "Try again" : k ? "Re-scan" : "Scan"] });

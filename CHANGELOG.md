@@ -13,6 +13,19 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.4.2 — Public beta preparation · 3 December 2026
+
+- Credited Enea Papa by full name as creator and maintainer in the extension,
+  manifest, website, README and ownership notices. Preserved contributor and
+  third-party attribution; the Apache core licence is unchanged.
+- Added an install page with official Edge/Firefox store links and GitHub
+  downloads for Chrome/Chromium. Store builds and beta builds are clearly separate.
+- Added an interactive example verified by the real scan engine: locate the
+  inconsistent button, fix it and re-scan.
+- Added structured bug reports, contribution ownership and automated PR checks.
+- Prepared clearer store descriptions without claims of full accessibility or
+  complete design-token enforcement. Store submissions remain separate.
+
 ## 0.4.1 — Local development · 3 December 2026
 
 - Ended colour picking when the popup reopens or another page tool starts.

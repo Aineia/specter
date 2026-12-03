@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { build } from './specter/node_modules/esbuild/lib/main.js';
 
-export const VERSION='0.4.1';
+export const VERSION='0.4.2';
 export const FIREFOX_ID='{7e698d23-9214-4f4d-a38c-77121b52ccb4}';
 const root=fileURLToPath(new URL('./',import.meta.url));
 const path=relativePath=>resolve(root,relativePath);
@@ -19,6 +19,7 @@ export async function buildExtension({browser='chromium',output=browser==='firef
   delete manifest.key;delete manifest.update_url;delete manifest.browser_specific_settings;
   manifest.name=release?'Specter — design inspector':'Specter — local test';
   manifest.version=VERSION;
+  manifest.author='Enea Papa — eneapapa.com';
   if(!release)manifest.version_name=VERSION+' local test';else delete manifest.version_name;
   for(const script of manifest.content_scripts||[]){script.match_about_blank=true;script.match_origin_as_fallback=true;}
   if(browser==='firefox'){

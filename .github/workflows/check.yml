@@ -1,0 +1,46 @@
+name: Check extension
+on:
+  pull_request:
+    paths:
+      - 'recovery-source/**'
+      - 'recovered-specter-0.2.0/**'
+      - 'build-recovery.mjs'
+      - 'package-release.mjs'
+      - 'qa/**'
+      - 'docs/**'
+      - '.github/workflows/check.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser-checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            specter/package-lock.json
+            qa/package-lock.json
+      - run: npm ci --prefix specter
+      - run: npm ci --prefix qa
+      - run: npx --prefix qa playwright install --with-deps chromium
+      - name: Build browser variants
+        run: |
+          node build-recovery.mjs
+          node build-recovery.mjs --firefox
+      - name: Test rendered UI, workflows and capture
+        working-directory: qa
+        run: |
+          export CHROME_PATH="$(node --input-type=module -e "import {chromium} from 'playwright'; console.log(chromium.executablePath())")"
+          npm test
+          node launch.mjs
+      - uses: actions/upload-artifact@v7.0.2
+        if: failure()
+        with:
+          name: browser-test-artifacts
+          path: qa/artifacts
+          retention-days: 7

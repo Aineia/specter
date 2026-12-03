@@ -1,10 +1,11 @@
 # Specter branding
 
-Copyright © 2026 Eni (eneapapa.com). All rights reserved in the Specter artwork.
+Copyright © 2026 Enea Papa (eneapapa.com). All rights reserved in the Specter artwork.
 
 The Apache licence for the core code does not include the Specter name, logos,
 or extension icons. Reserved artwork is located at:
 
+- `docs/assets/logo-mark.svg`
 - `specter/public/logo.svg`
 - `specter/public/logo-mark.svg`
 - `specter/public/icon/`

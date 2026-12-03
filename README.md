@@ -1,5 +1,7 @@
 # Specter
 
+Created and maintained by **[Enea Papa](https://eneapapa.com)**.
+
 Check how a website is built, find inconsistent styles, and see where they
 appear on the page.
 
@@ -22,20 +24,27 @@ to see what changed.
 The checks help you investigate a page. They don't prove that every difference
 is a bug or that a site passes an accessibility standard.
 
-## Downloads and release history
+## Install Specter
 
-[Download the current development build](https://github.com/Aineia/specter/releases/tag/v0.4.1-dev)
-for Edge, Chrome or Firefox, with installation notes and the matching source.
-Firefox native runtime verification is still pending.
+[Website and hands-on demo](https://Aineia.github.io/specter/)
 
-Browse the [release timeline](https://github.com/Aineia/specter/releases) for
-version notes and downloads, or read the [full changelog](CHANGELOG.md) for the
-earlier recovered history. Development downloads are marked as pre-releases;
-they are separate from versions published in extension stores.
+| Browser | Install |
+| --- | --- |
+| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio) |
+| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
+| Chrome / Chromium | [Download the unpacked beta from GitHub](https://github.com/Aineia/specter/releases/tag/v0.4.2-dev) |
+
+The store listings are the published channel. GitHub pre-releases contain newer
+work for testing; the current review/demo workflow is in the beta. The Firefox
+beta still needs native runtime verification. The signed Firefox store version
+is a separate, already-published build.
+
+[Release timeline and downloads](https://github.com/Aineia/specter/releases) ·
+[Full changelog](CHANGELOG.md) · [Report a bug](https://github.com/Aineia/specter/issues/new/choose)
 
 ## Try it locally
 
-The current development build is **0.4.1**. It isn't a new store release.
+The current development build is **0.4.2**. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 
@@ -135,4 +144,4 @@ The Specter name, logos and extension icons are reserved. See
 [LICENSING.md](LICENSING.md), [BRANDING.md](BRANDING.md), and the
 [third-party notices](THIRD_PARTY_NOTICES.md) for the boundaries.
 
-Made by Eni — [eneapapa.com](https://eneapapa.com)
+Created by **Enea Papa** — [eneapapa.com](https://eneapapa.com)

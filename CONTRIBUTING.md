@@ -1,5 +1,8 @@
 # Contributing to Specter
 
+Specter was created by **Enea Papa**, who maintains the official project and
+releases. Contributions are welcome and credited to their authors.
+
 Thanks for taking a look. A useful bug report, a small fix or a careful browser
 test can help as much as a new feature.
 

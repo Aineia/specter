@@ -39,5 +39,10 @@
 - GitHub Releases provides the public version timeline. Development builds are
   pre-releases; attach browser ZIPs, matching source, checksums and upload notes.
   Use existing verified tags and never invent missing historical releases.
+- Creator and official maintainer: **Enea Papa**, GitHub @Aineia. Use the full
+  name in current credits and manifests; preserve historical and third-party notices.
+- Distribution: Edge/Firefox stores, Chromium beta ZIPs on GitHub. No Chrome
+  Web Store submission is planned. `docs/` hosts the public install/demo page;
+  test it with `node qa/launch.mjs`. Keep store and beta claims distinct.
 - Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
   Preserve third-party notices and don't rewrite earlier release history.

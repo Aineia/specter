@@ -2,6 +2,10 @@
 
 ## Core code
 
+Specter was created by Enea Papa, who maintains the official project. Original
+first-party ownership and attribution are recorded in NOTICE. Contributors and
+third-party authors retain the rights in their own work.
+
 The copyright holder has released Specter's original code and documentation in
 the current repository tree under the Apache License, Version 2.0, except for
 the branding assets described below and files carrying another applicable
