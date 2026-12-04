@@ -30,6 +30,10 @@
   picking; changing tools cancels the previous picker/selection. Cancel pending
   picker startup too. Batch pixel reads and redraw per animation frame; suspend
   active tools in hidden tabs. Avoid periodic full-page scans.
+- Image actions use bounded source fetches and full encoded pixel dimensions.
+  Confirm clipboard writes before success feedback; never save partial captures
+  or label fallback PNG as WebP. `qa/image-actions.mjs` tests native clipboard and
+  download bytes in an isolated Chromium profile.
 - Firefox has no Chromium debugger API. Its build substitutes a no-op state
   adapter and explains that state simulation is unavailable. Preserve the
   existing published Firefox extension ID when packaging updates.

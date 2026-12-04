@@ -8,8 +8,8 @@ available in the [complete release archive](https://github.com/Aineia/specter/re
 
 ## Next feature release — in progress
 
-Colour-picker interactions are being refined in local test build 0.5.8: clear
-hover/press states, source-pixel previews and one copy readout at the active colour.
+Local test build 0.5.9 fixes image copying and original/WebP exports, alongside
+clear picker hover/press states and one copy readout at the active colour.
 These changes have not been published as another GitHub release.
 
 ## 0.5 series — Guided reviews and colour tools

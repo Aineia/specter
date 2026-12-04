@@ -1,3 +1,5 @@
+import {checkImageSize} from './image-resource.js';
+import {copyImage,saveOriginalImage,saveWebPImage,serializeSvg,downloadImageBlob} from './image-actions.js';
 import {ghostClose,tooltipStyle,iconButton,controlIcon,floatingHelperPosition} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
@@ -303,6 +305,7 @@ var content = (function() {
     } catch {
     }
     const re = [];
+    let elementCaptureAbort=null;
     let Te = false, Me = null, ye = false, le = null, ce = null, Le = true, je = false, qe = 0, $ = 0, S = false, Q = null, se = null, de = null, pe = null, ze = null;
     const Ie = "data-specter-force";
     function et() {
@@ -716,7 +719,7 @@ var content = (function() {
     }
     const he = { code: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/></svg>', braces: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5a2 2 0 0 0 2 2h1M16 3h1a2 2 0 0 1 2 2v5a2 2 0 0 0 2 2 2 2 0 0 0-2 2v5a2 2 0 0 1-2 2h-1"/></svg>', img: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="M21 15l-5-5L5 21"/></svg>', dl: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>', cam: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>', tw: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 7c2-3 4-3 5 0 .8 2.4 2.2 2.7 4.5 1.5-2 3-4 3-5 0-.8-2.4-2.2-2.7-4.5-1.5zM3 13c2-3 4-3 5 0 .8 2.4 2.2 2.7 4.5 1.5-2 3-4 3-5 0C6.7 12.1 5.3 11.8 3 13z"/></svg>', diff: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="7" height="16" rx="1.5"/><rect x="14" y="4" width="7" height="16" rx="1.5"/></svg>', zap: '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h7l-1 8 10-12h-7l1-8z"/></svg>' }, Ae = (e, t, n) => `<button class="cpy" data-cp="${e}" data-tip="${n}">${t}</button>`;
     function Vn(e) {
-      return e === "img" ? Ae("dl", he.dl, "Save original \xB7 full res") + Ae("webp", he.zap, "Save as WebP \xB7 optimized") + Ae("png", he.img, "Copy to clipboard") + Ae("shot", he.cam, "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", he.dl, "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", he.cam, "Screenshot \xB7 full element") : Ae("shot", he.cam, "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy tokens") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
+      return e === "img" ? Ae("dl", he.dl, "Save original \xB7 full res") + Ae("webp", he.zap, "Save as WebP \xB7 full size") + Ae("png", he.img, "Copy to clipboard") + Ae("shot", he.cam, "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", he.dl, "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", he.cam, "Screenshot \xB7 full element") : Ae("shot", he.cam, "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy tokens") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
     }
     function Zn(e, t, n, i, c, l) {
       if (!b) return;
@@ -780,25 +783,6 @@ var content = (function() {
     function Be(e, t) {
       const n = document.createElement("a");
       n.href = e, n.download = t, n.click();
-    }
-    async function eo(e, t) {
-      try {
-        const n = await fetch(e, { mode: "cors" }), i = URL.createObjectURL(await n.blob());
-        Be(i, t), setTimeout(() => URL.revokeObjectURL(i), 2e3);
-      } catch {
-        Be(e, t);
-      }
-    }
-    function to(e) {
-      try {
-        const t = document.createElement("canvas");
-        t.width = e.naturalWidth || e.width, t.height = e.naturalHeight || e.height, t.getContext("2d").drawImage(e, 0, 0), t.toBlob((n) => {
-          var i, c;
-          n && ((c = (i = navigator.clipboard).write) == null || c.call(i, [new ClipboardItem({ "image/png": n })]).catch(() => {
-          }));
-        });
-      } catch {
-      }
     }
     function no() {
       if (!A || !L || !s()) return;
@@ -1013,7 +997,8 @@ var content = (function() {
     }
     async function uo(e, t) {
       var x, g;
-      if (!s()) return t(false);
+      if (!s()||je) return t({saved:false,error:'Another screenshot is already in progress.'});
+      je=true;const controller=new AbortController();elementCaptureAbort=controller;let outputCanvas;const check=()=>{if(controller.signal.aborted)throw new Error('Capture cancelled.');};const escape=event=>{if(event.key==='Escape'){event.preventDefault();event.stopImmediatePropagation();controller.abort();}};document.addEventListener('keydown',escape,true);
       const n = () => new Promise((v) => {
         try {
           chrome.runtime.sendMessage({ type: "capture" }, (C) => v(chrome.runtime.lastError ? null : C));
@@ -1027,36 +1012,36 @@ var content = (function() {
       y.style.scrollBehavior = "auto", p && (p.style.visibility = "hidden");
       try {
         const v = e.getBoundingClientRect(), C = v.left + m, F = v.top + M, h = v.width, z = v.height;
-        if (h < 1 || z < 1) throw 0;
+        checkImageSize(h,z);
+        for(let parent=e;parent;parent=parent.parentElement){const style=getComputedStyle(parent);if(style.transform!=='none'){const matrix=new DOMMatrixReadOnly(style.transform);if(!matrix.is2D||Math.abs(matrix.b)>.001||Math.abs(matrix.c)>.001)throw new Error('Rotated elements cannot be captured here. Save the original image instead.');}if(parent!==e&&/(hidden|clip|auto|scroll)/.test(style.overflowX+' '+style.overflowY)){const clip=parent.getBoundingClientRect();if(v.left<clip.left-1||v.right>clip.right+1||v.top<clip.top-1||v.bottom>clip.bottom+1)throw new Error('This element is clipped by its container. Save the original image instead.');}}
         const q = window.innerWidth, E = window.innerHeight;
-        window.scrollTo(Math.max(0, C), Math.max(0, F)), await c();
-        const j = await n();
+        const alreadyVisible=v.left>=0&&v.top>=0&&v.right<=innerWidth&&v.bottom<=innerHeight;if(!alreadyVisible)window.scrollTo(Math.max(0, C), Math.max(0, F));await c();
+        const j = await n();check();
         if (!j) throw 0;
         const P = (await i(j)).width / q || window.devicePixelRatio || 1, ae = document.createElement("canvas");
-        ae.width = Math.max(1, Math.round(h * P)), ae.height = Math.max(1, Math.round(z * P));
+        checkImageSize(h*P,z*P);ae.width = Math.max(1, Math.round(h * P)), ae.height = Math.max(1, Math.round(z * P));outputCanvas=ae;
         const ke = ae.getContext("2d");
         ke.imageSmoothingEnabled = true, ke.imageSmoothingQuality = "high";
         let _ = j;
         for (let Z = 0; Z < z - 0.5; Z += E) for (let ue = 0; ue < h - 0.5; ue += q) {
-          window.scrollTo(Math.max(0, C + ue), Math.max(0, F + Z)), await c();
+          check();
+          if(!alreadyVisible)window.scrollTo(Math.max(0, C + ue), Math.max(0, F + Z));await c();
           let $e = _;
-          if ($e || (await l(360), $e = await n(), $e || (await l(650), $e = await n())), _ = null, !$e) continue;
-          const Ue = await i($e), at = e.getBoundingClientRect(), yt = at.left, At = at.top, lt = Math.max(0, yt), ct = Math.max(0, At), un = Math.min(q, yt + h), gn = Math.min(E, At + z);
-          if (un - lt < 0.5 || gn - ct < 0.5) continue;
+          if ($e || (await l(360), $e = await n(), $e || (await l(650), $e = await n())), _ = null, !$e) throw new Error('A screenshot section failed. No partial image was saved.');
+          check();const Ue = await i($e), at = e.getBoundingClientRect(), yt = at.left, At = at.top, lt = Math.max(0, yt), ct = Math.max(0, At), un = Math.min(q, yt + h), gn = Math.min(E, At + z);
+          if(innerWidth!==q||innerHeight!==E||Math.abs(at.width-h)>1||Math.abs(at.height-z)>1||Math.abs(at.left+scrollX-C)>1||Math.abs(at.top+scrollY-F)>1)throw new Error('This element moved during capture. Try again after it settles.');
+          if (un - lt < 0.5 || gn - ct < 0.5) throw new Error('The whole element cannot be brought into view. Save the original image instead.');
           const bo = lt - yt, xo = ct - At, fn = un - lt, mn = gn - ct;
           ke.drawImage(Ue, lt * P, ct * P, fn * P, mn * P, Math.round(bo * P), Math.round(xo * P), Math.round(fn * P), Math.round(mn * P));
         }
         const V = await new Promise((Z) => ae.toBlob((ue) => Z(ue), "image/png"));
-        if (!V) throw 0;
-        try {
-          (g = (x = navigator.clipboard).write) == null || g.call(x, [new ClipboardItem({ "image/png": V })]);
-        } catch {
-        }
-        const I = URL.createObjectURL(V);
-        Be(I, "element.png"), setTimeout(() => URL.revokeObjectURL(I), 2e3), t(true);
-      } catch {
-        t(false);
+        if (!V) throw 0;check();
+        let copied=false;try{if(navigator.clipboard?.write&&typeof ClipboardItem!=='undefined'){await navigator.clipboard.write([new ClipboardItem({'image/png':V})]);copied=true;}}catch{}
+        check();downloadImageBlob(V,'element.png');ae.width=ae.height=0;t({saved:true,copied});
+      } catch(error) {
+        t({saved:false,error:error.message||'Element capture failed.'});
       } finally {
+        if(outputCanvas)outputCanvas.width=outputCanvas.height=0;document.removeEventListener('keydown',escape,true);elementCaptureAbort=null;je=false;
         p && (p.style.visibility = ""), window.scrollTo(m, M), y.style.scrollBehavior = w;
       }
     }
@@ -1071,7 +1056,7 @@ var content = (function() {
     const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {
-        if(e?.type === 'cancelScreenshot'){cancelCapture();n({cancelled:true});return;}
+        if(e?.type === 'cancelScreenshot'){elementCaptureAbort?.abort();cancelCapture();n({cancelled:true});return;}
         if(e?.type === "popupOpened"){cancelPicker();n({cancelled:true});return;}
         if (e?.type === "cancelCaptureFrame") { frameCaptures.get(e.requestId)?.abort(); n({ cancelled: true }); return; }
         if (e?.type === "captureFrame") {
@@ -1314,7 +1299,7 @@ var content = (function() {
       if (je || Ke) return;
       !a || !s() || p && e.composedPath().includes(p) || (e.preventDefault(), e.stopPropagation());
     };
-    function go(e) {
+    async function go(e) {
       var m, M, y, w, x, g, v, C, F;
       if (!s()) return;
       const t = e.target;
@@ -1388,6 +1373,18 @@ var content = (function() {
             c.classList.remove("done"), z != null && c.setAttribute("data-tip", z);
           }, j);
         };
+        if(['png','dl','webp','svgcopy','svgdl'].includes(h)){
+          if(c.disabled)return;const target=u;c.disabled=true;c.setAttribute('aria-busy','true');c.removeAttribute('data-export-error');c.classList.remove('done');c.setAttribute('data-tip',h==='png'||h==='svgcopy'?'Copying…':'Preparing image…');
+          try{
+            if(h==='png')await copyImage(target);
+            else if(h==='dl')await saveOriginalImage(target);
+            else if(h==='webp')await saveWebPImage(target);
+            else{const markup=serializeSvg(target);if(h==='svgcopy'){if(!navigator.clipboard?.writeText)throw new Error('Clipboard access is unavailable on this page.');await navigator.clipboard.writeText(markup);}else downloadImageBlob(new Blob([markup],{type:'image/svg+xml'}),'image.svg');}
+            const message=h==='png'?'Image copied':h==='svgcopy'?'SVG copied':'Download started';q(message,1800);if(!c.isConnected)it(message);
+          }catch(error){const message=error.name==='NotAllowedError'?'Clipboard access was denied. Try again.':error.message||'Image export failed. Try again.';c.setAttribute('data-tip',message);c.setAttribute('data-export-error',message);it(message);}
+          finally{c.disabled=false;c.removeAttribute('aria-busy');}
+          return;
+        }
         if (h === "eye") {
           const E = window.EyeDropper;
           if (typeof E != "function") {
@@ -1404,11 +1401,8 @@ var content = (function() {
           return;
         }
         if (h === "shot") {
-          z != null && c.setAttribute("data-tip", "Capturing\u2026"), c.classList.add("done"), uo(u, (E) => {
-            z != null && c.setAttribute("data-tip", E ? "Copied + saved" : "Failed"), setTimeout(() => {
-              c.classList.remove("done"), z != null && c.setAttribute("data-tip", z);
-            }, 1300);
-          });
+          if(c.disabled)return;c.disabled=true;c.setAttribute('aria-busy','true');c.removeAttribute('data-export-error');c.setAttribute('data-tip','Capturing…');
+          uo(u,result=>{c.disabled=false;c.removeAttribute('aria-busy');if(result.saved)q(result.copied?'Copied + saved':'Saved PNG',1800);else{c.setAttribute('data-export-error',result.error);c.setAttribute('data-tip',result.error||'Capture failed');it(result.error||'Capture failed');}});
           return;
         }
         if (h === "cmp") {
@@ -1421,31 +1415,6 @@ var content = (function() {
         });
         else if (h === "tw") (x = navigator.clipboard) == null || x.writeText(po(u)).catch(() => {
         });
-        else if (h === "png") to(u);
-        else if (h === "dl") {
-          const E = u, j = E.currentSrc || E.src;
-          eo(j, ((g = j.split("/").pop()) == null ? void 0 : g.split("?")[0]) || "image");
-        } else if (h === "webp") {
-          if (!s()) return;
-          const E = u, j = E.currentSrc || E.src;
-          z != null && c.setAttribute("data-tip", "Converting\u2026"), c.classList.add("done"), chrome.runtime.sendMessage({ type: "convert", url: j, format: "webp", quality: 0.9 }, (B) => {
-            var ae;
-            const P = !chrome.runtime.lastError && (B == null ? void 0 : B.dataUrl);
-            if (P) {
-              const ke = (((ae = j.split("/").pop()) == null ? void 0 : ae.split(/[?#]/)[0]) || "image").replace(/\.\w+$/, "");
-              Be(B.dataUrl, ke + ".webp");
-            }
-            z != null && c.setAttribute("data-tip", P ? `WebP \xB7 ${Math.round(B.size / 1024)} KB` : "Failed"), setTimeout(() => {
-              c.classList.remove("done"), z != null && c.setAttribute("data-tip", z);
-            }, 1400);
-          });
-          return;
-        } else if (h === "svgcopy") (v = navigator.clipboard) == null || v.writeText(u.outerHTML).catch(() => {
-        });
-        else if (h === "svgdl") {
-          const E = URL.createObjectURL(new Blob([u.outerHTML], { type: "image/svg+xml" }));
-          Be(E, "icon.svg");
-        }
         q("Copied \u2713");
         return;
       }
@@ -1484,7 +1453,7 @@ var content = (function() {
       }
       a = false, r = false, u = null, fe = false, K = false, k = false, A = L = null, oe = false, re.length = 0, Te && Me && (Me.style.display = "none", Te = false), ye && (ye = false, le && (le.innerHTML = "")), ce && (ce.innerHTML = ""), document.removeEventListener("mousemove", en, true), document.removeEventListener("keydown", ln, true), document.removeEventListener("keyup", tn, true), document.removeEventListener("mousedown", cn, true), document.removeEventListener("click", dn, true), window.removeEventListener("scroll", rt, true), window.removeEventListener("resize", rt, true), fo();
     }
-    function suspendTools(){cancelPicker();cancelCapture();U&&Kt(false);U=false;ne&&Qt(false);ne=false;ho();}
+    function suspendTools(){elementCaptureAbort?.abort();cancelPicker();cancelCapture();U&&Kt(false);U=false;ne&&Qt(false);ne=false;ho();}
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTools();else pn(false);});
     async function pn(e = true) {
       if(document.hidden){suspendTools();return;}

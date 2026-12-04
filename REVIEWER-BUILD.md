@@ -1,7 +1,7 @@
-# Building Specter 0.5.8
+# Building Specter 0.5.9
 
 Requirements: Node.js 22, npm, internet access to install the locked dependencies.
-Unzip `specter-0.5.8-sources.zip`, then run from its root:
+Unzip `specter-0.5.9-sources.zip`, then run from its root:
 
 ```sh
 npm ci --prefix specter
@@ -34,3 +34,7 @@ a callback/promise compatibility adapter. There are no remote runtime scripts.
 Source acceptance and signing remain subject to Mozilla review. In particular,
 the recovered-source limitation above is disclosed rather than described as the
 missing original authoring source.
+
+The clipboard-write permission supports copying inspected images as PNG. It does
+not grant clipboard-read access. Image exports can fetch the selected original
+from its server; conversions are bounded to 32 megapixels and 32 MB of source data.

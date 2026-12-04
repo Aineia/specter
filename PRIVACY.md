@@ -19,6 +19,10 @@ omits query strings and fragments; page text and selectors may still be private.
 
 Specter uses storage for preferences and results, scripting and site access for
 inspection and highlights, and active-tab access for user-requested captures.
+Clipboard-write access supports explicit copy actions, including PNG images;
+Specter does not request clipboard-read access. Image exports can fetch the
+selected image from its original server, using normal browser credentials when
+needed. No image is sent to a Specter service.
 Chrome and Edge also request debugger access to simulate hover, focus and active
 states. Firefox omits that feature and permission. Site access can be changed in
 your browser's extension settings.

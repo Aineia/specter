@@ -10,12 +10,27 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Fixed image copying across origins by loading the source through the extension
+  and encoding a clean PNG. Added clipboard-write permission; success is shown
+  only after the clipboard accepts the image.
+- Original downloads now save the actual source bytes. WebP exports keep source
+  pixel dimensions and transparency, and reject unsupported encoding. Responsive
+  images use encoded dimensions rather than density-adjusted page dimensions.
+- Image actions show progress and useful errors. Requests time out and enforce
+  byte/pixel limits; failed conversions no longer silently claim success.
+- Fixed element captures of fully visible fixed-position images. Missing tiles
+  abort the download; moved, rotated or clipped targets report their limits.
+  Escape cancels, resources are released, and clipboard denial still allows a
+  correctly labelled PNG download. Standalone SVG exports retain computed colours.
+- Added native Chromium regression checks for clipboard pixels, download bytes,
+  WebP transparency, SVGs, responsive images, credentials, failures and limits.
+
 - Added visible hover, press, focus and copied-check states to nearby colour
   swatches. Source-pixel previews also appear on hover before pausing.
 - Reused one colour readout for the active main or nearby colour. Copy feedback
   replaces its hex text at the selected colour; separate duplicate toasts were
   removed. Older clipboard responses cannot replace a newer copy result.
-- Local test packages use 0.5.8. Future public GitHub releases will group meaningful
+- Local test packages use 0.5.9. Future public GitHub releases will group meaningful
   feature batches; detailed fixes remain here and in commits.
 
 - Removed the sidebar selection border, added a subtle grey fill and shortened

@@ -1,5 +1,20 @@
 # Specter review notes
 
+## Working build 0.5.9 — Image exports
+
+Native Edge checks use a temporary profile, cross-origin fixture servers and real
+clipboard/download APIs. They verify PNG dimensions, pixels and alpha; exact
+original bytes; genuine WebP with alpha; 2x responsive sources; JPEG/SVG/blob and
+authenticated images; delayed requests; HTTP/non-image failures; clipboard denial;
+unsupported WebP; conversion limits; and element screenshot failure cleanup.
+SVG copy/download checks include namespace and computed fill. The test restores
+prior clipboard representations. Deliberate denial/encoder/tile failures are
+injected in the extension's isolated world; successful exports use native APIs.
+
+This is a local working build, not a new public release or store submission.
+Firefox builds are generated, but native Firefox verification remains pending on
+this machine. Existing v0.5.7 public download links stay unchanged.
+
 ## Working build 0.5.8 — One copy readout and swatch states
 
 Swatches expose hover, press, focus and copied-check states. One readout follows

@@ -1,3 +1,4 @@
+import {imagePayload,fetchImageBlob,checkEncodedImageSize,checkImageSize} from './image-resource.js';
 import {forceState,detachState,registerDebuggerCleanup} from "./state-preview.js";
 import "./browser-api.js";
 import { registerCaptureMessages } from "./capture-background.js";
@@ -22,13 +23,15 @@ var background = (function() {
     return U[r.split(";")[0].trim().toLowerCase()] || (r.split("/")[1] || r).toUpperCase().slice(0, 5);
   }
   async function z(r) {
-    const d = await fetch(r, { credentials: "omit" }), t = await d.blob(), i = t.type || d.headers.get("content-type") || "", c = i ? G(i) : null;
+    const t = await fetchImageBlob(r), i = t.type || "", c = i ? G(i) : null;
     let n = null;
+    let bitmap;
     try {
-      const a = await createImageBitmap(t), l = 64, f = new OffscreenCanvas(l, l).getContext("2d");
-      f && (f.imageSmoothingEnabled = false, f.drawImage(a, 0, 0, l, l), n = W(f.getImageData(0, 0, l, l).data)), a.close();
+      await checkEncodedImageSize(t);bitmap = await createImageBitmap(t);checkImageSize(bitmap.width,bitmap.height);
+      const l = 64, f = new OffscreenCanvas(l, l).getContext("2d");
+      f && (f.imageSmoothingEnabled = false, f.drawImage(bitmap, 0, 0, l, l), n = W(f.getImageData(0, 0, l, l).data));
     } catch {
-    }
+    } finally { bitmap?.close(); }
     return { palette: n, fmt: c };
   }
   const V = q(() => {
@@ -37,15 +40,9 @@ var background = (function() {
     var d;
     chrome.runtime.onMessage.addListener((t, i, c) => {
       var n;
+      if(t?.type==='imageSource'){imagePayload(t.url).then(c).catch(error=>c({error:error.message||'This image could not be read.'}));return true;}
       if ((t == null ? void 0 : t.type) === "imgInfo") return z(t.url).then((a) => c(a)).catch(() => c({ palette: null, fmt: null })), true;
-      if ((t == null ? void 0 : t.type) === "convert") return (async () => {
-        const a = await fetch(t.url, { credentials: "omit" }), l = await createImageBitmap(await a.blob()), x = new OffscreenCanvas(l.width, l.height);
-        x.getContext("2d").drawImage(l, 0, 0), l.close();
-        const f = await x.convertToBlob({ type: "image/" + t.format, quality: t.quality }), C = new Uint8Array(await f.arrayBuffer());
-        let k = "";
-        for (let h = 0; h < C.length; h += 32768) k += String.fromCharCode.apply(null, Array.from(C.subarray(h, h + 32768)));
-        return { dataUrl: `data:image/${t.format};base64,${btoa(k)}`, size: f.size, w: x.width, h: x.height };
-      })().then((a) => c(a)).catch(() => c(null)), true;
+
 
     }), (d = chrome.commands) == null || d.onCommand.addListener(async (t) => {
       try {
