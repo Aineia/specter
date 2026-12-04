@@ -1,4 +1,4 @@
-import {ghostClose,tooltipStyle,iconButton,controlIcon} from "./overlay-controls.js";
+import {ghostClose,tooltipStyle,iconButton,controlIcon,floatingHelperPosition} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
 import "./browser-api.js";
@@ -1147,7 +1147,7 @@ var content = (function() {
         nearby.setAttribute("role", "group"); nearby.setAttribute("aria-label", "Nearby colours");
         nearby.style.cssText = "position:fixed;top:0;left:0;display:none;gap:6px;flex-direction:column;padding:8px;border-radius:12px;background:#17171d;border:1px solid #625b75;z-index:2147483647";
         const nearbyLabel=document.createElement("div"); nearbyLabel.textContent="Nearby";
-        nearbyLabel.style.cssText="position:fixed;top:0;left:0;pointer-events:none;z-index:2147483647;white-space:nowrap;display:none;"+tooltipStyle;
+        nearbyLabel.style.cssText="position:fixed;top:0;left:0;pointer-events:none;z-index:2147483647;white-space:nowrap;display:none;"+tooltipStyle;nearbyLabel.style.fontSize="12px";nearbyLabel.style.padding="4px 7px";
         for(const own of [y,g,h,nearby,nearbyLabel])own.dataset.specterUi="";
         document.documentElement.append(nearby,nearbyLabel);
         const toolbar=document.createElement('div');toolbar.dataset.specterUi='';toolbar.dataset.specterPickerToolbar='';
@@ -1163,7 +1163,7 @@ var content = (function() {
         document.documentElement.append(toolbar,sampleMarker);
         const showSample=(colour,index)=>{if(!paused||!colour)return;sampleMarker.style.display='block';sampleMarker.style.left=(colour.x/l)+'px';sampleMarker.style.top=(colour.y/l)+'px';sampleMarker.style.backgroundImage='url('+i+')';sampleMarker.style.backgroundSize=(m.width/l*4)+'px '+(m.height/l*4)+'px';sampleMarker.style.backgroundPosition=(13-colour.x/l*4)+'px '+(13-colour.y/l*4)+'px';sampleLabel.textContent=colour.hex.toUpperCase();sampleLabel.style.left=Math.max(8-colour.x/l,Math.min(24,innerWidth-colour.x/l-110))+'px';sampleLabel.style.top=colour.y/l<35?'26px':'-20px';g.style.opacity='0';h.style.opacity='0';};
         const showMainSample=()=>{sampleMarker.style.display='none';g.style.opacity=lastSample?'1':'0';h.style.opacity=lastSample?'1':'0';};
-        const layout=()=>{if(!lastSample)return;const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));const cx=clamp(lastSample.x,74,innerWidth-74),cy=clamp(lastSample.y,85,innerHeight-110);g.style.left=cx+'px';g.style.top=cy+'px';h.style.left=clamp(cx,h.offsetWidth/2+8,innerWidth-h.offsetWidth/2-8)+'px';h.style.top=clamp(cy+w/2+8,8,innerHeight-h.offsetHeight-8)+'px';const left=cx+78+46<=innerWidth-8?cx+78:cx-78-46;const top=clamp(cy-nearby.offsetHeight/2,36,innerHeight-nearby.offsetHeight-8);nearby.style.left=left+'px';nearby.style.top=top+'px';nearbyLabel.style.left=clamp(left-6,8,innerWidth-75)+'px';nearbyLabel.style.top=(top-31)+'px';};
+        const layout=()=>{if(!lastSample)return;const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));const cx=clamp(lastSample.x,74,innerWidth-74),cy=clamp(lastSample.y,85,innerHeight-110);g.style.left=cx+'px';g.style.top=cy+'px';h.style.left=clamp(cx,h.offsetWidth/2+8,innerWidth-h.offsetWidth/2-8)+'px';h.style.top=clamp(cy+w/2+8,8,innerHeight-h.offsetHeight-8)+'px';const left=cx+78+46<=innerWidth-8?cx+78:cx-78-46;const top=clamp(cy-nearby.offsetHeight/2,36,innerHeight-nearby.offsetHeight-8);nearby.style.left=left+'px';nearby.style.top=top+'px';const helper=floatingHelperPosition(nearby.getBoundingClientRect(),{width:nearbyLabel.offsetWidth,height:nearbyLabel.offsetHeight},{width:innerWidth,height:innerHeight},[g.getBoundingClientRect(),h.getBoundingClientRect(),toolbar.getBoundingClientRect()]);nearbyLabel.style.left=helper.left+'px';nearbyLabel.style.top=helper.top+'px';};
         const togglePause=()=>{cancelAnimationFrame(pickerFrame);pickerFrame=0;if(!paused){if(point)B(point.x,point.y);else if(!lastSample)B(S?qe:innerWidth/2,S?$:innerHeight/2);}paused=!paused;pauseLabel.textContent=paused?'Resume':'Pause';pause.replaceChild(controlIcon(paused?'play':'pause'),pause.firstChild);pause.setAttribute('aria-label',paused?'Resume colour picker':'Pause colour picker');pause.setAttribute('aria-pressed',String(paused));g.style.pointerEvents=paused?'auto':'none';g.tabIndex=paused?0:-1;y.style.cursor=paused?'default':'none';showMainSample();};
         let E = "#000000";
         const j = w / x * l, B = (I, Z) => {

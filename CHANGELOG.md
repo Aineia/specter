@@ -22,6 +22,12 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.6 — Floating nearby-colour helper · 4 December 2026
+
+- Separated the Nearby helper from the swatches with a measured 12px gap.
+  It prefers the top or right and avoids the magnifier, toolbar and viewport
+  edges. Reduced its typography to a small helper label.
+
 ## 0.5.5 — Cleaner picking, moving targets and feature guide · 4 December 2026
 
 - Replaced the picker’s paused status badge with a compact Pause/Resume control,

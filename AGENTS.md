@@ -55,6 +55,8 @@
   Keep nearby swatches beside the magnifier and freeze their positions on pause.
   Hover shows the sampled pixel in a small zoom dot; avoid a persistent Main badge.
   Cancel RAF work while paused. Reuse overlay-controls.js for icon-button states.
+  The Nearby helper floats with a measured 12px gap; use its actual dimensions
+  and avoid the viewport edge, magnifier and toolbar rather than a fixed offset.
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.

@@ -180,6 +180,9 @@ try{
   await swatches.getByRole('button').first().waitFor();
   const label=await swatches.getByRole('button').first().getAttribute('aria-label');
   assert(await fixture.getByText('Nearby',{exact:true}).isVisible());
+  const helperRect=await fixture.getByText('Nearby',{exact:true}).boundingBox(),trayRect=await swatches.boundingBox();
+  assert(helperRect.x+helperRect.width<=trayRect.x-10||helperRect.x>=trayRect.x+trayRect.width+10||helperRect.y+helperRect.height<=trayRect.y-10||helperRect.y>=trayRect.y+trayRect.height+10,'Nearby helper must float with a clear gap from the swatches');
+  assert(helperRect.x>=8&&helperRect.y>=8&&helperRect.x+helperRect.width<=892&&helperRect.y+helperRect.height<=692,'helper stays within the viewport');
   const swatchBox=await swatches.getByRole('button').first().boundingBox();
 
   await swatches.getByRole('button').first().click();
