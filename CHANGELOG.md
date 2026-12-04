@@ -10,6 +10,9 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Grouped the picker and image palettes under Colours, followed by image/SVG
+  exports. Shortened showcase copy and removed repeated lists and captions.
+
 - Moved CSS variable details out of the popup into a searchable page dialog.
   Follow actual variable references, inspect values and definitions, and dismiss
   with Escape, close or backdrop. The compact popup keeps page values prominent.

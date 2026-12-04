@@ -28,7 +28,8 @@ Slots: `inspect`, `images`, `image-palette`, `svg-markup`, `svg-icon`, `colours`
 `review`, `tokens`, `screenshots`, `health`.
 
 Six edited recordings are supplied as VP9 WebM (30fps, up to 1920px wide), with
-posters. The two SVG clips are grouped together. Starting a recording pauses
+posters. Colour picking and image palettes share the Colours section. Image downloads
+and both SVG clips share Images & SVG, directly after Colours. Starting a recording pauses
 other recordings; nothing autoplays. Original MOV files remain outside the repo.
 Use a short recording of the actual action; keep private page data out.
 
