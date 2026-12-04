@@ -1,6 +1,6 @@
 # Specter privacy
 
-Updated 3 December 2026.
+Updated 4 December 2026.
 
 Specter processes inspected pages and screenshots on your device. It has no
 accounts, analytics or service that receives your inspected page content.
@@ -8,7 +8,8 @@ accounts, analytics or service that receives your inspected page content.
 Settings, imported design tokens and approved references are saved in local
 extension storage. Interface reviews, page-value inventories and Page health results are also saved
 locally per tab so you can reopen the popup. They can include page URLs, element
-selectors, short text excerpts, styles and resource URLs. Tab-specific results
+selectors, short text excerpts, styles, CSS custom-property names and definitions, variable
+references, and resource URLs. Tab-specific results
 are removed when that tab closes. Removing the extension removes its storage.
 
 Colour sampling and screenshots use captured page pixels locally. Downloaded

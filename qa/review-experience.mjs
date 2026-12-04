@@ -1,0 +1,109 @@
+import { chromium } from 'playwright';
+import { createServer } from 'node:http';
+import { readFile, mkdir } from 'node:fs/promises';
+import { resolve, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import assert from 'node:assert/strict';
+import { scanInterface } from '../recovery-source/interface-scan.js';
+import { runInterfaceScan, restoreInterfaceScan } from '../recovery-source/review-store.js';
+import { referenceStatus, opaqueColour } from '../recovery-source/reference.js';
+import { nearbyColors } from '../recovery-source/nearby-colors.js';
+import {collectPageValues} from '../recovery-source/page-values.js';
+import {pageHealth} from '../recovery-source/page-health.js';
+import {calloutPosition, findingAdvice} from '../recovery-source/finding-copy.js';
+
+const root=resolve(fileURLToPath(new URL('../Specter-test-chromium',import.meta.url)));
+const foreign=createServer((req,res)=>{res.setHeader('Content-Type','text/css');res.end(':root{--remote-token:#abcdef}');});
+await new Promise(done=>foreign.listen(0,'127.0.0.1',done));
+const server=createServer(async(req,res)=>{
+  if(req.url==='/sample-image.svg'){res.setHeader('Content-Type','image/svg+xml');await new Promise(done=>setTimeout(done,60));return res.end('<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12"><rect width="12" height="12" fill="red"/></svg>');}
+  if(req.url==='/fixture'){res.setHeader('Content-Type','text/html');return res.end("<!doctype html><html><body style=\"font-family:Arial;margin:60px;background:white\"><style>:root{--purple-500:#5b4ddb;--action:var(--purple-500);--button-bg:var(--action);--space-base:8px;--button-padding:var(--space-base);--text-body:16px}.test-btn{padding:8px;background:var(--button-bg);color:white;border:0;font:16px Arial}</style><h1>Review example</h1><h3>Project actions</h3><button id=\"a\" class=\"test-btn\">One</button><button id=\"b\" class=\"test-btn\">Two</button><button id=\"c\" class=\"test-btn\">Three</button><button id=\"outlier\" class=\"test-btn\" style=\"padding:16px;font-size:14px\">Four</button><button id=\"outlier-two\" class=\"test-btn\" style=\"padding:24px;font-size:18px\">Five</button><img id=\"missing\" width=\"12\" height=\"12\" src=\"/sample-image.svg\"></body></html>");}
+  const path=resolve(root,'.'+new URL(req.url,'http://localhost').pathname);
+  if(!path.startsWith(root+'/')){res.writeHead(403);return res.end();}
+  try{res.setHeader('Content-Type',({'.js':'text/javascript','.html':'text/html','.css':'text/css','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream');res.end(await readFile(path));}catch{res.writeHead(404);res.end();}
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const origin='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
+const context=await browser.newContext({viewport:{width:900,height:700},permissions:['clipboard-read','clipboard-write']});
+const store={settings:{theme:'light',inspectEnabled:false,heatmap:true}};
+let fixture, popup; const errors=[];
+const api={
+  tabs:{query:async()=>[{id:1,url:origin+'/fixture'}],sendMessage:async(id,message)=>fixture.evaluate(message=>{
+    let response;for(const fn of window.__messages)fn(message,{},value=>{response=value;});return response;
+  },message)},
+  scripting:{executeScript:async({func,args=[]})=>[{frameId:0,result:await fixture.evaluate(({source,args})=>(0,eval)('('+source+')')(...args),{source:func.toString(),args})}]},
+  storage:{local:{get:async key=>({[key]:store[key]}),set:async patch=>{const changes={};for(const [key,value] of Object.entries(patch)){changes[key]={oldValue:store[key],newValue:value};store[key]=value;}if(fixture)await fixture.evaluate(changes=>{for(const fn of window.__storageListeners||[])fn(changes,'local');},changes);}}}
+};
+await context.exposeBinding('extensionBridge',async(_,type,payload)=>{
+  if(type==='get')return api.storage.local.get(payload);
+  if(type==='set')return api.storage.local.set(payload);
+  if(type==='query')return api.tabs.query();
+  if(type==='execute')return [{frameId:0,result:await fixture.evaluate(({source,args})=>(0,eval)('('+source+')')(...args),payload)}];
+  if(type==='send')return api.tabs.sendMessage(1,payload);
+  if(type==='capture')return 'data:image/png;base64,'+(await fixture.screenshot()).toString('base64');
+});
+await context.addInitScript(()=>{
+  const event=()=>({addListener(){},removeListener(){}});window.__messages=[];window.__storageListeners=[];window.close=()=>{window.__closeRequests=(window.__closeRequests||0)+1;};
+  window.chrome={runtime:{id:'test',getURL:path=>location.origin+'/'+path,onMessage:{addListener(fn){window.__messages.push(fn);}},connect:()=>({onMessage:event(),onDisconnect:event(),postMessage(){},disconnect(){}}),sendMessage:(message,cb)=>{const p=window.extensionBridge('capture');if(cb)p.then(cb);return p;}},
+    tabs:{query:()=>window.extensionBridge('query'),sendMessage:(id,message)=>window.extensionBridge('send',message),create(){}},
+    storage:{local:{get:(key,cb)=>{const p=window.extensionBridge('get',key);if(cb)p.then(cb);return p;},set:patch=>window.extensionBridge('set',patch)},onChanged:{addListener:fn=>window.__storageListeners.push(fn)}},
+    scripting:{executeScript:({func,args=[]})=>window.extensionBridge('execute',{source:func.toString(),args})}};
+});
+const openPopup=async()=>{popup=await context.newPage();popup.on('pageerror',e=>errors.push(e.message));await popup.setViewportSize({width:362,height:600});await popup.goto(origin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();};
+try{
+  fixture=await context.newPage();fixture.on('pageerror',e=>errors.push(e.message));await fixture.goto(origin+'/fixture');await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});await fixture.evaluate(port=>new Promise(resolve=>{const link=document.createElement('link');link.rel='stylesheet';link.href='http://127.0.0.1:'+port+'/foreign.css';link.onload=resolve;document.head.append(link);}),foreign.address().port);
+  const values=await fixture.evaluate(collectPageValues),graph=values.tokenGraph;
+  assert(graph.blockedSheets>0,'unreadable cross-origin definitions must be disclosed');
+  assert(graph.tokens.some(t=>t.name==='--remote-token'&&!t.declarations.length),'computed names can be shown without inventing their blocked definitions');
+  assert(graph.tokens.some(t=>t.name==='--button-bg'&&t.references.includes('--action')));
+  assert(graph.tokens.some(t=>t.name==='--action'&&t.references.includes('--purple-500')));
+  assert(graph.tokens.find(t=>t.name==='--purple-500').declarations.some(d=>d.value==='#5b4ddb'));
+  assert(values.categories.colours.find(v=>v.value==='rgb(91, 77, 219)').tokenNames.includes('--button-bg'));
+  await fixture.evaluate(()=>{const style=document.createElement('style');style.textContent=':root{--fallback-link:var(--not-defined, #fff);--modern-colour:oklch(.65 .12 250);--p3-one:color(display-p3 1 0 0);--p3-two:color(display-p3 1 .1 0)}.modern-sample{color:var(--modern-colour)}.p3-first{color:var(--p3-one)}.p3-second{color:var(--p3-two)}';document.head.append(style);for(const klass of ['modern-sample','p3-first','p3-second']){const p=document.createElement('p');p.className=klass;p.textContent='Modern colour sample';document.body.append(p);}});
+  const modernValues=await fixture.evaluate(collectPageValues);
+  assert(modernValues.categories.colours.some(item=>item.value.startsWith('oklch(')&&item.tokenNames.includes('--modern-colour')));
+  const firstP3=modernValues.categories.colours.find(item=>item.tokenNames.includes('--p3-one'));
+  assert(firstP3&&!firstP3.tokenNames.includes('--p3-two'),'distinct wide-gamut values must not collapse through sRGB clipping');
+  const initial=await runInterfaceScan(api,scanInterface);assert(initial.findings.length>=5);
+  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).waitFor();
+  assert.equal(await popup.locator('details.finding-group').count(),2);
+  assert.equal(await popup.locator('details.finding-group[open]').count(),1);
+  assert.equal(await popup.locator('section.finding-group').count(),1);
+  const spacing=popup.locator('details.finding-group').filter({has:popup.locator('summary').filter({hasText:'Spacing'})});assert(await spacing.evaluate(el=>el.open));
+  const typography=popup.locator('details.finding-group').filter({has:popup.locator('summary').filter({hasText:'Typography'})});assert.equal(await typography.evaluate(el=>el.open),false);
+  const row=spacing.locator('.finding-row').first();assert.equal(await row.locator('[role="tooltip"]').isVisible(),false);await row.hover();assert(await row.getByRole('tooltip').isVisible());assert.equal(await row.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
+  await row.click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();
+  assert(await popup.evaluate(()=>window.__closeRequests>0));await popup.close();
+  await fixture.getByRole('combobox',{name:'Finding category'}).selectOption('Typography');
+  assert(await fixture.getByRole('tooltip').filter({hasText:'Text size'}).isVisible());
+  await fixture.getByRole('button',{name:'Next finding',exact:true}).click();
+  assert.equal(await fixture.getByRole('button',{name:'Next finding',exact:true}).isEnabled(),false);
+  await fixture.getByRole('button',{name:'Previous finding',exact:true}).click();
+  await fixture.getByRole('combobox',{name:'Finding category'}).selectOption('Accessibility');assert(await fixture.getByRole('tooltip').filter({hasText:'Image description'}).isVisible());
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  const largeItems=Array.from({length:250},(_,i)=>({id:'large-'+i,group:'Page structure',title:'Heading sample '+i,advice:'Check the page outline.',nodes:initial.findings[0].nodes}));
+  await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,reviewItems:largeItems,selectedId:'large-249'});
+  assert(await fixture.getByText('Finding 250 of 250',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();
+  const guide=fixture.getByRole('region',{name:'Accessibility guide'});await guide.waitFor();await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-guide.png',import.meta.url)),animations:'disabled'});assert(await guide.getByText('Accessibility review',{exact:true}).isVisible());assert(!/a11y/.test(await guide.innerText()));
+  await guide.getByRole('button',{name:'Close accessibility overlay',exact:true}).click();
+  await fixture.waitForFunction(()=>chrome.storage.local.get('settings').then(v=>v.settings.a11y===false));assert.equal(await guide.count(),0);
+  await popup.close();await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();await guide.waitFor();
+  await guide.getByRole('button',{name:/Review \d+ items?/}).click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();assert.equal(await guide.count(),0);assert(await fixture.getByRole('tooltip').isVisible());await fixture.keyboard.press('Escape');
+  await popup.close();await openPopup();await popup.getByRole('button',{name:'Explore page values',exact:true}).click();await popup.locator('.css-token-names').waitFor();
+  await popup.locator('.token-graph > summary').click();assert(await popup.getByText('--button-bg',{exact:true}).isVisible());assert.equal(await popup.getByRole('button',{name:'--not-defined',exact:true}).isEnabled(),false);
+  await popup.locator('.token-definition').filter({has:popup.getByText('--button-bg',{exact:true})}).getByRole('button',{name:'--action',exact:true}).click();assert.equal(await popup.evaluate(()=>document.activeElement.id),'css-token---action');
+  await popup.screenshot({path:fileURLToPath(new URL('./artifacts/review-names.png',import.meta.url)),fullPage:true,animations:'disabled'});
+  await popup.getByRole('button',{name:'Show Padding on page',exact:true}).first().click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/page-review-session.png',import.meta.url)),animations:'disabled'});
+  await fixture.setViewportSize({width:360,height:640});await fixture.waitForFunction(()=>{const r=document.querySelector('#specter-inspector').shadowRoot.querySelector('[data-finding-callout]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;});const callout=await fixture.getByRole('tooltip').boundingBox();assert(callout.x>=0&&callout.x+callout.width<=360);await fixture.keyboard.press('Escape');
+  await popup.close();
+  await fixture.setViewportSize({width:900,height:700});
+  await fixture.evaluate(()=>{document.querySelector('#missing').alt='';const old=document.querySelector('h3'),heading=document.createElement('h2');heading.textContent=old.textContent;old.replaceWith(heading);});
+  await api.storage.local.set({settings:{...store.settings,a11y:true,inspectEnabled:false}});await guide.waitFor();
+  assert(await guide.getByText('2 headings mapped · Nothing flagged by these checks',{exact:true}).isVisible());
+  assert.equal(await guide.getByRole('button',{name:/Review \d+ items?/}).count(),0);
+  await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-no-flags.png',import.meta.url)),animations:'disabled'});
+  await fixture.keyboard.press('Escape');await fixture.waitForFunction(()=>chrome.storage.local.get('settings').then(v=>v.settings.a11y===false));
+  assert.deepEqual(errors,[]);console.log('PASS: singleton/accordion grouping, hover hints, multi-category review after popup close, accessibility guidance/dismissal, authored CSS token references and narrow viewport.');
+}finally{await browser.close();server.close();foreign.close();}

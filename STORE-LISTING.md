@@ -14,11 +14,13 @@ Specter helps designers and frontend developers check the website in front of th
 
 Inspect an element to see its spacing, typography, colours and layout. Scan the
 interface for possible differences between matching components, select a finding
-to see it on the page, then re-scan after a fix to see what changed.
+to review it on the page. Use category and arrow controls to continue without
+reopening the popup, then re-scan after a fix to see what changed.
 
 Explore the page's colours, text sizes, spacing and corners. Select a value to
 locate it, or export the inventory. You can also import a design-system reference
-and check supported colours and text sizes against it. Exploring a page does not
+and check supported colours and text sizes against it. Where the browser permits,
+you can also read actual CSS property names and follow their declared references. Exploring a page does not
 overwrite your reference automatically.
 
 Pick colours with nearby swatches, capture a page or supported preview, and export
@@ -39,7 +41,7 @@ Created and maintained by Enea Papa. Core code: Apache 2.0. Specter branding res
 
 - Edge: Chromium state simulation uses debugger access while active.
 - Firefox: omit state simulation claims; Firefox has no Chromium debugger API.
-  The 0.4.2 beta requires Firefox 142+ and still needs native runtime verification
+  The 0.5.0 beta requires Firefox 142+ and still needs native runtime verification
   before submitting it as a new signed store release.
 - Chrome / Chromium: distribute the unpacked beta through GitHub Releases. No
   Chrome Web Store submission is planned in this launch.

@@ -1,3 +1,4 @@
+import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
 import "./browser-api.js";
 import { referenceStatus, opaqueColour } from "./reference.js";
@@ -903,58 +904,10 @@ var content = (function() {
     function Kt(e) {
       e ? (qt(), bt(), window.addEventListener("scroll", Gt, true), window.addEventListener("resize", Dt, true)) : (window.removeEventListener("scroll", Gt, true), window.removeEventListener("resize", Dt, true), R && (R.innerHTML = ""), O = []);
     }
-    function Ut() {
-      p || _e(), !T && (p != null && p.shadowRoot) && (T = document.createElement("div"), T.style.cssText = "position:fixed;inset:0;pointer-events:none", p.shadowRoot.appendChild(T));
-    }
-    const De = (e) => {
-      const t = getComputedStyle(e);
-      if (t.visibility === "hidden" || t.display === "none") return false;
-      const n = e.getBoundingClientRect();
-      return n.width > 0 && n.height > 0;
-    };
-    function ro(e) {
-      const t = e.id;
-      try {
-        if (t && document.querySelector(`label[for="${CSS.escape(t)}"]`)) return true;
-      } catch {
-      }
-      return !!(e.getAttribute("aria-label") || e.getAttribute("aria-labelledby") || e.getAttribute("title") || e.closest("label"));
-    }
-    function Yt() {
-      Ut(), H = [];
-      let e = 0;
-      document.querySelectorAll("h1,h2,h3,h4,h5,h6").forEach((t) => {
-        if (!De(t)) return;
-        const n = +t.tagName[1];
-        e && n - e > 1 ? H.push({ el: t, label: `H${n} \u26A0 skipped H${e + 1}`, sev: "err" }) : H.push({ el: t, label: `H${n}`, sev: "head" }), e = n;
-      }), document.querySelectorAll("img").forEach((t) => {
-        De(t) && t.getAttribute("alt") == null && H.push({ el: t, label: "no alt", sev: "err" });
-      }), document.querySelectorAll("input,select,textarea").forEach((t) => {
-        const n = t.type;
-        ["hidden", "submit", "button", "image", "reset"].includes(n) || De(t) && !ro(t) && H.push({ el: t, label: "no label", sev: "err" });
-      }), document.querySelectorAll("button,a,[role=button]").forEach((t) => {
-        if (!De(t)) return;
-        !(t.getAttribute("aria-label") || t.getAttribute("title") || t.textContent || "").trim() && !t.querySelector("img[alt]:not([alt=''])") && H.push({ el: t, label: "no name", sev: "err" });
-      }), H.length > 400 && (H = H.slice(0, 400)), Xt();
-    }
-    function Xt() {
-      if (!T) return;
-      const e = H.filter((i) => i.sev === "err").length, t = H.filter((i) => i.sev === "head").length;
-      T.innerHTML = `<div class="a11ychip">${e} a11y issue${e === 1 ? "" : "s"} \xB7 ${t} headings</div>` + H.map((i) => `<div class="a11y ${i.sev}"><span class="a11ylab">${ie(i.label)}</span></div>`).join("");
-      const n = T.querySelectorAll(".a11y");
-      H.forEach((i, c) => {
-        const l = i.el.getBoundingClientRect(), m = n[c];
-        m && Object.assign(m.style, { left: l.left + "px", top: l.top + "px", width: l.width + "px", height: l.height + "px" });
-      });
-    }
-    const Vt = () => {
-      W && cancelAnimationFrame(W), W = requestAnimationFrame(Xt);
-    }, Zt = () => {
-      W && cancelAnimationFrame(W), W = requestAnimationFrame(Yt);
-    };
-    function Qt(e) {
-      e ? (Ut(), Yt(), window.addEventListener("scroll", Vt, true), window.addEventListener("resize", Zt, true)) : (window.removeEventListener("scroll", Vt, true), window.removeEventListener("resize", Zt, true), T && (T.innerHTML = ""), H = []);
-    }
+    const De=node=>{const style=getComputedStyle(node),rect=node.getBoundingClientRect();return style.visibility==='visible'&&style.display!=='none'&&rect.width>0&&rect.height>0;};
+    const closeAccessibility=async()=>{ne=false;accessibilityOverlay.hide();try{const current=await hn();await chrome.storage.local.set({settings:{...current,a11y:false}});}catch{}};
+    const accessibilityOverlay=createAccessibilityOverlay({getRoot:()=>{p||_e();ft();return p.shadowRoot;},onClose:closeAccessibility,onReview:async message=>{await closeAccessibility();findingOverlay.show(message);}});
+    function Qt(enabled){if(window.top!==window.self)return;enabled?accessibilityOverlay.show():accessibilityOverlay.hide();}
     let vt = 0;
     const io = () => {
       if (s()) {
@@ -1108,13 +1061,13 @@ var content = (function() {
     }
     async function on(done, mode = "auto") {
       if (!s() || je) { it("A screenshot is already in progress."); done?.(false); return; }
-      cancelPicker();cancelSelection();await stopInspect();
+      cancelPicker();cancelSelection();accessibilityOverlay.hide();ne=false;await stopInspect({a11y:false});
       je = true;
       try { const result = await launchCapture({ mode, notify: it }); done?.(result); }
       finally { je = false; }
     }
     const frameCaptures = new Map();
-    installFindingOverlay(() => { stopInspect();p || _e(); ft(); return p.shadowRoot; });
+    const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {
         if(e?.type === "popupOpened"){cancelPicker();n({cancelled:true});return;}
@@ -1145,7 +1098,7 @@ var content = (function() {
     async function rn() {
       if (!s() || Ke || window.top !== window.self) return;
       Ke = true;const generation=++pickerGeneration;
-      cancelSelection();await stopInspect();
+      cancelSelection();accessibilityOverlay.hide();ne=false;await stopInspect({a11y:false});
       if(generation!==pickerGeneration)return;
       const e = () => new Promise((l) => {
         try {
@@ -1492,12 +1445,12 @@ var content = (function() {
     const fo = () => {
       [J, G, N, X, ee, Y].forEach((e) => e && (e.style.display = "none")), oe = false, b && (b.style.display = "none", b.classList.remove("in"));
     };
-    async function stopInspect() {
+    async function stopInspect(extra = {}) {
       // Close immediately, then notify every frame through shared settings.
       ho();
       try {
         const current = await hn();
-        d = { ...current, inspectEnabled: false };
+        d = { ...current, inspectEnabled: false, ...extra };
         await chrome.storage.local.set({ settings: d });
       } catch (error) { console.warn("Specter: could not persist stop", error); }
     }

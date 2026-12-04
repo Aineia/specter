@@ -44,5 +44,11 @@
 - Distribution: Edge/Firefox stores, Chromium beta ZIPs on GitHub. No Chrome
   Web Store submission is planned. `docs/` hosts the public install/demo page;
   test it with `node qa/launch.mjs`. Keep store and beta claims distinct.
+- Findings use singleton sections or accordions for multiple results; only the
+  first multi-result group starts open. The page reviewer keeps the full grouped
+  session after popup close. Accessibility guidance must state its scope and dismiss.
+- CSS token names/links come from readable CSSOM declarations. Shared computed
+  values are candidates, not proof of bindings or semantic/component roles.
+  Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.
 - Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
   Preserve third-party notices and don't rewrite earlier release history.

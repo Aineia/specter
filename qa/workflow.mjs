@@ -71,9 +71,7 @@ try{
   assert(await popup.locator('.lucide-icon').count()>=6);
   assert.equal(await popup.locator('.finding-group').count(),2);
   assert(await popup.locator('.finding-advice').filter({hasText:'image description'}).isVisible());
-  const firstGroup=popup.locator('.finding-group').first();
-  await firstGroup.locator('summary').click();assert.equal(await firstGroup.evaluate(el=>el.open),false);
-  await firstGroup.locator('summary').click();assert.equal(await firstGroup.evaluate(el=>el.open),true);
+  assert.equal(await popup.locator('details.finding-group').count(),0,'single findings should not need an accordion');
   await popup.evaluate(()=>scrollTo(0,200));
   await popup.getByRole('navigation',{name:'Quick controls'}).waitFor();
   await popup.getByRole('button',{name:'Settings',exact:true}).click();
@@ -239,7 +237,7 @@ try{
   for(const anchor of [{left:0,top:0,width:20,bottom:20},{left:310,top:480,width:10,bottom:500}]){
     const pos=calloutPosition(anchor,290,120,320,500);assert(pos.left>=12&&pos.left+290<=308);assert(pos.top>=0&&pos.top+120<=500);
   }
-  assert.match(findingAdvice({property:'font-size',expected:'16px'}),/same role/);
+  assert.match(findingAdvice({property:'font-size',expected:'16px'}),/same job/);
   // A saved fractional text-size reference must match the same rendered size.
   await fixture.reload();
   await fixture.evaluate(()=>{for(const el of document.querySelectorAll('body *'))el.style.fontSize='14.5px';});

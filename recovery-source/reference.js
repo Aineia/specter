@@ -7,7 +7,7 @@ export function referenceStatus(tokens, url) {
 
 // Unsupported and translucent colours are not treated as confirmed mismatches.
 export function opaqueColour(value) {
-  if (typeof value !== 'string' || !value || /var\(|currentcolor|inherit|initial|unset|revert|light-dark\(/i.test(value) || !CSS.supports('color', value)) return null;
+  if (typeof value !== 'string' || !value || /var\(|currentcolor|inherit|initial|unset|revert|light-dark\(|(?:oklch|oklab|lab|lch|color)\(/i.test(value) || !CSS.supports('color', value)) return null;
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = 1;
   const ctx = canvas.getContext('2d', {willReadFrequently:true});
   ctx.clearRect(0,0,1,1); ctx.fillStyle=value; ctx.fillRect(0,0,1,1);

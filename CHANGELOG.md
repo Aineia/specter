@@ -13,6 +13,31 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.0 — Guided page reviews · 4 December 2026
+
+- Replaced the cryptic accessibility badge with a heading/label map, clear scope,
+  practical guidance, a close button and Escape dismissal. Mapped headings open
+  their own explanations; flagged items can be reviewed in sequence.
+- Kept the whole grouped review available on the page after the popup closes,
+  with category selection, previous/next findings, scanned/common values and
+  guidance. Multiple matching elements can be visited within a finding.
+- Made single findings direct sections; groups with multiple results use
+  accordions, with only the first such group expanded initially.
+- Rounded result hover cards, added space beside the timeline, replaced the
+  permanent Show on page line with a hover/focus hint, and revised result copy.
+- Added real CSS custom-property names, authored variable references, source
+  information and links between definitions. Shared-value matches are labelled
+  separately from verified token usage. Cross-origin and scan limits are shown.
+- Preserved names and graph metadata in page-value exports. Token collection is
+  bounded and remains user-triggered, with no background stylesheet polling.
+- Added a dedicated review/token-graph workflow test, including popup dismissal,
+  category navigation, accessibility dismissal, blocked CSS definitions and
+  narrow-screen callouts. Added real token references to the public demo.
+
+This is a beta. The checks remain partial and CSS relationships do not prove
+semantic intent or winning per-element bindings. Firefox native runtime
+verification and extension-store updates remain separate release steps.
+
 ## 0.4.2 — Public beta preparation · 3 December 2026
 
 - Credited Enea Papa by full name as creator and maintainer in the extension,

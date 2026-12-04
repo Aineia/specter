@@ -15,8 +15,11 @@ to see what changed.
 - Inspects elements, spacing, typography, colours and layout.
 - Finds possible differences between matching components.
 - Keeps scan results when you close and reopen the popup.
-- Highlights findings and text using a selected font family.
+- Browses findings by category on the page, with guidance and next/previous controls.
+- Maps headings and missing labels with explanations and explicit dismissal.
+- Highlights text using a selected font family.
 - Explores page colours, text sizes, spacing and corners; select a value to locate it.
+- Shows readable CSS property names and their declared variable references.
 - Checks colours and text sizes against a reference you choose or import from code.
 - Picks colours, including nearby swatches, and takes page or preview screenshots.
 - Downloads findings as Markdown or JSON.
@@ -32,7 +35,7 @@ is a bug or that a site passes an accessibility standard.
 | --- | --- |
 | Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio) |
 | Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
-| Chrome / Chromium | [Download the unpacked beta from GitHub](https://github.com/Aineia/specter/releases/tag/v0.4.2-dev) |
+| Chrome / Chromium | [Download the unpacked beta from GitHub](https://github.com/Aineia/specter/releases/tag/v0.5.0-dev) |
 
 The store listings are the published channel. GitHub pre-releases contain newer
 work for testing; the current review/demo workflow is in the beta. The Firefox
@@ -44,7 +47,7 @@ is a separate, already-published build.
 
 ## Try it locally
 
-The current development build is **0.4.2**. It isn't a new store release.
+The current development build is **0.5.0**. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 

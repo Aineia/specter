@@ -2,7 +2,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node recovery.mjs && node workflow.mjs && node scan-context.mjs && node capture.mjs"
+    "test": "node recovery.mjs && node workflow.mjs && node review-experience.mjs && node scan-context.mjs && node capture.mjs"
   },
   "devDependencies": {
     "lucide-static": "^1.87.0",

@@ -1,4 +1,43 @@
-# Specter 0.4.1 review
+# Specter review notes
+
+## 0.5.0 — Guided reviews · 4 December 2026
+
+The new review flow keeps the full grouped result set in the page overlay after
+closing the popup. It shows one finding at a time, with category selection,
+previous/next controls, scanned values, comparison values and specific guidance.
+Multiple matching elements can be cycled within a finding. Changed/missing
+nodes report that state instead of pointing to an unrelated element.
+
+Single findings render directly. Groups with several findings use accordions,
+and only the first multi-result group starts expanded. Locate hints appear on
+hover/focus; result cards are rounded and separated from the category timeline.
+
+The accessibility map now explains heading labels and flagged checks, provides
+Close/Escape, and opens a guided sequence. Its scope is heading order, image
+descriptions and control names in the current document. It does not claim full
+accessibility coverage. A handoff race that could restore the map while opening
+a review was fixed and regression-tested.
+
+Page exploration reads actual CSS custom-property declarations, resolved values
+and declared var() references. It preserves those names and relationships in
+exports. Equal computed values are candidate matches, not proof of winning CSS
+bindings or semantic intent. No primitive/semantic/component role is invented
+from a variable name. Cross-origin definitions, collection limits and unavailable
+declarations are disclosed. Collection is bounded and triggered by the user.
+Modern colour functions remain distinguishable; unsupported wide-gamut values
+are not clipped into misleading reference matches.
+
+Validation includes the new review-experience suite, existing UI/workflow and
+colour-context checks, 19 rendered capture cases, and a native Edge installation
+check. New cases cover singleton/multi-result groups, cross-category navigation
+with the popup closed, accessibility close/Escape and zero-flag copy, blocked
+stylesheets, named aliases, modern colours and 360px callout positioning.
+The public demo now contains a real three-name CSS reference chain.
+
+Firefox native runtime verification and complete token-binding enforcement remain
+outstanding. Earlier review details follow for historical context.
+
+## 0.4.1 review
 
 Reviewed 3 December 2026. This records implementation checks and an internal UX
 review, not a user study or a claim that every website works.

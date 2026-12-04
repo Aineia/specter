@@ -2,11 +2,13 @@ import {chromium} from 'playwright';
 import assert from 'node:assert/strict';
 import {scanInterface} from '../recovery-source/interface-scan.js';
 import {collectPageValues} from '../recovery-source/page-values.js';
+import {reviewSequence} from '../recovery-source/finding-copy.js';
 import {restoreInterfaceScan} from '../recovery-source/review-store.js';
 
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 const page=await browser.newPage({viewport:{width:1000,height:800}});
 const cases=[];
+assert.deepEqual(reviewSequence([{id:'a',property:'padding'},{id:'b',property:'font-size'},{id:'c',property:'padding'}]).map(item=>item.id),['a','c','b']);
 async function check(name,html,predicate){
   await page.setContent('<style>body{background:white}.item{display:block;font:16px Arial;padding:8px;color:#26272e}</style>'+html);
   const result=await page.evaluate(scanInterface);predicate(result);cases.push(name);console.log('PASS:',name);
