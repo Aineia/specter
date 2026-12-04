@@ -18,8 +18,8 @@
   12px supporting metadata, light default and accessible dark colours.
 - Native action popups cannot paint outside their own browser window. Close
   after a successful page selection; preserve results in local storage.
-- Highlights must validate document identity. Font markers use direct text
-  rectangles merged per text block, batch DOM writes and redraw only visible rectangles on animation
+- Highlights must validate document identity. Font markers group matching text
+  by its containing text block, batch DOM writes and redraw only visible rectangles on animation
   frames. Never promise a universal ideal font size or treat discovered tokens
   as an approved reference without confirmation.
 - Keep exploration separate from the approved reference. Scanning page values

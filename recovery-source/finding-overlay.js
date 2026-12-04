@@ -99,8 +99,11 @@ export function installFindingOverlay(getRoot) {
         if(!current.isConnected)continue;
         let rects=[current.getBoundingClientRect()],owner=current;
         if(fontSelection){
-          while(owner.parentElement&&['inline','contents'].includes(getComputedStyle(owner).display))owner=owner.parentElement;
-          rects=[];for(const child of current.childNodes)if(child.nodeType===3&&child.textContent.trim()){const range=document.createRange();range.selectNodeContents(child);rects.push(...range.getClientRects());}
+          while(owner.parentElement&&!owner.matches('p,h1,h2,h3,h4,h5,h6,li,button,a,label,blockquote,pre')){
+            const parent=owner.parentElement,currentDisplay=getComputedStyle(owner).display,parentDisplay=getComputedStyle(parent).display;
+            if(currentDisplay.startsWith('inline')||currentDisplay==='contents'||parentDisplay.startsWith('inline')||parentDisplay==='contents'||(owner.tagName==='SPAN'&&parent.tagName==='SPAN'))owner=parent;else break;
+          }
+          rects=[owner.getBoundingClientRect()];
         }
         for(const r of rects){if(!r.width||!r.height||r.bottom<0||r.top>innerHeight||r.right<0||r.left>innerWidth)continue;
           if(fontSelection){const previous=regions.get(owner);regions.set(owner,previous?{left:Math.min(previous.left,r.left),top:Math.min(previous.top,r.top),right:Math.max(previous.right,r.right),bottom:Math.max(previous.bottom,r.bottom)}:{left:r.left,top:r.top,right:r.right,bottom:r.bottom});}
