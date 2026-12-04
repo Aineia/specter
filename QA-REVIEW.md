@@ -1,5 +1,24 @@
 # Specter review notes
 
+## 0.5.3 — Popup handoffs and visible progress · 4 December 2026
+
+The main and compact Inspect controls had replaced the closing handler. Both now
+reuse the same action, and regression tests assert popup closure for each.
+
+The 0.5.2 screenshot test proved PNG output, not progress visibility. Its window
+was explicitly opened unfocused. The new build requests focus both on creation
+and document readiness, with a 16px labelled track and percentage. Native checks
+verify the focus request, live progress, complete image and Escape cancellation.
+When the unattended test harness has no OS-focused Edge window, OS focus itself
+cannot be asserted; the check reports that distinction. Real OS activation is
+not simulated by changing the user's normal browser profile.
+
+Category arrows replace the dropdown. The timeline allows direct selection,
+shows the current item and caps rendered rows at 30. Callouts avoid the dock.
+Picker checks assert identical swatch-tray bounds across pause, frozen sampling,
+correct sample markers and main/nearby copying. Close controls share sizing and
+hover/focus behaviour. Settings segments match neutral token-tab styling.
+
 ## 0.5.2 — Review controls and capture progress · 4 December 2026
 
 Category badges have matching computed typography. Affected elements use one

@@ -50,6 +50,7 @@ await context.addInitScript(()=>{
     storage:{local:{get:(key,cb)=>{const p=window.extensionBridge('get',key);if(cb)p.then(cb);return p;},set:patch=>window.extensionBridge('set',patch)},onChanged:{addListener:fn=>window.__storageListeners.push(fn)}},
     scripting:{executeScript:({func,args=[]})=>window.extensionBridge('execute',{source:func.toString(),args})}};
 });
+const selectCategory=async name=>{for(let i=0;i<10;i++){if((await fixture.locator('[data-review-category]').innerText()).startsWith(name+' ·'))return;const previous=fixture.getByRole('button',{name:'Previous category',exact:true});if(await previous.isEnabled())await previous.click();else break;}for(let i=0;i<10;i++){if((await fixture.locator('[data-review-category]').innerText()).startsWith(name+' ·'))return;await fixture.getByRole('button',{name:'Next category',exact:true}).click();}throw new Error('Missing category '+name);};
 const openPopup=async()=>{popup=await context.newPage();popup.on('pageerror',e=>errors.push(e.message));await popup.setViewportSize({width:362,height:600});await popup.goto(origin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();};
 try{
   fixture=await context.newPage();fixture.on('pageerror',e=>errors.push(e.message));await fixture.goto(origin+'/fixture');await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});await fixture.evaluate(port=>new Promise(resolve=>{const link=document.createElement('link');link.rel='stylesheet';link.href='http://127.0.0.1:'+port+'/foreign.css';link.onload=resolve;document.head.append(link);}),foreign.address().port);
@@ -76,23 +77,23 @@ try{
   const row=spacing.locator('.finding-row').first();assert.equal(await row.locator('[role="tooltip"]').isVisible(),false);await row.hover();assert(await row.getByRole('tooltip').isVisible());assert.equal(await row.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
   await row.click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();
   assert(await popup.evaluate(()=>window.__closeRequests>0));await popup.close();
-  await fixture.getByRole('combobox',{name:'Finding category'}).selectOption('Typography');
+  await selectCategory('Typography');
   assert(await fixture.getByRole('tooltip').filter({hasText:'Text size'}).isVisible());
   await fixture.getByRole('button',{name:'Next finding',exact:true}).click();
   assert.equal(await fixture.getByRole('button',{name:'Next finding',exact:true}).isEnabled(),false);
   await fixture.getByRole('button',{name:'Previous finding',exact:true}).click();
-  await fixture.getByRole('combobox',{name:'Finding category'}).selectOption('Accessibility');assert(await fixture.getByRole('tooltip').filter({hasText:'Image description'}).isVisible());
+  await selectCategory('Accessibility');assert(await fixture.getByRole('tooltip').filter({hasText:'Image description'}).isVisible());
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   const largeItems=Array.from({length:250},(_,i)=>({id:'large-'+i,group:'Page structure',title:'Heading sample '+i,advice:'Check the page outline.',nodes:initial.findings[0].nodes}));
   await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,reviewItems:largeItems,selectedId:'large-249'});
   assert(await fixture.getByText('250 of 250',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   const refs=[...new Map(initial.findings.flatMap(item=>item.nodes).map(ref=>[ref.selector,ref])).values()].slice(0,2);assert.equal(refs.length,2);
   await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,reviewItems:[{id:'type-pair',group:'Typography',title:'Text size',nodes:refs},{id:'spacing-one',group:'Spacing',title:'Padding',nodes:[refs[0]]}],selectedId:'type-pair'});
-  assert(await fixture.getByRole('option',{name:'Typography (2)',exact:true}).count());
+  assert.equal(await fixture.locator('[data-review-category]').innerText(),'Typography · 2');assert.equal(await fixture.getByRole('combobox').count(),0);assert.equal(await fixture.getByRole('listitem').count(),2);
   assert(await fixture.getByText('1 of 2',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Next finding',exact:true}).click();assert(await fixture.getByText('2 of 2',{exact:true}).isVisible());
   assert.equal(await fixture.getByRole('button',{name:'Next matching element',exact:true}).isVisible(),false);
   const closeStyle=await fixture.getByRole('button',{name:'Clear highlights',exact:true}).evaluate(el=>({bg:getComputedStyle(el).backgroundColor,align:getComputedStyle(el).alignItems,svg:!!el.querySelector('svg')}));assert.deepEqual(closeStyle,{bg:'rgba(0, 0, 0, 0)',align:'center',svg:true});
-  await fixture.getByRole('button',{name:'Next category',exact:true}).click();assert.equal(await fixture.getByRole('combobox',{name:'Finding category'}).inputValue(),'Spacing');
+  await fixture.getByRole('button',{name:'Next category',exact:true}).click();assert.equal(await fixture.locator('[data-review-category]').innerText(),'Spacing · 1');
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();
   const guide=fixture.getByRole('region',{name:'Accessibility guide'});await guide.waitFor();await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-guide.png',import.meta.url)),animations:'disabled'});assert(await guide.getByText('Accessibility review',{exact:true}).isVisible());assert(!/a11y/.test(await guide.innerText()));

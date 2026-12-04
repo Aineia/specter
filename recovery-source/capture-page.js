@@ -286,7 +286,7 @@ export async function launchCapture({ mode = "auto", notify = () => {} } = {}) {
     const nativeProgress=await chrome.runtime.sendMessage({type:'openCaptureProgress',id:progressId}).catch(()=>null);
     check(controller.signal);
     let status,bar;
-    if(!nativeProgress?.available){progressId=null;progress=captureUI('Saving screenshot');progress.cancel.onclick=()=>controller.abort();status=document.createElement('p');status.setAttribute('role','status');status.textContent='Preparing page';bar=document.createElement('progress');bar.max=1;bar.style.cssText='display:block;width:100%;height:8px;margin:12px 0;accent-color:#5b4ddb';bar.setAttribute('aria-label','Screenshot progress');const hint=document.createElement('p');hint.textContent='Esc · Cancel';hint.style.fontSize='12px';progress.options.append(status,bar,hint);}
+    if(!nativeProgress?.available){progressId=null;progress=captureUI('Saving screenshot');progress.cancel.onclick=()=>controller.abort();status=document.createElement('p');status.setAttribute('role','status');status.textContent='Preparing page';bar=document.createElement('progress');bar.max=1;bar.style.cssText='display:block;width:100%;height:16px;margin:14px 0;accent-color:#5b4ddb';bar.setAttribute('aria-label','Screenshot progress');const hint=document.createElement('p');hint.textContent='Esc · Cancel';hint.style.fontSize='12px';progress.options.append(status,bar,hint);}
     const report=(text,state={})=>{if(progressId)chrome.runtime.sendMessage({type:'updateCaptureProgress',id:progressId,text,...state}).catch(()=>{});else{status.textContent=text;if(state.total){bar.max=state.total;bar.value=state.current;}else bar.removeAttribute('value');}};
     let blob;
     if (selected.kind === "frame") {

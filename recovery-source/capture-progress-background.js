@@ -8,7 +8,7 @@ export function registerProgressMessages(api=chrome) {
       if(!sender.tab?.id||!api.windows?.create){respond({available:false});return;}
       (async()=>{
         const parent=await api.windows.get(sender.tab.windowId);const entry={tabId:sender.tab.id,windowId:null,state:{text:'Preparing page',current:null,total:null}};sessions.set(id,entry);
-        try{const window=await api.windows.create({url:api.runtime.getURL('capture-progress.html')+'?id='+encodeURIComponent(id),type:'popup',focused:false,width:380,height:185,left:Math.round((parent.left||0)+Math.max(0,((parent.width||1000)-380)/2)),top:Math.max(0,(parent.top||0)+40)});if(sessions.get(id)!==entry){await api.windows.remove(window.id).catch(()=>{});return {available:false};}entry.windowId=window.id;return {available:true};}catch{sessions.delete(id);return {available:false};}
+        try{const window=await api.windows.create({url:api.runtime.getURL('capture-progress.html')+'?id='+encodeURIComponent(id),type:'popup',focused:true,width:380,height:205,left:Math.round((parent.left||0)+Math.max(0,((parent.width||1000)-380)/2)),top:Math.max(0,(parent.top||0)+40)});if(sessions.get(id)!==entry){await api.windows.remove(window.id).catch(()=>{});return {available:false};}entry.windowId=window.id;await api.windows.update(window.id,{focused:true,drawAttention:true}).catch(()=>{});return {available:true};}catch{sessions.delete(id);return {available:false};}
       })().then(respond).catch(()=>respond({available:false}));return true;
     }
     if(message?.type==='readCaptureProgress'){respond(sessions.get(id)?.state||null);return;}

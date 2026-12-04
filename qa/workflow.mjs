@@ -170,6 +170,9 @@ try{
   await fixture.reload();await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});
   const stale=await restoreInterfaceScan(api);assert.equal(stale.stale,true);
   const reply=await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,nodes:initial.findings[0].nodes});assert.match(reply.error,/page changed/);
+  await openPopup();await popup.evaluate(()=>{window.__closeRequests=0;window.close=()=>{window.__closeRequests++;};});await popup.getByRole('button',{name:'Inspect page',exact:true}).click();await popup.waitForFunction(()=>window.__closeRequests===1);await popup.close();
+  await api.storage.local.set({settings:{...(await api.storage.local.get('settings')).settings,inspectEnabled:false}});
+  await openPopup();await popup.evaluate(()=>{window.__closeRequests=0;window.close=()=>{window.__closeRequests++;};scrollTo(0,180);});await popup.locator('[data-compact-control="inspect"]').waitFor();await popup.locator('[data-compact-control="inspect"]').click();await popup.waitForFunction(()=>window.__closeRequests===1);await popup.close();await api.storage.local.set({settings:{...(await api.storage.local.get('settings')).settings,inspectEnabled:false}});
   // The picker uses a real screenshot, contextual swatches and cleanup.
   await fixture.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.__copied=text;};for(const fn of window.__messages)fn({type:'pickColor'},{},()=>{});});
   await fixture.mouse.move(150,280);
@@ -188,7 +191,9 @@ try{
   const feedback=fixture.getByRole('status').filter({hasText:'Copied '});await feedback.waitFor();
   const feedbackBox=await feedback.boundingBox();assert(Math.abs(feedbackBox.y-swatchBox.y)<90);
   assert.equal(await fixture.locator('.heatchip').filter({hasText:/^0 /}).count(),0);
+  const trayBeforePause=await swatches.boundingBox();
   await fixture.keyboard.press('Space');
+  assert.deepEqual(await swatches.boundingBox(),trayBeforePause,'pausing never moves the colour tray');
   await fixture.getByRole('button',{name:'Resume colour picker',exact:true}).waitFor();
   const frozen=await fixture.getByRole('button',{name:'Copy main colour',exact:true}).boundingBox();
   await fixture.mouse.move(400,450);

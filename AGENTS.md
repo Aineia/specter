@@ -48,11 +48,12 @@
   first multi-result group starts open. The page reviewer keeps the full grouped
   session after popup close. Accessibility guidance must state its scope and dismiss.
 - Review category counts represent affected elements, with one category-local
-  counter on the page. Avoid separate finding/element counters and repeated copy.
-- Screenshot progress runs in its own extension window; window close or Escape
+  counter on the page. Use category arrows and a bounded timeline list, no dropdown.
+- Screenshot progress requests foreground focus in its own extension window; window close or Escape
   cancels the original tab capture. Clean up on completion, navigation and tab close.
 - Picker Space pauses/resumes; 0 copies the main pixel and 1–4 nearby samples.
-  Retain sampled coordinates, mark them on hover and cancel RAF work while paused.
+  Keep the swatch tray fixed, retain sampled coordinates and mark them on hover.
+  Cancel RAF work while paused. Reuse overlay-controls.js for icon-button states.
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.

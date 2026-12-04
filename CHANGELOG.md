@@ -13,6 +13,21 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.3 — Tool handoffs and review controls · 4 December 2026
+
+- Fixed both visible Inspect buttons overriding the popup-closing handler.
+- Screenshot progress now requests foreground focus when opened and when ready,
+  instead of opening behind the browser. Added a 16px progress track, percentage,
+  animated preparation state and reduced-motion support. Tiled capture still
+  scrolls the source page; the progress window stays outside the saved image.
+- Replaced the review dropdown with category arrows and a timeline list. Select a
+  check directly or use previous/next; long lists render a bounded window.
+- Kept nearby swatches in a fixed tray before and after Space pauses sampling.
+  Sample markers show their original pixel locations, with consistent tooltips.
+- Reused icon-button sizing, hover and focus states for page-tool close controls
+  and popup close buttons. Capture actions now have a purple hover outline;
+  settings use neutral selected segments like the token tabs.
+
 ## 0.5.2 — Review and colour-picker controls · 4 December 2026
 
 - Count affected elements within each category. Page reviews use a single counter
