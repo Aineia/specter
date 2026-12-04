@@ -1,4 +1,4 @@
-import {ghostClose,tooltipStyle} from "./overlay-controls.js";
+import {ghostClose,tooltipStyle,iconButton,controlIcon} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
 import "./browser-api.js";
@@ -1145,24 +1145,26 @@ var content = (function() {
         q.textContent = "#------", h.append(z, q), g.style.opacity = "0", h.style.opacity = "0", document.documentElement.append(y, g, h);
         const nearby = document.createElement("div");
         nearby.setAttribute("role", "group"); nearby.setAttribute("aria-label", "Nearby colours");
-        nearby.style.cssText = "position:fixed;top:68px;left:50%;transform:translateX(-50%);display:none;gap:8px;flex-direction:row;padding:8px;border-radius:12px;background:#17171d;border:1px solid #45434f;z-index:2147483647";
-        const nearbyLabel=document.createElement("div"); nearbyLabel.textContent="Nearby colours";
-        nearbyLabel.style.cssText="position:fixed;top:120px;left:50%;transform:translateX(-50%);pointer-events:none;z-index:2147483647;white-space:nowrap;display:none;"+tooltipStyle;
+        nearby.style.cssText = "position:fixed;top:0;left:0;display:none;gap:6px;flex-direction:column;padding:8px;border-radius:12px;background:#17171d;border:1px solid #625b75;z-index:2147483647";
+        const nearbyLabel=document.createElement("div"); nearbyLabel.textContent="Nearby";
+        nearbyLabel.style.cssText="position:fixed;top:0;left:0;pointer-events:none;z-index:2147483647;white-space:nowrap;display:none;"+tooltipStyle;
         for(const own of [y,g,h,nearby,nearbyLabel])own.dataset.specterUi="";
         document.documentElement.append(nearby,nearbyLabel);
         const toolbar=document.createElement('div');toolbar.dataset.specterUi='';toolbar.dataset.specterPickerToolbar='';
-        toolbar.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 10px;background:#fff;color:#18171f;border:1px solid #dedbe8;border-radius:12px;box-shadow:0 4px 24px #0003;font:14px system-ui';
-        const mode=document.createElement('span');mode.textContent='Colour picker';
-        const pause=document.createElement('button');pause.type='button';pause.setAttribute('aria-label','Pause colour picker');pause.style.cssText='border:1px solid #dedbe8;border-radius:7px;padding:7px 10px;background:#f4f3f8;color:#18171f;font:14px system-ui;cursor:pointer';pause.textContent='Pause';
-        const shortcut=document.createElement('kbd');shortcut.textContent='Space';shortcut.style.cssText='border:1px solid #dedbe8;border-radius:5px;padding:3px 5px;font:12px system-ui;color:#625b70';
-        const closePicker=ghostClose(document.createElement('button'));closePicker.setAttribute('aria-label','Close colour picker');closePicker.title='Close · Esc';toolbar.append(mode,pause,shortcut,closePicker);
-        const sampleMarker=document.createElement('div');sampleMarker.dataset.specterUi='';sampleMarker.style.cssText='position:fixed;display:none;pointer-events:none;z-index:2147483647;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid #6654df;box-shadow:0 0 0 2px white;border-radius:2px';
-        const sampleLabel=document.createElement('span');sampleLabel.style.cssText='position:absolute;left:14px;top:-12px;white-space:nowrap;'+tooltipStyle;sampleMarker.append(sampleLabel);
+        toolbar.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 10px;background:#17171d;color:#fff;border:1px solid #625b75;--surface2:#302d39;--accent:#a395ff;border-radius:12px;box-shadow:0 4px 24px #0003;font:14px system-ui';
+        const pause=iconButton(document.createElement('button'));pause.setAttribute('aria-label','Pause colour picker');pause.style.width='auto';pause.style.padding='0 8px';pause.style.gap='7px';
+        const pauseLabel=document.createElement('span');pauseLabel.textContent='Pause';pauseLabel.style.font='14px system-ui';
+        const shortcut=document.createElement('kbd');shortcut.textContent='Space';shortcut.style.cssText='border:1px solid #625b75;border-radius:4px;padding:2px 5px;font:12px system-ui;color:#ddd9e8';
+        pause.append(controlIcon('pause'),pauseLabel,shortcut);
+        const escapeHint=document.createElement('kbd');escapeHint.textContent='Esc';escapeHint.style.cssText=shortcut.style.cssText;
+        const closePicker=ghostClose(document.createElement('button'));closePicker.setAttribute('aria-label','Close colour picker');toolbar.append(pause,escapeHint,closePicker);
+        const sampleMarker=document.createElement('div');sampleMarker.dataset.specterUi='';sampleMarker.dataset.specterSampleMarker='';sampleMarker.style.cssText='position:fixed;display:none;pointer-events:none;z-index:2147483647;width:30px;height:30px;box-sizing:border-box;transform:translate(-50%,-50%);border:2px solid #a395ff;box-shadow:0 0 0 1px #fff,0 2px 8px #0005;border-radius:50%;background-repeat:no-repeat;image-rendering:pixelated';
+        const sampleLabel=document.createElement('span');sampleLabel.style.cssText='position:absolute;left:14px;top:-12px;white-space:nowrap;'+tooltipStyle;sampleLabel.style.fontSize='12px';sampleLabel.style.padding='4px 7px';sampleMarker.append(sampleLabel);const pixel=document.createElement('i');pixel.style.cssText='position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border:1px solid white;box-shadow:0 0 0 1px #000';sampleMarker.append(pixel);
         document.documentElement.append(toolbar,sampleMarker);
-        const showSample=(colour,index)=>{if(!paused)return;sampleMarker.style.display='block';sampleMarker.style.left=(colour.x/l)+'px';sampleMarker.style.top=(colour.y/l)+'px';const name=document.createElement('span');name.textContent=index<0?'Main (0)':'Nearby '+(index+1);const value=document.createElement('code');value.textContent=(colour.hex||mainHex).toUpperCase();sampleLabel.replaceChildren(name,document.createTextNode(' · '),value);sampleLabel.style.left=Math.max(8-colour.x/l,Math.min(14,innerWidth-colour.x/l-190))+'px';sampleLabel.style.top=colour.y/l<30?'14px':'-12px';};
-        const showMainSample=()=>{if(paused&&lastSample)showSample({x:lastSample.x*l,y:lastSample.y*l},-1);else sampleMarker.style.display='none';};
-        const layout=()=>{if(!lastSample)return;const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));let cx=lastSample.x,cy=lastSample.y;if(paused){cx=clamp(cx+(cx<innerWidth/2?130:-130),74,innerWidth-74);cy=clamp(cy-100,145,innerHeight-190);}g.style.left=cx+'px';g.style.top=cy+'px';h.style.left=clamp(cx,h.offsetWidth/2+8,innerWidth-h.offsetWidth/2-8)+'px';h.style.top=clamp(cy+w/2+8,8,innerHeight-h.offsetHeight-8)+'px';};
-        const togglePause=()=>{cancelAnimationFrame(pickerFrame);pickerFrame=0;if(!paused){if(point)B(point.x,point.y);else if(!lastSample)B(S?qe:innerWidth/2,S?$:innerHeight/2);}paused=!paused;mode.textContent=paused?'Paused · choose a colour':'Colour picker';pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-label',paused?'Resume colour picker':'Pause colour picker');g.style.pointerEvents=paused?'auto':'none';g.tabIndex=paused?0:-1;y.style.cursor=paused?'default':'none';nearbyLabel.textContent=paused?'Nearby colours · 1–4':'Nearby colours · Space to pause';q.textContent=mainHex.toUpperCase()+(paused?' · Main (0)':'');sampleMarker.style.display='none';layout();showMainSample();};
+        const showSample=(colour,index)=>{if(!paused||!colour)return;sampleMarker.style.display='block';sampleMarker.style.left=(colour.x/l)+'px';sampleMarker.style.top=(colour.y/l)+'px';sampleMarker.style.backgroundImage='url('+i+')';sampleMarker.style.backgroundSize=(m.width/l*4)+'px '+(m.height/l*4)+'px';sampleMarker.style.backgroundPosition=(13-colour.x/l*4)+'px '+(13-colour.y/l*4)+'px';sampleLabel.textContent=colour.hex.toUpperCase();sampleLabel.style.left=Math.max(8-colour.x/l,Math.min(24,innerWidth-colour.x/l-110))+'px';sampleLabel.style.top=colour.y/l<35?'26px':'-20px';g.style.opacity='0';h.style.opacity='0';};
+        const showMainSample=()=>{sampleMarker.style.display='none';g.style.opacity=lastSample?'1':'0';h.style.opacity=lastSample?'1':'0';};
+        const layout=()=>{if(!lastSample)return;const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));const cx=clamp(lastSample.x,74,innerWidth-74),cy=clamp(lastSample.y,85,innerHeight-110);g.style.left=cx+'px';g.style.top=cy+'px';h.style.left=clamp(cx,h.offsetWidth/2+8,innerWidth-h.offsetWidth/2-8)+'px';h.style.top=clamp(cy+w/2+8,8,innerHeight-h.offsetHeight-8)+'px';const left=cx+78+46<=innerWidth-8?cx+78:cx-78-46;const top=clamp(cy-nearby.offsetHeight/2,36,innerHeight-nearby.offsetHeight-8);nearby.style.left=left+'px';nearby.style.top=top+'px';nearbyLabel.style.left=clamp(left-6,8,innerWidth-75)+'px';nearbyLabel.style.top=(top-31)+'px';};
+        const togglePause=()=>{cancelAnimationFrame(pickerFrame);pickerFrame=0;if(!paused){if(point)B(point.x,point.y);else if(!lastSample)B(S?qe:innerWidth/2,S?$:innerHeight/2);}paused=!paused;pauseLabel.textContent=paused?'Resume':'Pause';pause.replaceChild(controlIcon(paused?'play':'pause'),pause.firstChild);pause.setAttribute('aria-label',paused?'Resume colour picker':'Pause colour picker');pause.setAttribute('aria-pressed',String(paused));g.style.pointerEvents=paused?'auto':'none';g.tabIndex=paused?0:-1;y.style.cursor=paused?'default':'none';showMainSample();};
         let E = "#000000";
         const j = w / x * l, B = (I, Z) => {
           C.clearRect(0, 0, w, w), C.drawImage(m, I * l - j / 2, Z * l - j / 2, j, j, 0, 0, w, w);
@@ -1207,7 +1209,7 @@ var content = (function() {
         }, V = (I) => {
           if(I.key==='Escape'){I.preventDefault();I.stopPropagation();ae(false);return;}
           if(I.code==='Space'){I.preventDefault();I.stopPropagation();if(!I.repeat)togglePause();return;}
-          if(paused&&/^[0-4]$/.test(I.key)){const index=Number(I.key);if(index===0||samples[index-1]){I.preventDefault();I.stopPropagation();E=index===0?mainHex:samples[index-1].hex;ae(true,lastSample);}}
+          if(paused&&/^[0-4]$/.test(I.key)){const index=Number(I.key);if(index===0||samples[index-1]){I.preventDefault();I.stopPropagation();E=index===0?mainHex:samples[index-1].hex;if(index)showSample(samples[index-1],index-1);else showMainSample();ae(true,lastSample);}}
         };
         disposePicker=()=>{
           cancelAnimationFrame(pickerFrame);pickerFrame=0;
@@ -1216,7 +1218,7 @@ var content = (function() {
           document.querySelectorAll('[data-picker-feedback]').forEach(node=>node.remove());
           m.width=m.height=v.width=v.height=0;c.onload=c.onerror=null;c.src='';p&&(p.style.visibility=n||'');
         };
-        window.addEventListener('resize',cancelPicker,{once:true});pause.onclick=togglePause;g.onmouseenter=g.onfocus=showMainSample;g.onclick=event=>{event.preventDefault();event.stopPropagation();if(paused){E=mainHex;ae(true,{x:event.clientX,y:event.clientY});}};
+        window.addEventListener('resize',cancelPicker,{once:true});pause.onclick=togglePause;g.onfocus=showMainSample;g.onclick=event=>{event.preventDefault();event.stopPropagation();if(paused){E=mainHex;ae(true,{x:event.clientX,y:event.clientY});}};
         closePicker.onclick=event=>{event.preventDefault();event.stopPropagation();ae(false);};
         y.addEventListener("mousemove", P), y.addEventListener("click", ke, true), y.addEventListener("contextmenu", _, true), y.addEventListener("wheel", (I) => I.preventDefault(), { passive: false }), y.addEventListener("touchmove", (I) => I.preventDefault(), { passive: false }), document.addEventListener("keydown", V, true);
       }, c.onerror = () => {

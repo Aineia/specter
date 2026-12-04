@@ -143,7 +143,7 @@ try{
   await health.getByRole('button',{name:'Show Arial on page',exact:true}).click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
   assert(await fixture.locator('[data-selection-marker]').count()>=4);
-  assert(await fixture.getByRole('tooltip').isVisible());
+  assert(await fixture.getByRole('region',{name:'Page selection',exact:true}).isVisible());
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   assert(await health.locator('.timing-dots').count()>=2);
   assert(await health.locator('.resource-row').count()>0);
@@ -179,7 +179,7 @@ try{
   const swatches=fixture.getByRole('group',{name:'Nearby colours'});
   await swatches.getByRole('button').first().waitFor();
   const label=await swatches.getByRole('button').first().getAttribute('aria-label');
-  assert(await fixture.getByText('Nearby colours',{exact:true}).isVisible());
+  assert(await fixture.getByText('Nearby',{exact:true}).isVisible());
   const swatchBox=await swatches.getByRole('button').first().boundingBox();
 
   await swatches.getByRole('button').first().click();
@@ -199,7 +199,9 @@ try{
   await fixture.mouse.move(400,450);
   assert.deepEqual(await fixture.getByRole('button',{name:'Copy main colour',exact:true}).boundingBox(),frozen,'paused samples stay fixed');
   await swatches.getByRole('button').first().hover();
-  assert(await fixture.getByText('Nearby 1',{exact:true}).isVisible(),'nearby sample position is marked');
+  assert(await fixture.locator('[data-specter-sample-marker]').isVisible(),'nearby sample position is marked');
+  assert.equal(await fixture.locator('[data-specter-sample-marker]').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
+  await fixture.screenshot({path:new URL('./artifacts/picker-paused.png',import.meta.url).pathname,animations:'disabled'});
   await fixture.keyboard.press('1');
   assert.equal(await fixture.evaluate(()=>window.__copied.toUpperCase()),label.replace('Copy nearby colour ',''));
   await fixture.getByRole('button',{name:'Copy main colour',exact:true}).click();
@@ -248,11 +250,14 @@ try{
   const started=performance.now();
   const located=await api.tabs.sendMessage(1,{type:'showReviewFinding',kind:'font',title:font.family,total:font.count,nodes:font.nodes.slice(0,50),url:fontHealth.url,documentId:fontHealth.documentId});
   assert.equal(located.matched,font.count);assert(performance.now()-started<2000,'font selection should finish promptly');
-  const callout=fixture.getByRole('tooltip');assert(await callout.isVisible());
-  assert.equal(await callout.locator('[data-callout-arrow]').count(),1);
+  assert.equal(await fixture.getByRole('tooltip').isVisible(),false,'font matching uses the selection bar without a second floating card');
+  const callout=fixture.getByRole('region',{name:'Page selection',exact:true});
   const rect=await callout.boundingBox();assert(rect.x>=0&&rect.y>=0&&rect.x+rect.width<=900&&rect.y+rect.height<=700);
   assert(await fixture.locator('[data-selection-marker]').count()<font.count,'offscreen markers should be skipped');
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  await fixture.evaluate(()=>{const paragraph=document.createElement('p');paragraph.id='merged-font';paragraph.style.cssText='font-family:Arial;position:fixed;left:40px;top:200px;width:600px';paragraph.innerHTML='One <span>matching</span> font <span>across</span> this paragraph';document.body.append(paragraph);});
+  const nested=await fixture.evaluate(()=>{const p=document.querySelector('#merged-font');return {url:location.href,documentId:String(performance.timeOrigin),nodes:[p,...p.querySelectorAll('span')].map(el=>({selector:el.id?'#'+el.id:'#merged-font > span:nth-of-type('+([...p.children].indexOf(el)+1)+')',tag:el.tagName.toLowerCase(),text:el.textContent.trim()}))};});
+  await api.tabs.sendMessage(1,{type:'showReviewFinding',kind:'font',title:'Arial',nodes:nested.nodes,...nested});assert.equal(await fixture.locator('[data-selection-marker]').count(),1,'inline fragments share one font outline');await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();await fixture.evaluate(()=>document.querySelector('#merged-font').remove());
   for(const anchor of [{left:0,top:0,width:20,bottom:20},{left:310,top:480,width:10,bottom:500}]){
     const pos=calloutPosition(anchor,290,120,320,500);assert(pos.left>=12&&pos.left+290<=308);assert(pos.top>=0&&pos.top+120<=500);
   }

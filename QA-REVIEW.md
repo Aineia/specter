@@ -1,5 +1,30 @@
 # Specter review notes
 
+## 0.5.5 — Picker, moving reviews and showcase · 4 December 2026
+
+A read-only check of the live eneapapa.com/about page found four unnamed icon
+links. Selection and dismissal worked in the probe, while the old passive
+callout had no local close button. It now has one and identifies link destinations.
+The portfolio itself was not edited.
+
+The review now observes selected targets and a bounded ancestor chain for size,
+DOM and relevant animation changes. Draws are throttled to about 30fps for a
+single finding and 12.5fps for font selections, and stop after motion settles.
+Observers and animation frames are disconnected on dismissal. Inline font
+fragments sharing a text block receive one 2px outline instead of nested boxes.
+
+Picker regression covers frozen adjacent swatches, source-pixel zoom dots,
+keyboard/main/nearby copying and cleanup. The permanent paused/Main badges were
+removed. Tooltips share a thin border and the dark surface.
+
+The GitHub failure was an exact resting-colour assertion during a hover fade.
+The check now moves focus/pointer away and waits for the resting state before
+asserting it. Checks stay on PRs or manual dispatch; cosmetic commits need no run.
+
+Showcase checks cover sidebar anchors, real palette copying, example artwork,
+actual scan/fix/reset and desktop/mobile overflow. Examples are labelled; actual
+screenshots can replace their media slots through docs/SHOWCASE.md.
+
 ## 0.5.3 — Popup handoffs and visible progress · 4 December 2026
 
 The main and compact Inspect controls had replaced the closing handler. Both now

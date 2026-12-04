@@ -10,8 +10,11 @@ mkdirSync(output,{recursive:true});
 // Keep earlier generated releases available without mixing their upload files.
 for(const name of readdirSync(output)){
   const version=name.match(/^specter-(\d+\.\d+\.\d+)-.*\.zip$/)?.[1];
-  if(version&&version!==VERSION){const archive=resolve(output,'previous-builds',version);mkdirSync(archive,{recursive:true});renameSync(resolve(output,name),resolve(archive,name));}
+  if(version&&version!==VERSION){const archive=resolve(root,'Specter-archive','releases',version);mkdirSync(archive,{recursive:true});renameSync(resolve(output,name),resolve(archive,name));}
 }
+
+const legacyArchive=resolve(output,'previous-builds');
+try{for(const version of readdirSync(legacyArchive)){const destination=resolve(root,'Specter-archive','releases',version);mkdirSync(destination,{recursive:true});cpSync(resolve(legacyArchive,version),destination,{recursive:true});}rmSync(legacyArchive,{recursive:true});}catch(error){if(error.code!=='ENOENT')throw error;}
 
 const zip=(folder,destination)=>execFileSync('python3',['-c',`
 import os,sys,zipfile
@@ -37,6 +40,7 @@ for(const file of files){
   mkdirSync(dirname(resolve(source,file)),{recursive:true});cpSync(resolve(root,file),resolve(source,file));
 }
 zip(source,resolve(output,`specter-${VERSION}-sources.zip`));
+rmSync(source,{recursive:true,force:true});
 cpSync(resolve(root,'PRIVACY.md'),resolve(output,'specter-privacy-policy.md'));
 writeFileSync(resolve(output,'UPLOAD-GUIDE.txt'),`SPECTER ${VERSION} — UPLOAD GUIDE
 

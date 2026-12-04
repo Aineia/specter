@@ -92,6 +92,7 @@ try{
   assert.equal(await fixture.locator('[data-review-category]').innerText(),'Typography · 2');assert.equal(await fixture.getByRole('combobox').count(),0);assert.equal(await fixture.getByRole('listitem').count(),2);
   assert(await fixture.getByText('1 of 2',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Next finding',exact:true}).click();assert(await fixture.getByText('2 of 2',{exact:true}).isVisible());
   assert.equal(await fixture.getByRole('button',{name:'Next matching element',exact:true}).isVisible(),false);
+  await fixture.mouse.move(1,1);await fixture.getByRole('button',{name:'Clear highlights',exact:true}).evaluate(el=>el.blur());await fixture.waitForFunction(()=>getComputedStyle(document.getElementById('specter-inspector').shadowRoot.querySelector('[aria-label="Clear highlights"]')).backgroundColor==='rgba(0, 0, 0, 0)');
   const closeStyle=await fixture.getByRole('button',{name:'Clear highlights',exact:true}).evaluate(el=>({bg:getComputedStyle(el).backgroundColor,align:getComputedStyle(el).alignItems,svg:!!el.querySelector('svg')}));assert.deepEqual(closeStyle,{bg:'rgba(0, 0, 0, 0)',align:'center',svg:true});
   await fixture.getByRole('button',{name:'Next category',exact:true}).click();assert.equal(await fixture.locator('[data-review-category]').innerText(),'Spacing · 1');
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
@@ -109,6 +110,13 @@ try{
   await fixture.setViewportSize({width:360,height:640});await fixture.waitForFunction(()=>{const r=document.querySelector('#specter-inspector').shadowRoot.querySelector('[data-finding-callout]').getBoundingClientRect();return r.left>=0&&r.right<=innerWidth;});const callout=await fixture.getByRole('tooltip').boundingBox();assert(callout.x>=0&&callout.x+callout.width<=360);await fixture.keyboard.press('Escape');
   await popup.close();
   await fixture.setViewportSize({width:900,height:700});
+  const animated=await fixture.evaluate(()=>{const button=document.createElement('button');button.id='moving-review';button.textContent='Animated control';button.style.cssText='position:fixed;left:30px;top:350px';document.body.append(button);return {url:location.href,documentId:String(performance.timeOrigin),nodes:[{selector:'#moving-review',tag:'button',text:'Animated control'}],title:'Moving control'};});
+  await api.tabs.sendMessage(1,{type:'showReviewFinding',...animated});
+  await fixture.evaluate(()=>document.querySelector('#moving-review').animate([{transform:'translateX(0)'},{transform:'translateX(160px)'}],{duration:350,fill:'forwards'}));
+  // Re-observation must catch JS-driven transforms and content replacement too.
+  await fixture.evaluate(()=>document.querySelector('#moving-review').style.transform='translateX(160px)');
+  await fixture.waitForFunction(()=>{const target=document.querySelector('#moving-review').getBoundingClientRect(),marker=document.querySelector('#specter-inspector').shadowRoot.querySelector('[data-selection-marker]').getBoundingClientRect();return Math.abs(marker.left-target.left+6)<2;});
+  await fixture.getByRole('button',{name:'Dismiss finding',exact:true}).click();assert.equal(await fixture.getByRole('button',{name:'Clear highlights',exact:true}).count(),0);await fixture.evaluate(()=>document.querySelector('#moving-review').remove());
   await fixture.evaluate(()=>{document.querySelector('#missing').alt='';const old=document.querySelector('h3'),heading=document.createElement('h2');heading.textContent=old.textContent;old.replaceWith(heading);});
   await api.storage.local.set({settings:{...store.settings,a11y:true,inspectEnabled:false}});await guide.waitFor();
   assert(await guide.getByText('2 headings mapped · Nothing flagged by these checks',{exact:true}).isVisible());

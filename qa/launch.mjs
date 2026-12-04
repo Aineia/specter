@@ -18,6 +18,13 @@ try{
  await page.getByRole('button',{name:'Fix the demo',exact:true}).click();
  const after=await page.evaluate(scanInterface);assert(!after.findings.some(f=>f.nodes.some(n=>n.selector==='#project-outlier')));
  await page.getByRole('button',{name:'Reset example',exact:true}).click();assert((await page.evaluate(scanInterface)).findings.some(f=>f.nodes.some(n=>n.selector==='#project-outlier')));
+ const links=page.getByRole('navigation',{name:'Feature navigation'}).getByRole('link');assert.equal(await links.count(),10);
+ for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
+ await page.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.__copiedExample=text;};});
+ await page.getByRole('button',{name:'Copy #5B4DDB',exact:true}).click();assert.equal(await page.evaluate(()=>window.__copiedExample),'#5B4DDB');assert(await page.getByText('Copied #5B4DDB',{exact:true}).isVisible());
+ assert(await page.locator('#images img').evaluate(image=>image.complete&&image.naturalWidth===640));
+ await page.getByRole('navigation',{name:'Feature navigation'}).getByRole('link',{name:'Design tokens',exact:true}).click();await page.waitForFunction(()=>{const top=document.getElementById('tokens').getBoundingClientRect().top;return top>70&&top<220;});
+ await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});
  await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:new URL('./artifacts/launch-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
  for(const width of [375,320]){await page.setViewportSize({width,height:800});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'page must not overflow on small screens');}
  await page.screenshot({path:new URL('./artifacts/launch-mobile.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});

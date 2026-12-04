@@ -35,7 +35,7 @@ is a bug or that a site passes an accessibility standard.
 | --- | --- |
 | Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio) |
 | Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
-| Chrome / Chromium | [Download the stable Chromium build from GitHub](https://github.com/Aineia/specter/releases/tag/v0.5.4) |
+| Chrome / Chromium | [Download the stable Chromium build from GitHub](https://github.com/Aineia/specter/releases/tag/v0.5.5) |
 
 The store listings are the published channel. The current Edge/Chromium release is available on GitHub for manual installation. The Firefox
 beta still needs native runtime verification. The signed Firefox store version
@@ -46,7 +46,7 @@ is a separate, already-published build.
 
 ## Try it locally
 
-The current Edge/Chromium release is **0.5.4**. It isn't a new store release.
+The current Edge/Chromium release is **0.5.5**. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 
@@ -75,7 +75,13 @@ source and build limitations are documented in [REVIEWER-BUILD.md](REVIEWER-BUIL
 While picking colours, press **Space** to pause or resume. When paused, use
 **0** for the main colour or **1–4** for nearby colours. Hover a numbered swatch
 to see where it was sampled. **Escape** closes the picker or cancels a screenshot.
-Screenshot progress appears in a separate small extension window.
+Screenshot progress appears in a separate small extension window. Nearby swatches
+stay beside the magnifier; paused hover shows the sampled pixel in a small zoom dot.
+
+`Specter-publish/` contains the current upload ZIPs, reviewer-source ZIP, unpacked
+browser folders and upload guide. Older local builds and notes live separately in
+`Specter-archive/`. The public feature guide is maintained in `docs/`; see
+[showcase image instructions](docs/SHOWCASE.md).
 
 ## Working on the code
 

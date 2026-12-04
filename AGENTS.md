@@ -19,7 +19,7 @@
 - Native action popups cannot paint outside their own browser window. Close
   after a successful page selection; preserve results in local storage.
 - Highlights must validate document identity. Font markers use direct text
-  rectangles, batch DOM writes and redraw only visible rectangles on animation
+  rectangles merged per text block, batch DOM writes and redraw only visible rectangles on animation
   frames. Never promise a universal ideal font size or treat discovered tokens
   as an approved reference without confirmation.
 - Keep exploration separate from the approved reference. Scanning page values
@@ -52,12 +52,21 @@
 - Screenshot progress requests foreground focus in its own extension window; window close or Escape
   cancels the original tab capture. Clean up on completion, navigation and tab close.
 - Picker Space pauses/resumes; 0 copies the main pixel and 1–4 nearby samples.
-  Keep the swatch tray fixed, retain sampled coordinates and mark them on hover.
+  Keep nearby swatches beside the magnifier and freeze their positions on pause.
+  Hover shows the sampled pixel in a small zoom dot; avoid a persistent Main badge.
   Cancel RAF work while paused. Reuse overlay-controls.js for icon-button states.
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.
 - Header controls must not be aria-hidden while focused. Hide inactive controls
   natively and move focus to their visible counterparts when toolbars change.
+- Page review follows selected-element resize, mutations and related animations.
+  Throttle redraws, disconnect observers on close, and keep callouts dismissible.
+- Showcase sections live in docs/index.html; docs/SHOWCASE.md explains image slots.
+  Keep illustrations labelled and the live demo checked by the actual scan engine.
+- Generated uploads contain current files only. Move older ZIPs and local notes
+  to ignored Specter-archive/; preserve source and required recovered build assets.
+- CI checks PRs or explicit dispatches, not every push. Fix failures; do not
+  manually dispatch for each cosmetic tweak. UI assertions must wait for transitions.
 - Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
   Preserve third-party notices and don't rewrite earlier release history.

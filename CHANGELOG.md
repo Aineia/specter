@@ -13,6 +13,26 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.5 — Cleaner picking, moving targets and feature guide · 4 December 2026
+
+- Replaced the picker’s paused status badge with a compact Pause/Resume control,
+  Space shortcut, Escape hint and close button. Nearby swatches are beside the
+  magnifier again and freeze in place while paused.
+- Hovering a paused nearby swatch shows a small magnified dot at its sampled
+  pixel, with its hex value and a thin tooltip border. Removed the persistent
+  Main label; keyboard copying remains available through 0 and 1–4.
+- Added direct dismissal to finding callouts and identifiable destinations for
+  unnamed links. Reviews follow related animation, resize, font/image loading
+  and DOM replacement, with throttled updates and observer cleanup.
+- Merged font text fragments into one lighter outline per text block and removed
+  the redundant font callout.
+- Rebuilt the public showcase with a left feature menu, section examples, real
+  colour-copy interaction and screenshot replacement instructions.
+- Fixed a flaky GitHub check that sampled a close button midway through a hover
+  transition. Kept checks on PRs or explicit dispatches.
+- Kept current upload packages together and moved historical builds/local notes
+  to a separate ignored archive. Removed duplicate unpacked reviewer source.
+
 ## 0.5.4 — Capture-button corners · 4 December 2026
 
 - Rounded the outer corners of the paired capture buttons so their purple hover

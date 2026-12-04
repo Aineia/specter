@@ -10,7 +10,7 @@ export function iconButton(button,size=34) {
 export function controlIcon(name='x') {
   const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
   for(const [key,value] of Object.entries({width:'18',height:'18',viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':'1.8','stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'}))svg.setAttribute(key,value);
-  svg.style.flexShrink='0';const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',name==='left'?'M19 12H5m7-7-7 7 7 7':name==='right'?'M5 12h14m-7-7 7 7-7 7':'M6 6l12 12M18 6 6 18');svg.append(path);return svg;
+  svg.style.flexShrink='0';const path=document.createElementNS(svg.namespaceURI,'path');path.setAttribute('d',name==='left'?'M19 12H5m7-7-7 7 7 7':name==='right'?'M5 12h14m-7-7 7 7-7 7':name==='pause'?'M9 5v14M15 5v14':name==='play'?'M8 5l11 7-11 7z':'M6 6l12 12M18 6 6 18');svg.append(path);return svg;
 }
 export function ghostClose(button,size=34) {iconButton(button,size);button.replaceChildren(controlIcon());return button;}
-export const tooltipStyle='background:#17171d;color:#fff;border:1px solid #45434f;border-radius:8px;padding:6px 9px;font:14px/1.4 system-ui;box-shadow:0 4px 16px #0003;';
+export const tooltipStyle='background:#17171d;color:#fff;border:1px solid #625b75;border-radius:8px;padding:6px 9px;font:14px/1.4 system-ui;box-shadow:0 4px 16px #0003;';
