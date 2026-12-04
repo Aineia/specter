@@ -2,6 +2,20 @@
 
 ## Working build 0.5.9 — Image exports
 
+Run audit is the main review action; the heading/accessibility overlay is secondary.
+Clean-scan tests verify the green scoped result, and suppress green success for
+stale snapshots or zero checked elements. Font-category Type icons stay aligned
+and do not rotate with the disclosure chevron.
+
+Native inspector checks now verify Compare controls, actual redline PNG download,
+close/Escape, clipboard CSS versus matching-token JSON versus literal Tailwind,
+missing references, absent matches, denied clipboard writes and percentage radii.
+The native fixture also checks direct pointer-events-none SVG selection, adjacent
+text selection and hidden SVG exclusion. Clipboard contents are restored afterwards.
+Font-family inventories use the existing bounded page-values pass, and preserve
+font-specific highlighting. Browser checks cover their new location and the
+scope-labelled green clean-scan state. Page-style viewing remains a secondary action.
+
 Token flow now keeps the paste field visible and saves/checks through one action.
 Checks retain site confirmation on the explicit check action. Exploration no
 longer promotes all observed values into a reference. Popup and page-viewer value

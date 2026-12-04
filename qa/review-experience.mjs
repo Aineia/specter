@@ -67,7 +67,7 @@ try{
   const firstP3=modernValues.categories.colours.find(item=>item.tokenNames.includes('--p3-one'));
   assert(firstP3&&!firstP3.tokenNames.includes('--p3-two'),'distinct wide-gamut values must not collapse through sRGB clipping');
   const initial=await runInterfaceScan(api,scanInterface);assert(initial.findings.length>=5);
-  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).waitFor();
+  await openPopup();await popup.getByRole('button',{name:'Re-run audit',exact:true}).waitFor();
   assert.equal(await popup.locator('details.finding-group').count(),2);
   assert.equal(await popup.locator('details.finding-group[open]').count(),1);
   assert.equal(await popup.locator('section.finding-group').count(),1);
@@ -96,11 +96,11 @@ try{
   const closeStyle=await fixture.getByRole('button',{name:'Clear highlights',exact:true}).evaluate(el=>({bg:getComputedStyle(el).backgroundColor,align:getComputedStyle(el).alignItems,svg:!!el.querySelector('svg')}));assert.deepEqual(closeStyle,{bg:'rgba(0, 0, 0, 0)',align:'center',svg:true});
   await fixture.getByRole('button',{name:'Next category',exact:true}).click();assert.equal(await fixture.locator('[data-review-category]').innerText(),'Spacing · 1');
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
-  await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();
+  await openPopup();await popup.getByRole('switch',{name:'Accessibility overlay',exact:true}).click();
   const guide=fixture.getByRole('region',{name:'Accessibility guide'});await guide.waitFor();await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-guide.png',import.meta.url)),animations:'disabled'});assert(await guide.getByText('Accessibility review',{exact:true}).isVisible());assert(!/a11y/.test(await guide.innerText()));
   await guide.getByRole('button',{name:'Close accessibility overlay',exact:true}).click();
   await fixture.waitForFunction(()=>chrome.storage.local.get('settings').then(v=>v.settings.a11y===false));assert.equal(await guide.count(),0);
-  await popup.close();await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();await guide.waitFor();
+  await popup.close();await openPopup();await popup.getByRole('switch',{name:'Accessibility overlay',exact:true}).click();await guide.waitFor();
   await guide.getByRole('button',{name:/Review \d+ items?/}).click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();assert.equal(await guide.count(),0);assert(await fixture.getByRole('tooltip').isVisible());await fixture.keyboard.press('Escape');
   await popup.close();await openPopup();await popup.getByRole('button',{name:'Explore page styles',exact:true}).click();await popup.getByRole('button',{name:'View page styles',exact:true}).waitFor();
   assert.equal(await popup.getByText('CSS scan limit reached. This is part of the token graph.',{exact:true}).count(),0);
@@ -135,5 +135,7 @@ try{
   assert.equal(await guide.getByRole('button',{name:/Review \d+ items?/}).count(),0);
   await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-no-flags.png',import.meta.url)),animations:'disabled'});
   await fixture.keyboard.press('Escape');await fixture.waitForFunction(()=>chrome.storage.local.get('settings').then(v=>v.settings.a11y===false));
+  const lastReview=store['specter-review:1'];store['specter-review:1']={...lastReview,latest:{...lastReview.latest,findings:[],comparison:null}};await openPopup();const clean=popup.locator('.scan-clear');await clean.getByText('No issues found in this scan.',{exact:true}).waitFor();assert.equal(await clean.locator('svg').count(),1);assert.notEqual(await clean.evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');assert(await popup.getByRole('button',{name:'Download Markdown report',exact:true}).isVisible());await popup.screenshot({path:fileURLToPath(new URL('./artifacts/clean-scan.png',import.meta.url)),fullPage:true,animations:'disabled'});
+  await popup.close();store['specter-review:1']={...lastReview,latest:{...lastReview.latest,findings:[],documentId:'old-document'}};await openPopup();await popup.getByText('The page has changed since this scan. Re-scan before relying on these results.',{exact:true}).waitFor();assert.equal(await popup.locator('.scan-clear').count(),0,'stale results must not show a green success');await popup.close();store['specter-review:1']={...lastReview,latest:{...lastReview.latest,findings:[],inspected:0}};await openPopup();await popup.getByText('No elements were checked. Try the app preview or a different page.',{exact:true}).waitFor();assert.equal(await popup.locator('.scan-clear').count(),0,'zero inspected elements must not show a green success');
   assert.deepEqual(errors,[]);console.log('PASS: singleton/accordion grouping, hover hints, multi-category review after popup close, accessibility guidance/dismissal, authored CSS token references and narrow viewport.');
 }finally{await browser.close();server.close();foreign.close();}

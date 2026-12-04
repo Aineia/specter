@@ -195,8 +195,8 @@ html, body { font-size: 14px; }
 .value-category { border-top:1px solid var(--border); }
 .value-category > summary { display:flex; gap:8px; align-items:center; padding:12px 0; cursor:pointer; font-size:14px; font-weight:600; }
 .value-category summary small { font-size:12px; padding:2px 6px; border-radius:5px; background:var(--surface2); color:var(--muted); }
-.value-category summary svg { margin-left:auto; }
-.value-category[open] summary svg { transform:rotate(180deg); }
+.value-category summary svg:last-child { margin-left:auto; }
+.value-category[open] summary svg:last-child { transform:rotate(180deg); }
 .value-list { max-height:240px; overflow:auto; }
 .page-value { display:flex; align-items:center; gap:8px; width:100%; padding:9px 2px; text-align:left; color:var(--text); font-size:14px; border-top:1px solid var(--border); }
 .page-value:hover { background:var(--surface2); }
@@ -247,3 +247,7 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .icon-action:hover, .icon-action:focus-visible, [data-header-original]:hover, [data-header-original]:focus-visible {border-color:var(--accent)!important;background:var(--surface2)!important;}
 
 .token-primary{width:100%;margin-top:8px}.token-check>.token-input{display:block;width:100%;min-height:92px;margin-top:8px;padding:10px;font:14px/1.5 ui-monospace,monospace;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px}.token-check>.text-action,.token-explore .text-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}.token-check>.review-note{display:block}.token-check .reference-manage{margin-top:12px}
+
+.value-category>summary>small,.page-value.font-row>small{font-size:14px}.scan-clear{display:grid;grid-template-columns:20px 1fr;gap:6px 8px;padding:12px;border:1px solid color-mix(in srgb,var(--ok) 40%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--ok) 9%,var(--surface));color:var(--ok);font-size:14px}.scan-clear>span{grid-column:2;font-size:12px;color:var(--muted)}
+
+.review-overlay-action{display:inline-flex;align-items:center;justify-content:center;gap:7px;margin:6px auto 0;padding:7px 10px;border:1px solid transparent;border-radius:8px;background:transparent;color:var(--muted);font-family:inherit;font-size:14px;line-height:1.4;cursor:pointer}.review-overlay-action:hover,.review-overlay-action[aria-checked=true]{color:var(--accent);border-color:var(--border);background:var(--surface2)}

@@ -1,3 +1,5 @@
+import {inspectTarget} from './hit-target.js';
+import {matchingTokens} from './matched-tokens.js';
 import {installTokenViewer} from './token-viewer.js';
 import {lucideMarkup} from './lucide-icons.js';
 import {checkImageSize} from './image-resource.js';
@@ -477,8 +479,8 @@ var content = (function() {
         /* compare (redline) view */
         .cmphd{display:flex;align-items:center;gap:12px;padding:16px 18px 8px}
         .cmptitle{font-weight:700;font-size:15px;color:var(--text);margin-right:auto}
-        .cmpsave,.cmpback{cursor:pointer;color:var(--muted);display:inline-flex;align-items:center}
-        .cmpsave:hover{color:var(--accent)}.cmpback{font-size:14px;font-weight:700}.cmpback:hover{color:var(--text)}
+        .cmpsave,.cmpback{width:32px;height:32px;padding:0;justify-content:center;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer;color:var(--muted);display:inline-flex;align-items:center}
+        .cmpsave:hover,.cmpback:hover{background:var(--surf2);border-color:var(--accent);color:var(--accent)}.cmpsave:focus-visible,.cmpback:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.cmpback{font-size:14px;font-weight:700}.cmpback:hover{color:var(--text)}
         .cmpleg{display:flex;gap:16px;padding:0 18px 12px;font-size:12px}
         .cmpleg span{display:inline-flex;align-items:center;gap:7px;color:var(--muted)}
         .cmpleg i{width:9px;height:9px;border-radius:3px;flex:none}
@@ -725,7 +727,7 @@ var content = (function() {
     const Ae = (e,t,n) => `<button type="button" class="cpy" data-cp="${e}" data-tip="${n}" aria-label="${n}">${t}</button>`;
     function Vn(e) {
       const source=u?.currentSrc||u?.src||'',svgImage=ht.get(source)==='SVG'||/\.svg(?:[?#]|$)|^data:image\/svg\+xml/i.test(source);
-      return e === "img" ? Ae("dl", lucideMarkup("download"), "Save original \xB7 full res") + Ae("webp", lucideMarkup("file-image") + '<span class="format-label">WebP</span>', "Save as WebP \xB7 full size") + (svgImage?Ae("svgcopy",he.code,"Copy SVG markup"):Ae("png",lucideMarkup("copy"),"Copy image")) + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", lucideMarkup("download"), "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy tokens") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
+      return e === "img" ? Ae("dl", lucideMarkup("download"), "Save original \xB7 full res") + Ae("webp", lucideMarkup("file-image") + '<span class="format-label">WebP</span>', "Save as WebP \xB7 full size") + (svgImage?Ae("svgcopy",he.code,"Copy SVG markup"):Ae("png",lucideMarkup("copy"),"Copy image")) + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", lucideMarkup("download"), "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy matching tokens (JSON)") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
     }
     function Zn(e, t, n, i, c, l) {
       if (!b) return;
@@ -759,7 +761,7 @@ var content = (function() {
           ${Yn()}
           ${g}
         </div>
-        <div class="foot ffoot"><span class="hint">${r ? `${o}-hover to measure \xB7 G grid` : "click to pin"}</span><span class="cprow">${Vn(e.tag)}</span></div>`;
+        <div class="foot ffoot"><span class="hint">${r ? "Click page to unpin" : "Click to pin"}</span><span class="cprow">${Vn(e.tag)}</span></div>`;
     }
     const ie = (e) => e.replace(/[&<>"]/g, (t) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[t]);
     function Qn(e) {
@@ -803,8 +805,7 @@ var content = (function() {
             const F = C.getContext("2d");
             F.imageSmoothingEnabled = true, F.imageSmoothingQuality = "high", F.drawImage(w, i * x, c * x, g, v, 0, 0, g, v), C.toBlob((h) => {
               if (!h) return;
-              const z = URL.createObjectURL(h);
-              Be(z, "redline.png"), setTimeout(() => URL.revokeObjectURL(z), 2e3);
+              downloadImageBlob(h,'redline.png');C.width=C.height=0;
             }, "image/png");
           }, w.src = y;
         });
@@ -819,6 +820,7 @@ var content = (function() {
       A = u, k = true, K = false;
       const e = b == null ? void 0 : b.querySelector(".foot .hint");
       e && (e.textContent = "\u25B6 Click any element to compare with A"), J && (J.style.outline = "");
+      if(b)b.style.display='none';it('Select another element · Esc to cancel.');
     }
     function Ot() {
       K = false, k = false;
@@ -833,7 +835,7 @@ var content = (function() {
       const m = i.rect.left >= n.rect.right ? Math.round(i.rect.left - n.rect.right) : n.rect.left >= i.rect.right ? Math.round(n.rect.left - i.rect.right) : 0, M = i.rect.top >= n.rect.bottom ? Math.round(i.rect.top - n.rect.bottom) : n.rect.top >= i.rect.bottom ? Math.round(n.rect.top - i.rect.bottom) : 0, y = (w, x, g) => `<div class="crow${String(x) !== String(g) ? " diff" : ""}"><span class="cl">${w}</span><span class="ca">${ie(String(x))}</span><span class="cb">${ie(String(g))}</span></div>`;
       b.innerHTML = `
         <div class="fhead">
-          <div class="cmphd"><span class="cmptitle">Compare</span><span class="cmpsave" data-cmpsave title="Save redline PNG">${he.dl}</span><span class="cmpback" data-cmpx title="Exit">\u2715</span></div>
+          <div class="cmphd"><span class="cmptitle">Compare</span><button type="button" class="cmpsave" data-cmpsave aria-label="Save redline PNG" title="Save redline PNG">${lucideMarkup("download",18)}</button><button type="button" class="cmpback" data-cmpx aria-label="Close comparison" title="Close comparison">${lucideMarkup("x",18)}</button></div>
           <div class="cmpleg"><span><i style="background:var(--accent)"></i>A \xB7 ${ie(c.kind)}</span><span><i style="background:var(--warn)"></i>B \xB7 ${ie(l.kind)}</span></div>
         </div>
         <div class="scroll">
@@ -848,7 +850,7 @@ var content = (function() {
           ${y("Padding", n.pad, i.pad)}
           ${y("Margin", n.mar, i.mar)}
         </div>
-        <div class="foot ffoot"><span class="hint">amber = differs \xB7 Esc to exit</span></div>`, b.style.display = "flex", b.style.pointerEvents = "auto", b.classList.add("pinned");
+        <div class="foot ffoot"><span class="hint">Highlighted rows differ \xB7 Esc to return</span></div>`, b.style.display = "flex", b.style.pointerEvents = "auto", b.classList.add("pinned");
     }
     function qt() {
       p || _e(), !R && (p != null && p.shadowRoot) && (R = document.createElement("div"), R.style.cssText = "position:fixed;inset:0;pointer-events:none", p.shadowRoot.appendChild(R));
@@ -911,11 +913,7 @@ var content = (function() {
     }, rt = (e) => {
       e && e.type === "scroll" && p && e.target === p || (vt && cancelAnimationFrame(vt), vt = requestAnimationFrame(io));
     };
-    function Jt(e) {
-      if (!e) return e;
-      const t = e.closest("svg");
-      return t && t !== e ? t : e;
-    }
+    function Jt(e,x,y) {return inspectTarget(e,x,y);}
     function en(e) {
       if (je || Ke) return;
       if (p && e.composedPath().includes(p)) return;
@@ -925,7 +923,7 @@ var content = (function() {
           return;
         }
         e.shiftKey && u || (be && cancelAnimationFrame(be), be = requestAnimationFrame(() => {
-          const t = Jt(document.elementFromPoint(e.clientX, e.clientY));
+          const t = Jt(document.elementFromPoint(e.clientX, e.clientY),e.clientX,e.clientY);
           if (!t || t === p || t === u) {
             sn(e);
             return;
@@ -938,7 +936,7 @@ var content = (function() {
       e.key === "Alt" && wt(), e.key === "Shift" && nn();
     };
     function so(e) {
-      const t = document.elementFromPoint(e.clientX, e.clientY);
+      const t = Jt(document.elementFromPoint(e.clientX, e.clientY),e.clientX,e.clientY);
       if (!t || t === p || t === u || !u) {
         wt();
         return;
@@ -968,23 +966,17 @@ var content = (function() {
       return ["font-family", "font-size", "font-weight", "line-height", "letter-spacing", "text-transform", "color", "background-color", "padding", "margin", "border", "border-radius", "box-shadow"].map((i) => [i, t.getPropertyValue(i).trim()]).filter(([, i]) => i && i !== "none" && i !== "normal" && i !== "0px" && i !== "rgba(0, 0, 0, 0)").map(([i, c]) => `${i}: ${c};`).join(`
 `);
     }
-    function co(e) {
-      const t = getComputedStyle(e), n = {};
-      for (const l in f.colors) n[f.colors[l]] = l;
-      const i = (l) => {
-        const m = n[Se(l)];
-        return m ? `var(${m.startsWith("--") ? m : "--" + m})` : l;
-      }, c = [`color: ${i(t.color)};`];
-      return t.backgroundColor && t.backgroundColor !== "rgba(0, 0, 0, 0)" && c.push(`background: ${i(t.backgroundColor)};`), c.push(`font-size: ${t.fontSize};`, `font-weight: ${t.fontWeight};`, `line-height: ${t.lineHeight};`), (parseFloat(t.paddingTop) || parseFloat(t.paddingLeft)) && c.push(`padding: ${t.padding};`), parseFloat(t.borderTopLeftRadius) && c.push(`border-radius: ${t.borderTopLeftRadius};`), c.join(`
-`);
+    function co(e) {return matchingTokens(e,f);}
+    async function writeInspectorText(text){
+      if(!navigator.clipboard?.writeText)throw new Error('Clipboard access is unavailable on this page.');
+      await navigator.clipboard.writeText(text);
     }
     function po(e) {
-      const t = getComputedStyle(e), n = {};
-      for (const h in f.colors) n[f.colors[h]] = h;
+      const t = getComputedStyle(e);
       const i = (h, z) => {
         if (!z || /rgba?\(0,\s*0,\s*0,\s*0\)|transparent/.test(z)) return "";
-        const q = Se(z), E = n[q];
-        return E ? `${h}-[var(${E.startsWith("--") ? E : "--" + E})]` : `${h}-[${q}]`;
+        const q = (opaqueColour(z)||z).replace(/\s+/g,'_');
+        return `${h}-[${q}]`;
       }, c = (h) => Math.round(parseFloat(h) || 0), l = [], m = parseInt(t.fontWeight) || 400, M = { 100: "thin", 200: "extralight", 300: "light", 400: "normal", 500: "medium", 600: "semibold", 700: "bold", 800: "extrabold", 900: "black" };
       l.push(`text-[${c(t.fontSize)}px]`), M[m] ? l.push(`font-${M[m]}`) : l.push(`font-[${m}]`), t.lineHeight !== "normal" && l.push(`leading-[${c(t.lineHeight)}px]`);
       const y = i("text", t.color);
@@ -1254,7 +1246,7 @@ var content = (function() {
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
-        stopInspect();
+        if(K||k)Ot();else stopInspect();
         return;
       }
       const t = document.activeElement;
@@ -1289,7 +1281,7 @@ var content = (function() {
       if (!(!a || !s() || e.button !== 0) && !(p && e.composedPath().includes(p))) {
         if (k) {
           e.preventDefault(), e.stopPropagation();
-          const t = document.elementFromPoint(e.clientX, e.clientY);
+          const t = Jt(document.elementFromPoint(e.clientX, e.clientY),e.clientX,e.clientY);
           t && t !== p && t !== A && A && Wt(A, t);
           return;
         }
@@ -1298,7 +1290,7 @@ var content = (function() {
           return;
         }
         if (e.preventDefault(), e.stopPropagation(), nn(), !r) {
-          const t = Jt(document.elementFromPoint(e.clientX, e.clientY));
+          const t = Jt(document.elementFromPoint(e.clientX, e.clientY),e.clientX,e.clientY);
           t && t !== p && (u = t);
         }
         r = !r, !r && oe && Y && (oe = false, Y.style.display = "none"), u && me(u);
@@ -1418,13 +1410,12 @@ var content = (function() {
           oo(), q("Now click element B \xB7 Esc to cancel");
           return;
         }
-        if (h === "css") (y = navigator.clipboard) == null || y.writeText(lo(u)).catch(() => {
-        });
-        else if (h === "tok") (w = navigator.clipboard) == null || w.writeText(co(u)).catch(() => {
-        });
-        else if (h === "tw") (x = navigator.clipboard) == null || x.writeText(po(u)).catch(() => {
-        });
-        q("Copied \u2713");
+        if(['css','tok','tw'].includes(h)){
+          if(c.disabled)return;c.disabled=true;c.setAttribute('aria-busy','true');c.removeAttribute('data-export-error');c.classList.remove('done');
+          try{const text=h==='css'?lo(u):h==='tok'?co(u):po(u);await writeInspectorText(text);q(h==='tok'?'Matching tokens copied':'Copied',1600);}
+          catch(error){const message=error.name==='NotAllowedError'?'Clipboard access was denied. Try again.':error.message||'Could not copy. Try again.';c.setAttribute('data-tip',message);c.setAttribute('data-export-error',message);it(message);}
+          finally{c.disabled=false;c.removeAttribute('aria-busy');}
+        }
         return;
       }
       const l = (C = t.closest) == null ? void 0 : C.call(t, ".row");

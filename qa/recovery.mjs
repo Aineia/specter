@@ -56,11 +56,11 @@ try {
   await page.goto(origin + "/popup.html");
   await settings.waitFor();
   assert.equal(await theme(), "light");
-  await settings.focus();await page.evaluate(()=>scrollTo(0,180));
+  await page.evaluate(()=>document.body.style.minHeight="1200px");await settings.focus();await page.evaluate(()=>scrollTo(0,180));
   await page.waitForFunction(()=>document.activeElement?.dataset.compactControl==='settings');
   await page.evaluate(()=>scrollTo(0,0));
   await page.waitForFunction(()=>document.activeElement?.dataset.headerOriginal==='settings');
-  assert.deepEqual(focusWarnings,[],'header focus must never be aria-hidden');
+  assert.deepEqual(focusWarnings,[],'header focus must never be aria-hidden');await page.evaluate(()=>document.body.style.minHeight='');
   const tokensPanel = page.getByRole("region", { name: "Design tokens", exact: true });
   assert(await tokensPanel.isVisible());
   assert(await page.getByRole("region", { name: "Design review", exact: true }).isVisible());

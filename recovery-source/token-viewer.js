@@ -43,13 +43,13 @@ export function installTokenViewer(onOpen,getTheme,onLocate){
       layout.classList.toggle('styles-layout',styleView);aside.hidden=styleView;title.textContent=styleView?'Page styles':'CSS variables';dialog.setAttribute('aria-label',title.textContent);close.setAttribute('aria-label','Close '+title.textContent);mode.textContent=styleView?'CSS variables':'Page styles';
       if(!styleView){paintList();if(tokens.length)select(tokens[0].name);search.focus();return;}
       detail.replaceChildren(el('p','Values used on this page, not an approved design system.','note'));
-      for(const [key,label] of Object.entries({colours:'Colours',typography:'Text sizes',spacing:'Spacing',corners:'Corners'})){
+      for(const [key,label] of Object.entries({colours:'Colours',typography:'Text sizes',fonts:'Font families',spacing:'Spacing',corners:'Corners'})){
         const items=message.categories?.[key]||[];if(!items.length)continue;
         const group=el('details',null,'style-group'),summary=el('summary',label+' · '+items.length);group.append(summary);
         for(const item of items){const row=el('button',null,'style-row');row.type='button';row.title='Show on page';row.setAttribute('aria-label','Show '+item.value+' on page');
           if(key==='colours'){const swatch=el('i');swatch.style.backgroundColor=item.value;swatch.setAttribute('aria-hidden','true');row.append(swatch);}
-          const text=el('span',item.value);if(item.tokenNames?.length){const names=el('small',item.tokenNames.join(', '));names.title='CSS variables with the same value; this does not prove which variable is used.';text.append(names);}row.append(text,el('small',item.count+' elements'));
-          row.onclick=()=>onLocate?.({url:message.url,documentId:message.documentId,nodes:item.nodes,title:item.value,kind:'value',total:item.count});group.append(row);
+          const text=el('span',item.value);if(item.tokenNames?.length){const names=el('small',item.tokenNames.join(', '));names.title='CSS variables with the same value; this does not prove which variable is used.';text.append(names);}row.append(text,el('small',item.count+(key==='fonts'?(item.count===1?' text element':' text elements'):(item.count===1?' element':' elements'))));
+          row.onclick=()=>onLocate?.({url:message.url,documentId:message.documentId,nodes:item.nodes,title:item.value,kind:key==='fonts'?'font':'value',total:item.count});group.append(row);
         }detail.append(group);
       }
       if(message.limited||graph.limited||graph.blockedSheets){const note=el('details'),summary=el('summary','About this scan');note.append(summary,el('p','Collection limits and browser stylesheet access can leave this inventory incomplete.'));detail.append(note);}

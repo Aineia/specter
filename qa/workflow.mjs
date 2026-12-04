@@ -66,7 +66,7 @@ try{
   assert(initial.findings.some(f=>f.property==='alt'));
   assert(initial.fonts.find(f=>f.family==='Arial').count>=4);
   const restored=await restoreInterfaceScan(api);assert.equal(restored.stale,false);
-  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).waitFor();
+  await openPopup();await popup.getByRole('button',{name:'Re-run audit',exact:true}).waitFor();
   assert(await popup.locator('.finding-row').count()>=2);
   assert(await popup.locator('.lucide-icon').count()>=6);
   assert.equal(await popup.locator('.finding-group').count(),2);
@@ -135,12 +135,12 @@ try{
   await popup.getByRole('button',{name:'Scan page health',exact:true}).click();
   await popup.getByRole('button',{name:'Re-scan page health',exact:true}).waitFor();
   const health=popup.locator('.tool-card').filter({has:popup.getByRole('heading',{name:'Page health',exact:true})});
-  assert.equal(await health.getByRole('region',{name:'Font families',exact:true}).count(),1);
-  assert.equal(await health.locator('.font-row small').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');
-  assert.equal(await health.locator('.health-fonts h3 svg circle').count(),0,'font family icon must be Type rather than the missing-icon fallback');
-  assert.equal(await health.locator('.health-fonts h3 small').evaluate(el=>getComputedStyle(el).fontSize),'14px');
+  assert.equal(await health.locator('.font-row').count(),0,'font families belong to page styles');
+  await popup.getByRole('tab',{name:'Explore this page',exact:true}).click();
+  const families=popup.locator('.value-category').filter({has:popup.locator('summary').filter({hasText:'Font families'})});await families.locator('summary').click();
+  assert.equal(await families.locator('.font-row small').first().evaluate(el=>getComputedStyle(el).fontSize),'14px');assert.equal(await families.locator('summary svg circle').count(),0);assert.equal(await families.locator('summary svg').first().evaluate(el=>getComputedStyle(el).transform),'none');assert.equal(await families.locator('summary > small').evaluate(el=>getComputedStyle(el).fontSize),'14px');
   assert.equal(await health.locator('.timing-dots i').first().evaluate(el=>getComputedStyle(el).width),'8px');
-  await health.getByRole('button',{name:'Show Arial on page',exact:true}).click();
+  await families.getByRole('button',{name:'Show Arial on page',exact:true}).click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
   assert(await fixture.locator('[data-selection-marker]').count()>=4);
   assert(await fixture.getByRole('region',{name:'Page selection',exact:true}).isVisible());
@@ -159,7 +159,7 @@ try{
   await popup.close();assert(await fixture.getByRole('button',{name:'Clear highlights',exact:true}).isVisible());
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   await fixture.locator('#outlier').evaluate(el=>el.style.padding='8px');
-  await openPopup();await popup.getByRole('button',{name:'Re-scan interface',exact:true}).click();
+  await openPopup();await popup.getByRole('button',{name:'Re-run audit',exact:true}).click();
   await popup.getByText('1 resolved',{exact:true}).waitFor();
   assert(!store['specter-review:1'].latest.findings.some(f=>f.property==='padding'));
   assert.equal(store['specter-review:1'].latest.comparison.still,1);

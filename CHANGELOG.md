@@ -10,6 +10,20 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Made Run audit the main Design review action and demoted the accessibility overlay.
+  Clarified scan timestamps and pinned selection. Stale or empty scans never show
+  a green success state.
+
+- Fixed Compare’s missing download icon, added accessible close/download controls,
+  and restored selection of elements behind the panel. Escape returns to element A.
+- Copy matching tokens now exports a JSON subset of the approved reference, with
+  no CSS fallback or invented variable bindings. CSS and Tailwind copy actions
+  await clipboard confirmation; denied writes no longer claim success.
+- Improved direct SVG/image selection when page styles disable pointer events,
+  using bounded hit testing and retaining visibility/clipping checks.
+- Moved font families from Page health into page styles, keeping font highlights.
+  Clean audits show a green, scoped result. Page-style viewing is a secondary action.
+
 - Simplified tokens to page-style exploration and one save-and-check action, with
   a visible paste field and collapsed value groups. Moved raw CSS names behind
   the page-style viewer and removed automatic approval of discovered values.

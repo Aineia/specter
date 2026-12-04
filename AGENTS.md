@@ -31,6 +31,15 @@
   picking; changing tools cancels the previous picker/selection. Cancel pending
   picker startup too. Batch pixel reads and redraw per animation frame; suspend
   active tools in hidden tabs. Avoid periodic full-page scans.
+- Inspector token copying exports only matching approved-reference values as JSON;
+  no raw CSS fallback or inferred variable bindings. Compare uses shared Lucide
+  controls, releases the panel for element B and cancels back to A with Escape.
+- SVG/media hit testing may inspect a bounded wrapper subtree for pointer-events
+  none media; do not mutate site styles or scan the full document per pointer move.
+- Run audit is the main Design review action; the accessibility overlay is an
+  optional secondary control. Pinned inspector selection requires an explicit unpin.
+- Font families belong to page-style exploration. Clean review results use a
+  green, scoped success state; zero findings never means a full accessibility pass.
 - Image actions use bounded source fetches and full encoded pixel dimensions.
   Confirm clipboard writes before success feedback; never save partial captures
   or label fallback PNG as WebP. `qa/image-actions.mjs` tests native clipboard and
