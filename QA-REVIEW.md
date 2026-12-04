@@ -2,6 +2,10 @@
 
 ## Working build 0.5.9 — Image exports
 
+Popup, inspector and page-tool icons now share Lucide paths, including close,
+copy, navigation and disclosure controls. WebP has a file-image icon and a compact
+format label. Existing behaviours and Specter branding are preserved.
+
 Native Edge checks use a temporary profile, cross-origin fixture servers and real
 clipboard/download APIs. They verify PNG dimensions, pixels and alpha; exact
 original bytes; genuine WebP with alpha; 2x responsive sources; JPEG/SVG/blob and

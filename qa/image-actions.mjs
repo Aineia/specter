@@ -2,7 +2,7 @@
 import {chromium} from 'playwright';
 import {createServer} from 'node:http';
 import {deflateSync} from 'node:zlib';
-import {mkdtemp,rm,readFile} from 'node:fs/promises';
+import {mkdtemp,rm,readFile,mkdir} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -48,7 +48,7 @@ try{
  async function done(kind){await page.waitForFunction(kind=>{const button=document.querySelector('#specter-inspector').shadowRoot.querySelector('[data-cp="'+kind+'"]');return button&&!button.disabled&&!button.hasAttribute('aria-busy')&&/copied|Download started/.test(button.getAttribute('data-tip'));},kind);}
  async function clip(){return page.evaluate(async()=>{const item=(await navigator.clipboard.read()).find(item=>item.types.includes('image/png'));if(!item)throw new Error('PNG not on clipboard');const blob=await item.getType('image/png'),image=await createImageBitmap(blob),canvas=document.createElement('canvas');canvas.width=image.width;canvas.height=image.height;const ctx=canvas.getContext('2d');ctx.drawImage(image,0,0);const samples=[[0,0],[8,10],[24,10]].map(([x,y])=>[...ctx.getImageData(x,y,1,1).data]);image.close();return {width:canvas.width,height:canvas.height,samples};});}
  async function download(kind){const pending=page.waitForEvent('download');await button(kind).click();const file=await pending;assert.equal(await file.failure(),null);return {name:file.suggestedFilename(),bytes:await readFile(await file.path())};}
- await pin('/image.png',{density:true});assert.equal(await page.locator('#asset').evaluate(image=>image.naturalWidth),16);
+ await pin('/image.png',{density:true});await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.locator('#specter-inspector .card').evaluate(async el=>{await Promise.all(el.getAnimations().map(animation=>animation.finished));});await page.screenshot({path:fileURLToPath(new URL('./artifacts/image-actions.png',import.meta.url))});assert.equal(await page.locator('#asset').evaluate(image=>image.naturalWidth),16);
  await button('png').click();await done('png');const copied=await clip();assert.equal(copied.width,32);assert.equal(copied.height,20);assert.equal(copied.samples[0][3],0);assert.deepEqual(copied.samples[1],[200,40,20,255]);assert(Math.abs(copied.samples[2][3]-128)<=1);
  const original=await download('dl');assert.equal(original.name,'image.png');assert(original.bytes.equals(png),'original download must preserve exact bytes');
  const converted=await download('webp');assert(converted.name.endsWith('.webp'));assert.equal(converted.bytes.toString('ascii',8,12),'WEBP');

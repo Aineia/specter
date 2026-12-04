@@ -14,6 +14,7 @@
 - Package: `node package-release.mjs`. Generated `Specter-publish/` contains
   browser ZIPs, unpacked folders, reviewer source and upload instructions.
   Packages are local artifacts, never committed. No store upload is automatic.
+- Use the shared `lucide-icons.js` paths for every UI icon; keep the Specter logo.
 - Keep the popup 362px wide. Use Lucide, 14px readable content/control text,
   12px supporting metadata, light default and accessible dark colours.
 - Native action popups cannot paint outside their own browser window. Close

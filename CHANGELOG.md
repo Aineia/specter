@@ -10,6 +10,10 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Unified popup, inspector and page-tool controls on the shared Lucide icon set.
+  Image actions use download, file-image, copy and camera; WebP includes a compact
+  format label and each action has an accessible name.
+
 - Fixed image copying across origins by loading the source through the extension
   and encoding a clean PNG. Added clipboard-write permission; success is shown
   only after the clipboard accepts the image.
