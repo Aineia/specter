@@ -7,18 +7,22 @@
     "caption": ""
   },
   "images": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Image palettes and asset exports",
-    "caption": ""
+    "src": "assets/media/image-downloads.webm",
+    "type": "video",
+    "poster": "assets/media/image-downloads-poster.jpg",
+    "alt": "Downloading original images and exporting WebP",
+    "caption": "Save the original, export WebP or copy an image.",
+    "width": 1920,
+    "height": 1070
   },
   "colours": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Colour picking and nearby samples",
-    "caption": ""
+    "src": "assets/media/colour-picker.webm",
+    "type": "video",
+    "poster": "assets/media/colour-picker-poster.jpg",
+    "alt": "Picking a colour and exploring nearby samples",
+    "caption": "Press Space to pause. Copy the main colour or a nearby sample.",
+    "width": 1920,
+    "height": 1070
   },
   "review": {
     "src": "",
@@ -35,11 +39,13 @@
     "caption": ""
   },
   "screenshots": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Page and element screenshots",
-    "caption": ""
+    "src": "assets/media/full-page-screenshot.webm",
+    "type": "video",
+    "poster": "assets/media/full-page-screenshot-poster.jpg",
+    "alt": "Capturing a full-page screenshot",
+    "caption": "Capture the page and follow its progress.",
+    "width": 1920,
+    "height": 1066
   },
   "health": {
     "src": "",
@@ -47,5 +53,32 @@
     "poster": "",
     "alt": "Page health and font highlights",
     "caption": ""
+  },
+  "image-palette": {
+    "src": "assets/media/image-colours.webm",
+    "type": "video",
+    "poster": "assets/media/image-colours-poster.jpg",
+    "alt": "Copying colours from an inspected image",
+    "caption": "Read and copy the image’s palette.",
+    "width": 1920,
+    "height": 1070
+  },
+  "svg-markup": {
+    "src": "assets/media/copy-svg-markup.webm",
+    "type": "video",
+    "poster": "assets/media/copy-svg-markup-poster.jpg",
+    "alt": "Copying complete SVG markup",
+    "caption": "Copy the vector source as SVG markup.",
+    "width": 1920,
+    "height": 1066
+  },
+  "svg-icon": {
+    "src": "assets/media/copy-svg-icon.webm",
+    "type": "video",
+    "poster": "assets/media/copy-svg-icon-poster.jpg",
+    "alt": "Copying an SVG icon",
+    "caption": "Copy an icon’s SVG markup for reuse in code.",
+    "width": 1920,
+    "height": 1066
   }
 }

@@ -1,12 +1,12 @@
 import {ghostClose,iconButton,controlIcon} from "./overlay-controls.js";
-import {cancelPicker,registerSelectionCleanup} from './interaction.js';
+import {cancelPicker,cancelSelection,registerSelectionCleanup} from './interaction.js';
 import {calloutPosition,displayFindingValue} from './finding-copy.js';
 export function installFindingOverlay(getRoot) {
   let overlay,keyHandler,frame=0,detach=()=>{};
   const clear=()=>{cancelAnimationFrame(frame);frame=0;detach();overlay?.remove();overlay=null;document.removeEventListener('keydown',keyHandler,true);keyHandler=null;detach=()=>{};};
   registerSelectionCleanup(clear);
   const show=message=>{
-    cancelPicker();clear();
+    cancelPicker();cancelSelection();clear();
     if(message.url!==location.href||message.documentId!==String(performance.timeOrigin))return {error:'The page changed. Re-scan before locating these results.'};
     const session=Array.isArray(message.reviewItems)&&message.reviewItems.length>0;
     const items=session?message.reviewItems.flatMap(item=>(item.nodes?.length?item.nodes:[null]).map((node,index)=>({...item,id:item.id+'|element:'+index,sourceId:item.id,nodes:node?[node]:[]}))).slice(0,10000):[message];

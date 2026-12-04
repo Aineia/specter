@@ -6010,29 +6010,24 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const pageTokens=()=>({colors:Object.fromEntries((pageValues?.categories.colours||[]).flatMap((item,index)=>(item.tokenNames?.length?item.tokenNames:['colour-'+(index+1)]).map(name=>[name,item.value]))),fontSizes:(pageValues?.categories.typography||[]).map(item=>parseFloat(item.value)),spacing:(pageValues?.categories.spacing||[]).map(item=>parseFloat(item.value)),radii:(pageValues?.categories.corners||[]).map(item=>parseFloat(item.value))});
   const exportPageValues=()=>Ye(JSON.stringify({...pageTokens(),cssProperties:pageValues.tokenGraph?.tokens||[],references:pageValues.tokenGraph?.edges||[],note:'CSS declarations and equal computed values are shown separately; matching a value does not prove which token an element uses.'},null,2),'specter-page-values.json','application/json');
   const graph=pageValues?.tokenGraph;
+  const openVariables=async()=>{try{const result=await chrome.tabs.sendMessage(pageValues.tabId,{type:'showTokenVariables',url:pageValues.url,documentId:pageValues.documentId,graph},{frameId:pageValues.frameId||0});if(result?.opened)window.close();else R(result?.error||'Refresh page values first.');}catch{R('Refresh the page and explore its values again.');}};
   const tokenNamesPanel=graph?c.jsxs('section',{className:'css-token-names',children:[
-    c.jsxs('h3',{children:['CSS names & references',c.jsx('span',{className:'group-count',children:graph.tokens.length})]}),
-    c.jsx('p',{className:'review-note',children:graph.tokens.length?'These names come from the page’s CSS. Links show variable references; definitions can change by theme or component.':'No readable named CSS properties found. The values below can still be explored.'}),
-    graph.blockedSheets>0&&c.jsx('p',{className:'review-note',children:'Some stylesheet definitions are blocked by the browser. Names and links may be incomplete.'}),
-    graph.limited&&c.jsx('p',{className:'review-note',children:'CSS scan limit reached. This is part of the token graph.'}),
-    graph.tokens.length>0&&c.jsxs('details',{className:'token-graph',children:[c.jsx('summary',{children:'Browse names and links'}),c.jsx('div',{className:'token-graph-list',children:graph.tokens.map(token=>c.jsxs('div',{className:'token-definition',children:[
-      c.jsx('code',{id:'css-token-'+token.name,tabIndex:-1,children:token.name}),
-      token.references.length>0?c.jsxs('span',{className:'token-chain',children:['→ ',...token.references.map(ref=>c.jsx('button',{className:'token-link',disabled:!graph.tokens.some(token=>token.name===ref),title:graph.tokens.some(token=>token.name===ref)?'Open this definition':'Definition not available in this scan',onClick:()=>{const target=document.getElementById('css-token-'+ref);target?.scrollIntoView({block:'nearest'});target?.focus({preventScroll:true});},children:ref},ref))]}):c.jsx('span',{className:'review-note',children:token.declarations.length?'Direct value':'Definition unavailable'}),
-      c.jsx('small',{children:token.resolved.length?token.resolved.join(' / '):token.declarations.map(d=>d.value).join(' / ')}),
-      c.jsx('small',{className:'review-note',children:token.declarations.length?token.declarations[0].selector+' · '+token.declarations[0].source:'Computed property; its declaration could not be read.'})
-    ]},token.name))})]})
+    c.jsxs('h3',{children:['CSS variables',c.jsx('span',{className:'group-count',children:graph.tokens.length})]}),
+    graph.tokens.length?c.jsxs('button',{className:'action action-secondary',onClick:openVariables,children:[c.jsx(Icon,{name:'columns-2'}),'View variables']}):c.jsx('p',{className:'review-note',children:'No readable CSS variables found.'}),
+    (graph.blockedSheets>0||graph.limited)&&c.jsx('span',{className:'review-note',title:'Some stylesheets could not be read, or the collection limit was reached.',children:'Partial results'})
   ]}):null;
 
   const savePageReference=async()=>{const tokens=pageTokens();const next={...tokens,baseline:{kind:'detected',origin:new URL(pageValues.url).origin,approved:true,savedAt:Date.now()}};await Di(next);L(next);C(await bf({heatmap:false}));chooseTokenMode('check');};
   const valueLabels={colours:'Colours',typography:'Text sizes',spacing:'Spacing',corners:'Corners'};
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[tokenTabs,
     tokenMode==='explore'?c.jsxs('div',{id:'token-panel-explore',role:'tabpanel','aria-labelledby':'token-tab-explore',className:'token-explore',children:[
-      c.jsx('p',{className:'review-note',children:'See the values used here. Select one to find it on the page.'}),
+      c.jsx('p',{className:'review-note',children:'Select a value to find where it’s used.'}),
       c.jsxs('button',{className:'action action-secondary',onClick:Z,disabled:f,'aria-busy':f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':pageValues?'Refresh page values':'Explore page values']}),
       j&&c.jsx('p',{role:'alert',className:'review-error',children:j}),
-      pageValues&&c.jsxs('div',{className:'page-values',children:[tokenNamesPanel,
+      pageValues&&c.jsxs('div',{className:'page-values',children:[
         c.jsx('p',{className:'review-note',children:pageValues.limited?'First 5,000 elements checked. These are used values, not approved tokens.':'Used values, not an approved design system.'}),
         Object.entries(pageValues.categories).map(([category,items])=>items.length?c.jsxs('details',{className:'value-category',open:category==='colours',children:[c.jsxs('summary',{children:[valueLabels[category],c.jsx('small',{children:items.length}),c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('div',{className:'value-list '+(category==='colours'?'colour-values':''),children:items.map(item=>c.jsxs('button',{className:'page-value',onClick:()=>locateHealth(item.nodes,item.value,{source:pageValues,kind:'value',total:item.count}),'aria-label':'Show '+item.value+' on page',children:[category==='colours'&&c.jsx('i',{'aria-hidden':true,style:{background:item.value}}),c.jsxs('span',{children:[category==='colours'?opaqueColour(item.value)||item.value:item.value,item.tokenNames?.length>0&&c.jsx('small',{className:'value-token-names',title:'Same computed value: '+item.tokenNames.join(', '),children:item.tokenNames[0]+(item.tokenNames.length>1?' +'+(item.tokenNames.length-1):'')})]}),c.jsx('small',{children:item.count+(item.count===1?' element':' elements')})]},item.value))})]},category):null),
+        tokenNamesPanel,
         c.jsxs('div',{className:'token-secondary-actions',children:[c.jsxs('button',{className:'action action-secondary',onClick:exportPageValues,children:[c.jsx(Icon,{name:'download'}),'Export values']}),c.jsx('button',{className:'text-action',onClick:savePageReference,children:oe?'Replace reference with these values':'Use as reference'})]})
       ]})
     ]}):c.jsxs('div',{id:'token-panel-check',role:'tabpanel','aria-labelledby':'token-tab-check',className:'token-check',children:[

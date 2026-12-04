@@ -69,6 +69,8 @@
   explicitly with zero padding and fixed border-box dimensions.
   The Nearby helper floats with a measured 12px gap; use its actual dimensions
   and avoid the viewport edge, magnifier and toolbar rather than a fixed offset.
+- CSS variables open in a searchable page dialog, with native focus containment,
+  Escape/close/backdrop dismissal and snapshot identity validation. No rescans on search.
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.
@@ -81,7 +83,8 @@
   slots configured in docs/media.json. No interactive inconsistency demo.
   Sidebar selection is borderless with a subtle grey fill and a 160ms marker.
   Hold the clicked selection during smooth scrolling; respect reduced motion.
-  Keep videos user-controlled and test qa/launch.mjs.
+  Keep videos user-controlled, pause other recordings on play, reserve their
+  dimensions, and test qa/launch.mjs.
 - Generated uploads contain current files only. Move older ZIPs and local notes
   to ignored Specter-archive/; preserve source and required recovered build assets.
 - CI checks PRs or explicit dispatches, not every push. Fix failures; do not

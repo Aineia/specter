@@ -10,6 +10,13 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Moved CSS variable details out of the popup into a searchable page dialog.
+  Follow actual variable references, inspect values and definitions, and dismiss
+  with Escape, close or backdrop. The compact popup keeps page values prominent.
+- Added six compressed feature recordings to the public guide, with posters and
+  two SVG clips grouped together. Videos are user-controlled and pause each other.
+  Sidebar selection stays on its destination during long smooth scrolls.
+
 - SVG files displayed through image elements now offer Copy SVG markup, including
   extensionless URLs detected from the response format. Copy preserves vector
   source; original download and WebP export remain available.

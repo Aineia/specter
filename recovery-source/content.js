@@ -1,9 +1,10 @@
+import {installTokenViewer} from './token-viewer.js';
 import {lucideMarkup} from './lucide-icons.js';
 import {checkImageSize} from './image-resource.js';
 import {copyImage,saveOriginalImage,saveWebPImage,svgMarkup,downloadImageBlob} from './image-actions.js';
 import {ghostClose,tooltipStyle,iconButton,controlIcon,floatingHelperPosition} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
-import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
+import {cancelPicker,registerPickerCleanup,cancelSelection,registerSelectionCleanup} from "./interaction.js";
 import "./browser-api.js";
 import { referenceStatus, opaqueColour } from "./reference.js";
 import { nearbyColors } from "./nearby-colors.js";
@@ -1059,8 +1060,11 @@ var content = (function() {
     }
     const frameCaptures = new Map();
     const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
+    const tokenViewer=installTokenViewer(()=>{accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});},()=>d?.theme);
+    registerSelectionCleanup(()=>{findingOverlay.clear();tokenViewer.clear();});
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {
+        if(e?.type==='showTokenVariables'){n(tokenViewer.show(e));return;}
         if(e?.type === 'cancelScreenshot'){elementCaptureAbort?.abort();cancelCapture();n({cancelled:true});return;}
         if(e?.type === "popupOpened"){cancelPicker();n({cancelled:true});return;}
         if (e?.type === "cancelCaptureFrame") { frameCaptures.get(e.requestId)?.abort(); n({ cancelled: true }); return; }
@@ -1444,7 +1448,7 @@ var content = (function() {
       } catch (error) { console.warn("Specter: could not persist stop", error); }
     }
     function mo() {
-      cancelPicker();
+      cancelPicker();cancelSelection();
       if(a)return;
       p ? ft() : _e(), a = true, et(), b == null || b.addEventListener("click", go), document.addEventListener("mousemove", en, true), document.addEventListener("keydown", ln, true), document.addEventListener("keyup", tn, true), document.addEventListener("mousedown", cn, true), document.addEventListener("click", dn, true), window.addEventListener("scroll", rt, true), window.addEventListener("resize", rt, true);
     }

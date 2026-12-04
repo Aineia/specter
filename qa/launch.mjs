@@ -4,7 +4,7 @@ import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
 const root=resolve(import.meta.dirname,'../docs');
-const server=createServer(async(req,res)=>{const path=resolve(root,'.'+new URL(req.url,'http://local').pathname);if(path!==root&&!path.startsWith(root+'/')){res.writeHead(403);return res.end();}try{res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4','.webm':'video/webm'})[extname(path)]||'text/plain');res.end(await readFile(path===root?resolve(root,'index.html'):path));}catch{res.writeHead(404);res.end();}});
+const server=createServer(async(req,res)=>{const path=resolve(root,'.'+new URL(req.url,'http://local').pathname);if(path!==root&&!path.startsWith(root+'/')){res.writeHead(403);return res.end();}try{res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4','.webm':'video/webm','.jpg':'image/jpeg'})[extname(path)]||'text/plain');res.end(await readFile(path===root?resolve(root,'index.html'):path));}catch{res.writeHead(404);res.end();}});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try{
@@ -17,15 +17,22 @@ try{
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(252, 252, 252)');
  const links=page.locator('.nav-links a');assert.equal(await links.count(),9);
  for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
- assert.equal(await page.locator('.media-placeholder').count(),7);assert.equal(await page.locator('.media-slot img,.media-slot video').count(),0,'empty slots must not request fake media');
+ assert.equal(await page.locator('.media-placeholder').count(),4);assert.equal(await page.locator('.media-slot video').count(),6);
+ assert.equal(await page.locator('#images .media-pair video').count(),2);
+ for(const video of await page.locator('.media-slot video').all()){
+  assert.equal(await video.getAttribute('preload'),'metadata');assert.equal(await video.getAttribute('autoplay'),null);assert(await video.evaluate(el=>el.controls&&el.playsInline&&el.paused));
+  await video.evaluate(async el=>{el.muted=true;await el.play();});await page.waitForFunction(()=>[...document.querySelectorAll('video')].some(el=>!el.paused&&el.currentTime>.1));await video.evaluate(el=>el.pause());
+ }
+ const players=page.locator('.media-slot video');await players.nth(0).evaluate(async el=>{el.muted=true;await el.play();});await players.nth(1).evaluate(async el=>{el.muted=true;await el.play();});assert(await players.nth(0).evaluate(el=>el.paused));await players.nth(1).evaluate(el=>el.pause());
+
  assert.equal(await page.locator('.nav-frame').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');assert.equal(await page.locator('.nav-frame').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(239, 239, 239)');
- await page.evaluate(()=>{window.__navStates=[];window.__navObserver=new MutationObserver(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]');if(active)window.__navStates.push(active.hash);});window.__navObserver.observe(document.querySelector('.nav-content'),{attributes:true,subtree:true,attributeFilter:['aria-current']});});
+ await page.evaluate(()=>{document.querySelector('.nav-links a[href="#tokens"]').addEventListener('click',()=>{window.__navStates=[];},{once:true,capture:true});window.__navStates=[];window.__navObserver=new MutationObserver(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]');if(active)window.__navStates.push(active.hash);});window.__navObserver.observe(document.querySelector('.nav-content'),{attributes:true,subtree:true,attributeFilter:['aria-current']});});
  await page.getByRole('link',{name:'Design tokens',exact:true}).click();
  await page.waitForFunction(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]'),frame=document.querySelector('.nav-frame');return active?.hash==='#tokens'&&Math.abs(frame.getBoundingClientRect().top-active.getBoundingClientRect().top)<1;});
- await page.waitForFunction(()=>Math.abs(document.getElementById('tokens').getBoundingClientRect().top-120)<3);assert((await page.evaluate(()=>window.__navStates)).every(id=>id==='#tokens'),'smooth navigation must not flash intermediate selections');await page.evaluate(()=>window.__navObserver.disconnect());
+ await page.waitForFunction(()=>Math.abs(document.getElementById('tokens').getBoundingClientRect().top-120)<3);assert((await page.evaluate(()=>window.__navStates)).every(id=>id==='#tokens'),'smooth navigation must not flash intermediate selections: '+JSON.stringify(await page.evaluate(()=>window.__navStates)));await page.evaluate(()=>window.__navObserver.disconnect());
  await page.evaluate(()=>document.getElementById('images').scrollIntoView({behavior:'instant',block:'start'}));await page.waitForFunction(()=>document.querySelector('.nav-links a[aria-current="location"]')?.hash==='#images');
  await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});
- await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:new URL('./artifacts/launch-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
+ await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.locator('#images').screenshot({path:new URL('./artifacts/showcase-image-videos.png',import.meta.url).pathname,animations:'disabled'});await page.screenshot({path:new URL('./artifacts/launch-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
  for(const width of [375,320]){
   await page.setViewportSize({width,height:800});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'page must not overflow on small screens');
   const menu=page.getByRole('button',{name:'Open feature navigation',exact:true});await menu.click();await page.getByRole('link',{name:'Design tokens',exact:true}).waitFor();

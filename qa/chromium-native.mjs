@@ -5,7 +5,7 @@ import {mkdtemp,rm,readFile} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join,resolve} from 'node:path';
 import assert from 'node:assert/strict';
-const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body style="font:16px Arial;background:white;margin:0"><style>.item{display:block;padding:8px;color:#222}</style><button class="item">One</button><button class="item">Two</button><button class="item">Three</button><button class="item" style="padding:16px">Four</button><div style="height:1200px;background:#f4f3f8">Long page</div></body></html>');});
+const server=createServer((req,res)=>{res.setHeader('Content-Type','text/html');res.end('<!doctype html><html><body style="font:16px Arial;background:white;margin:0"><style>:root{--primary:#222}.item{display:block;padding:8px;color:#222}</style><button class="item">One</button><button class="item">Two</button><button class="item">Three</button><button class="item" style="padding:16px">Four</button><div style="height:1200px;background:#f4f3f8">Long page</div></body></html>');});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const profile=await mkdtemp(join(tmpdir(),'specter-edge-native-')),extension=resolve('Specter-test-chromium');
 let context;
@@ -21,6 +21,9 @@ try{
  await popup.evaluate(()=>document.querySelector('.token-explore > button').click());
  await popup.locator('.page-value').first().waitFor();
  assert(await popup.locator('.page-value').count()>0);console.log('PASS native Edge: popup, permissions, scripting and page-value inventory.');
+ const styles=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-styles:'))?.[1]);
+ const opened=await worker.evaluate(async values=>chrome.tabs.sendMessage(values.tabId,{type:'showTokenVariables',url:values.url,documentId:values.documentId,graph:values.tokenGraph}),styles);assert(opened.opened);
+ const variables=fixture.getByRole('dialog',{name:'CSS variables',exact:true});await variables.waitFor();await variables.getByRole('searchbox',{name:'Search CSS variables'}).fill('--primary');await variables.getByRole('button',{name:'--primary',exact:true}).click();assert(await variables.getByRole('heading',{name:'--primary',exact:true}).isVisible());await fixture.keyboard.press('Escape');assert.equal(await variables.count(),0);console.log('PASS native Edge: CSS variable modal, search, details and Escape dismissal.');
  await popup.evaluate(()=>document.querySelector('.review-scan').click());await popup.locator('.finding-row').first().waitFor();
  const stored=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-review:'))?.[1]);
  assert(stored.latest.findings.some(f=>f.property==='padding'));console.log('PASS native Edge: interface scan and local storage.');

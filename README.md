@@ -47,7 +47,7 @@ is a separate, already-published build.
 ## Try it locally
 
 The latest published Edge/Chromium release is **0.5.7**. The working test build is
-**0.5.9**, with image export and picker fixes queued for the next feature release. It isn't a new store release.
+**0.5.9**, with image export fixes, refined picker controls and a larger CSS variable viewer queued for the next feature release. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 

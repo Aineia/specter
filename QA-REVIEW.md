@@ -2,6 +2,14 @@
 
 ## Working build 0.5.9 — Image exports
 
+CSS variables now open in a searchable native page dialog rather than expanding
+inside the toolbar popup. Browser fixture checks cover reference navigation,
+missing definitions, search/no results, close/Escape/backdrop, narrow screens,
+stale-document rejection and tool cleanup. The snapshot is read-only and search
+never triggers another page scan. Native Edge also checks the dialog and search.
+The showcase checks load/play all six supplied WebM recordings, confirm SVG
+pairing and single-video playback, and test sidebar selection during long scrolls.
+
 Popup, inspector and page-tool icons now share Lucide paths, including close,
 copy, navigation and disclosure controls. WebP has a file-image icon and a compact
 format label. Existing behaviours and Specter branding are preserved.
