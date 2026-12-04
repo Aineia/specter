@@ -8,7 +8,7 @@ export function nearbyColors(ctx, width, height, x, y, center) {
     if(px<0||py<0||px>=width||py>=height) continue;
     const offset=((py-top)*sampleWidth+px-left)*4,rgb=[pixels[offset],pixels[offset+1],pixels[offset+2]];
     if(distance(rgb,center)<48 || chosen.some(item=>distance(rgb,item.rgb)<48)) continue;
-    chosen.push({rgb,hex:'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')});
+    chosen.push({x:px,y:py,rgb,hex:'#'+rgb.map(v=>v.toString(16).padStart(2,'0')).join('')});
     if(chosen.length===4)return chosen;
   }
   return chosen;

@@ -1,3 +1,4 @@
+import {ghostClose} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
 import "./browser-api.js";
@@ -1070,6 +1071,7 @@ var content = (function() {
     const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {
+        if(e?.type === 'cancelScreenshot'){cancelCapture();n({cancelled:true});return;}
         if(e?.type === "popupOpened"){cancelPicker();n({cancelled:true});return;}
         if (e?.type === "cancelCaptureFrame") { frameCaptures.get(e.requestId)?.abort(); n({ cancelled: true }); return; }
         if (e?.type === "captureFrame") {
@@ -1077,7 +1079,7 @@ var content = (function() {
           const controller = new AbortController(); frameCaptures.set(e.requestId, controller); je = true;
           const escape = (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); controller.abort(); } };
           document.addEventListener("keydown", escape, true);
-          captureEmbedded({ frameCrop: e.crop, signal: controller.signal }).then((dataUrl) => n({ dataUrl })).catch((error) => n({ error: error.message })).finally(() => {
+          captureEmbedded({ frameCrop:e.crop,signal:controller.signal,onProgress:(text,state)=>{if(e.progressId)chrome.runtime.sendMessage({type:'updateCaptureProgress',id:e.progressId,text,...state}).catch(()=>{});} }).then((dataUrl) => n({ dataUrl })).catch((error) => n({ error: error.message })).finally(() => {
             frameCaptures.delete(e.requestId); je = false; document.removeEventListener("keydown", escape, true);
           });
           return true;
@@ -1120,15 +1122,15 @@ var content = (function() {
       disposePicker=()=>{c.onload=null;c.onerror=null;c.src='';p&&(p.style.visibility=n||'');};
       c.onload = () => {
         if(generation!==pickerGeneration)return;
-        let pickerFrame=0,point=null,previousPalette='';
+        let pickerFrame=0,point=null,previousPalette='',paused=false,lastSample=null,samples=[],mainHex='#000000';
         const l = c.width / window.innerWidth || window.devicePixelRatio || 1, m = document.createElement("canvas");
         m.width = c.width, m.height = c.height;
         const M = m.getContext("2d", { willReadFrequently: true });
         M.drawImage(c, 0, 0);
         const y = document.createElement("div");y.dataset.specterPicker='';y.dataset.specterUi='';
-        y.style.cssText = "position:fixed;inset:0;z-index:2147483646;cursor:none;background:transparent";
-        const w = 132, x = 9, g = document.createElement("div");
-        g.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${w}px;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2147483647;border:3px solid #fff;box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);transform:translate(-50%,-50%)`;
+        y.style.cssText = "position:fixed;inset:0;z-index:2147483646;cursor:none;background:transparent";y.style.backgroundImage="url("+i+")";y.style.backgroundSize="100% 100%";
+        const w = 132, x = 9, g = document.createElement("button");g.type="button";g.tabIndex=-1;g.setAttribute("aria-label","Copy main colour");
+        g.style.cssText = `position:fixed;left:0;top:0;width:${w}px;height:${w}px;border-radius:50%;overflow:hidden;pointer-events:none;z-index:2147483647;padding:0;margin:0;cursor:copy;border:3px solid #fff;box-shadow:0 6px 26px rgba(0,0,0,.45),0 0 0 1px rgba(0,0,0,.25);transform:translate(-50%,-50%)`;
         const v = document.createElement("canvas");
         v.width = w, v.height = w, v.style.cssText = "display:block;image-rendering:pixelated";
         const C = v.getContext("2d");
@@ -1148,22 +1150,34 @@ var content = (function() {
         nearbyLabel.style.cssText="position:fixed;pointer-events:none;z-index:2147483647;background:#18181d;color:white;border:1px solid #45434f;border-radius:6px;padding:4px 7px;font:11px system-ui;white-space:nowrap;display:none";
         for(const own of [y,g,h,nearby,nearbyLabel])own.dataset.specterUi="";
         document.documentElement.append(nearby,nearbyLabel);
-        const closePicker=document.createElement("button");closePicker.type="button";closePicker.textContent="Finish picking · Esc";closePicker.setAttribute("aria-label","Close colour picker");closePicker.dataset.specterUi="";
-        closePicker.style.cssText="position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;padding:12px 18px;border:2px solid #fff;background:#5b4ddb;color:white;border-radius:12px;font:600 14px system-ui;cursor:pointer;box-shadow:0 4px 24px #0005";
-        document.documentElement.append(closePicker);
+        const toolbar=document.createElement('div');toolbar.dataset.specterUi='';toolbar.dataset.specterPickerToolbar='';
+        toolbar.style.cssText='position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;display:flex;align-items:center;gap:10px;max-width:calc(100vw - 24px);padding:7px 10px;background:#fff;color:#18171f;border:1px solid #dedbe8;border-radius:12px;box-shadow:0 4px 24px #0003;font:14px system-ui';
+        const mode=document.createElement('span');mode.textContent='Colour picker';
+        const pause=document.createElement('button');pause.type='button';pause.setAttribute('aria-label','Pause colour picker');pause.style.cssText='border:1px solid #dedbe8;border-radius:7px;padding:7px 10px;background:#f4f3f8;color:#18171f;font:14px system-ui;cursor:pointer';pause.textContent='Pause';
+        const shortcut=document.createElement('kbd');shortcut.textContent='Space';shortcut.style.cssText='border:1px solid #dedbe8;border-radius:5px;padding:3px 5px;font:12px system-ui;color:#625b70';
+        const closePicker=ghostClose(document.createElement('button'));closePicker.setAttribute('aria-label','Close colour picker');closePicker.title='Close · Esc';toolbar.append(mode,pause,shortcut,closePicker);
+        const sampleMarker=document.createElement('div');sampleMarker.dataset.specterUi='';sampleMarker.style.cssText='position:fixed;display:none;pointer-events:none;z-index:2147483647;width:10px;height:10px;transform:translate(-50%,-50%);border:2px solid #2563eb;box-shadow:0 0 0 2px white;border-radius:2px';
+        const sampleLabel=document.createElement('span');sampleLabel.style.cssText='position:absolute;left:12px;top:-9px;background:#fff;color:#18171f;border:1px solid #dedbe8;border-radius:5px;padding:2px 5px;font:600 12px system-ui;white-space:nowrap';sampleMarker.append(sampleLabel);
+        document.documentElement.append(toolbar,sampleMarker);
+        const showSample=(colour,index)=>{if(!paused)return;sampleMarker.style.display='block';sampleMarker.style.left=(colour.x/l)+'px';sampleMarker.style.top=(colour.y/l)+'px';sampleLabel.textContent=index<0?'Main (0)':'Nearby '+(index+1);};
+        const showMainSample=()=>{if(paused&&lastSample)showSample({x:lastSample.x*l,y:lastSample.y*l},-1);else sampleMarker.style.display='none';};
+        const layout=()=>{if(!lastSample)return;const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));let cx=lastSample.x,cy=lastSample.y;if(paused){cx=clamp(cx+(cx<innerWidth/2?130:-130),74,innerWidth-74);cy=clamp(cy-100,145,innerHeight-190);}g.style.left=cx+'px';g.style.top=cy+'px';h.style.left=cx+'px';h.style.top=(cy+w/2+8)+'px';nearby.style.flexDirection=paused?'row':'column';nearby.style.left=(paused?clamp(cx-78,8,innerWidth-162):clamp(lastSample.x+90,4,innerWidth-44))+'px';nearby.style.top=(paused?cy+134:clamp(lastSample.y-70,28,innerHeight-160))+'px';nearbyLabel.style.left=(paused?parseFloat(nearby.style.left):Math.max(4,parseFloat(nearby.style.left)-22))+'px';nearbyLabel.style.top=(parseFloat(nearby.style.top)-26)+'px';};
+        const togglePause=()=>{cancelAnimationFrame(pickerFrame);pickerFrame=0;if(!paused){if(point)B(point.x,point.y);else if(!lastSample)B(S?qe:innerWidth/2,S?$:innerHeight/2);}paused=!paused;mode.textContent=paused?'Paused · choose a colour':'Colour picker';pause.textContent=paused?'Resume':'Pause';pause.setAttribute('aria-label',paused?'Resume colour picker':'Pause colour picker');g.style.pointerEvents=paused?'auto':'none';g.tabIndex=paused?0:-1;y.style.cursor=paused?'default':'none';nearbyLabel.textContent=paused?'Nearby colours · 1–4':'Nearby colours · Space to pause';q.textContent=mainHex.toUpperCase()+(paused?' · Main (0)':'');sampleMarker.style.display='none';layout();showMainSample();};
         let E = "#000000";
         const j = w / x * l, B = (I, Z) => {
           C.clearRect(0, 0, w, w), C.drawImage(m, I * l - j / 2, Z * l - j / 2, j, j, 0, 0, w, w);
           const ue = Math.min(Math.max(Math.round(I * l), 0), m.width - 1), $e = Math.min(Math.max(Math.round(Z * l), 0), m.height - 1), Ue = M.getImageData(ue, $e, 1, 1).data;
           E = "#" + [Ue[0], Ue[1], Ue[2]].map((at) => at.toString(16).padStart(2, "0")).join(""), z.style.background = E, q.textContent = E.toUpperCase(), g.style.left = I + "px", g.style.top = Z + "px", g.style.opacity = "1", h.style.left = I + "px", h.style.top = Z + w / 2 + 8 + "px", h.style.opacity = "1";
+          mainHex=E;lastSample={x:I,y:Z};
           const colours = nearbyColors(M,m.width,m.height,ue,$e,[Ue[0],Ue[1],Ue[2]]);
+          samples=colours;
           const palette=colours.map(colour=>colour.hex).join(',');
           if(palette!==previousPalette){previousPalette=palette;nearby.replaceChildren();
-          for (const colour of colours) {
+          for (const [index,colour] of colours.entries()) {
             const swatch = document.createElement("button"); swatch.type="button";
-            swatch.title=colour.hex.toUpperCase(); swatch.setAttribute("aria-label","Copy nearby colour "+colour.hex.toUpperCase());
-            swatch.style.cssText="width:28px;height:28px;flex:none;border:2px solid #fff;border-radius:50%;cursor:pointer;background:"+colour.hex;
-            swatch.onclick=event=>{event.preventDefault();event.stopPropagation();E=colour.hex;ae(true,{x:event.clientX,y:event.clientY});}; nearby.append(swatch);
+            swatch.textContent=String(index+1);swatch.title=colour.hex.toUpperCase()+' · Pause with Space to locate'; swatch.setAttribute("aria-label","Copy nearby colour "+colour.hex.toUpperCase());
+            swatch.style.cssText="width:28px;height:28px;flex:none;border:2px solid #fff;border-radius:50%;cursor:pointer;font:600 12px system-ui;color:"+((colour.rgb[0]*.299+colour.rgb[1]*.587+colour.rgb[2]*.114)>145?"#101015":"white")+";background:"+colour.hex;
+            swatch.onclick=event=>{event.preventDefault();event.stopPropagation();E=colour.hex;ae(true,{x:event.clientX,y:event.clientY});};swatch.onmouseenter=()=>showSample(samples[index],index);swatch.onfocus=()=>showSample(samples[index],index);swatch.onmouseleave=showMainSample;swatch.onblur=swatch.onmouseleave;nearby.append(swatch);
           }}
           nearby.style.display=colours.length?"flex":"none";
           nearby.style.left=Math.max(4,Math.min(innerWidth-44,I+90))+"px";
@@ -1171,7 +1185,8 @@ var content = (function() {
           nearbyLabel.style.display=colours.length?"block":"none";
           nearbyLabel.style.left=Math.max(4,Math.min(innerWidth-100,parseFloat(nearby.style.left)-22))+"px";
           nearbyLabel.style.top=Math.max(4,parseFloat(nearby.style.top)-25)+"px";
-        }, P = (I) => {point={x:I.clientX,y:I.clientY};if(!pickerFrame)pickerFrame=requestAnimationFrame(()=>{pickerFrame=0;if(generation===pickerGeneration)B(point.x,point.y);});};
+          layout();
+        }, P = (I) => {if(paused)return;point={x:I.clientX,y:I.clientY};if(!pickerFrame)pickerFrame=requestAnimationFrame(()=>{pickerFrame=0;if(generation===pickerGeneration)B(point.x,point.y);});};
         S && B(qe, $);
         const ae = async (I, point) => {
           var Z;
@@ -1190,19 +1205,22 @@ var content = (function() {
             document.documentElement.append(feedback);setTimeout(()=>feedback.remove(),1600);
           }
         }, ke = (I) => {
-          I.preventDefault();I.stopPropagation();cancelAnimationFrame(pickerFrame);pickerFrame=0;B(I.clientX,I.clientY);ae(true,{x:I.clientX,y:I.clientY});
+          I.preventDefault();I.stopPropagation();if(paused)return;cancelAnimationFrame(pickerFrame);pickerFrame=0;B(I.clientX,I.clientY);ae(true,{x:I.clientX,y:I.clientY});
         }, _ = (I) => {
           I.preventDefault(), ae(false);
         }, V = (I) => {
-          I.key === "Escape" && (I.preventDefault(), I.stopPropagation(), ae(false));
+          if(I.key==='Escape'){I.preventDefault();I.stopPropagation();ae(false);return;}
+          if(I.code==='Space'&&!I.repeat){I.preventDefault();I.stopPropagation();togglePause();return;}
+          if(paused&&/^[0-4]$/.test(I.key)){const index=Number(I.key);if(index===0||samples[index-1]){I.preventDefault();I.stopPropagation();E=index===0?mainHex:samples[index-1].hex;ae(true,lastSample);}}
         };
         disposePicker=()=>{
           cancelAnimationFrame(pickerFrame);pickerFrame=0;
           y.removeEventListener('mousemove',P);y.removeEventListener('click',ke,true);y.removeEventListener('contextmenu',_,true);document.removeEventListener('keydown',V,true);
-          y.remove();g.remove();h.remove();nearby.remove();nearbyLabel.remove();closePicker.remove();
+          y.remove();g.remove();h.remove();nearby.remove();nearbyLabel.remove();toolbar.remove();sampleMarker.remove();
           document.querySelectorAll('[data-picker-feedback]').forEach(node=>node.remove());
           m.width=m.height=v.width=v.height=0;c.onload=c.onerror=null;c.src='';p&&(p.style.visibility=n||'');
         };
+        pause.onclick=togglePause;g.onmouseenter=g.onfocus=showMainSample;g.onclick=event=>{event.preventDefault();event.stopPropagation();if(paused){E=mainHex;ae(true,{x:event.clientX,y:event.clientY});}};
         closePicker.onclick=event=>{event.preventDefault();event.stopPropagation();ae(false);};
         y.addEventListener("mousemove", P), y.addEventListener("click", ke, true), y.addEventListener("contextmenu", _, true), y.addEventListener("wheel", (I) => I.preventDefault(), { passive: false }), y.addEventListener("touchmove", (I) => I.preventDefault(), { passive: false }), document.addEventListener("keydown", V, true);
       }, c.onerror = () => {

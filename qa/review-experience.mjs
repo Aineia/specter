@@ -72,6 +72,7 @@ try{
   assert.equal(await popup.locator('section.finding-group').count(),1);
   const spacing=popup.locator('details.finding-group').filter({has:popup.locator('summary').filter({hasText:'Spacing'})});assert(await spacing.evaluate(el=>el.open));
   const typography=popup.locator('details.finding-group').filter({has:popup.locator('summary').filter({hasText:'Typography'})});assert.equal(await typography.evaluate(el=>el.open),false);
+  const badgeStyles=await popup.locator('.finding-group .group-count').evaluateAll(nodes=>nodes.map(el=>{const s=getComputedStyle(el);return [s.fontSize,s.fontWeight,s.height].join('|');}));assert.equal(new Set(badgeStyles).size,1,'category badges use identical typography');
   const row=spacing.locator('.finding-row').first();assert.equal(await row.locator('[role="tooltip"]').isVisible(),false);await row.hover();assert(await row.getByRole('tooltip').isVisible());assert.equal(await row.evaluate(el=>getComputedStyle(el).borderRadius),'10px');
   await row.click();await fixture.getByRole('button',{name:'Next finding',exact:true}).waitFor();
   assert(await popup.evaluate(()=>window.__closeRequests>0));await popup.close();
@@ -84,7 +85,15 @@ try{
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   const largeItems=Array.from({length:250},(_,i)=>({id:'large-'+i,group:'Page structure',title:'Heading sample '+i,advice:'Check the page outline.',nodes:initial.findings[0].nodes}));
   await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,reviewItems:largeItems,selectedId:'large-249'});
-  assert(await fixture.getByText('Finding 250 of 250',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  assert(await fixture.getByText('250 of 250',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
+  const refs=[...new Map(initial.findings.flatMap(item=>item.nodes).map(ref=>[ref.selector,ref])).values()].slice(0,2);assert.equal(refs.length,2);
+  await api.tabs.sendMessage(1,{type:'showReviewFinding',url:initial.url,documentId:initial.documentId,reviewItems:[{id:'type-pair',group:'Typography',title:'Text size',nodes:refs},{id:'spacing-one',group:'Spacing',title:'Padding',nodes:[refs[0]]}],selectedId:'type-pair'});
+  assert(await fixture.getByRole('option',{name:'Typography (2)',exact:true}).count());
+  assert(await fixture.getByText('1 of 2',{exact:true}).isVisible());await fixture.getByRole('button',{name:'Next finding',exact:true}).click();assert(await fixture.getByText('2 of 2',{exact:true}).isVisible());
+  assert.equal(await fixture.getByRole('button',{name:'Next matching element',exact:true}).isVisible(),false);
+  const closeStyle=await fixture.getByRole('button',{name:'Clear highlights',exact:true}).evaluate(el=>({bg:getComputedStyle(el).backgroundColor,align:getComputedStyle(el).alignItems,svg:!!el.querySelector('svg')}));assert.deepEqual(closeStyle,{bg:'rgba(0, 0, 0, 0)',align:'center',svg:true});
+  await fixture.getByRole('button',{name:'Next category',exact:true}).click();assert.equal(await fixture.getByRole('combobox',{name:'Finding category'}).inputValue(),'Spacing');
+  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
   await openPopup();await popup.getByRole('switch',{name:'Accessibility review',exact:true}).click();
   const guide=fixture.getByRole('region',{name:'Accessibility guide'});await guide.waitFor();await fixture.screenshot({path:fileURLToPath(new URL('./artifacts/accessibility-guide.png',import.meta.url)),animations:'disabled'});assert(await guide.getByText('Accessibility review',{exact:true}).isVisible());assert(!/a11y/.test(await guide.innerText()));
   await guide.getByRole('button',{name:'Close accessibility overlay',exact:true}).click();

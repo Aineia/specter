@@ -1,5 +1,23 @@
 # Specter review notes
 
+## 0.5.2 — Review controls and capture progress · 4 December 2026
+
+Category badges have matching computed typography. Affected elements use one
+category-local sequence; moving past the end advances to the next category.
+Generic category prose was removed and specific guidance shortened.
+
+Screenshot progress uses an extension window, outside the capture surface.
+Native isolated Edge checks cover the real progress page, stitched PNG output,
+Escape cancellation and scroll restoration. Close/navigation cleanup prevents
+orphan windows. Browsers that cannot open a progress window retain the in-page
+fallback; that fallback still hides briefly during each tile to exclude itself.
+Page scrolling remains visible during tiled capture.
+
+Picker tests cover pause/resume, stable frozen samples, nearby sample markers,
+main/nearby keyboard copying and cleanup. Pixel reads remain batched on animation
+frames; paused mouse movement does not trigger canvas reads. Firefox runtime
+verification remains outstanding, separate from Chromium tests.
+
 ## 0.5.0 — Guided reviews · 4 December 2026
 
 The new review flow keeps the full grouped result set in the page overlay after

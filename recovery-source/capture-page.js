@@ -1,3 +1,4 @@
+import {ghostClose} from "./overlay-controls.js";
 // Viewport stitching deliberately uses the browser's rendered pixels. No DOM
 // cloning, page resizing, or hiding viewport-sized fixed app shells.
 const MAX_TILES = 64;
@@ -125,7 +126,7 @@ export async function captureFullPage({ target = document.scrollingElement, fram
       target.scrollTo({ left: 0, top: nextY, behavior: "instant" });
       await settle(target, signal);
       const next = dimensions(target);
-      onProgress("Preparing page…");
+      onProgress("Preparing page", {current:null,total:null});
       if (target.scrollTop + size.vh >= next.height - 1) {
         if (previousHeight === next.height) { size = next; break; }
         previousHeight = next.height;
@@ -188,7 +189,7 @@ export async function captureFullPage({ target = document.scrollingElement, fram
           (size.vh - trimY) * crop.height / size.vh * ratio,
           dx, dy, Math.round((left + size.vw) * scaleX) - dx, Math.round((top + size.vh) * scaleY) - dy);
       } finally { image.close(); }
-      onProgress(`Capturing ${++count} of ${xs.length * ys.length}…`);
+      onProgress(`Captured ${++count} of ${xs.length * ys.length} sections`, {current:count,total:xs.length*ys.length});
     }
     check(signal);
     const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
@@ -207,7 +208,7 @@ function captureUI(title) {
   host.style.cssText = "position:fixed;top:16px;left:50%;transform:translateX(-50%);z-index:2147483647;max-width:calc(100vw - 32px)";
   const shadow = host.attachShadow({ mode: "open" });
   shadow.innerHTML = `<style>:host{font:13px system-ui;color-scheme:light}*{box-sizing:border-box}section{width:320px;max-width:calc(100vw - 32px);padding:16px;border:1px solid #dedde5;border-radius:14px;background:#fff;color:#18181d;box-shadow:0 8px 32px #0003}header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}button{font:inherit;cursor:pointer;border:1px solid #dedde5;background:#f7f6fb;color:#18181d;border-radius:8px;padding:9px 12px}button:focus-visible{outline:2px solid #5b4ddb;outline-offset:2px}.target{display:block;width:100%;text-align:left;margin-top:8px}.detail{font-size:12px;color:#595663;margin-top:5px}p{line-height:1.5;margin:10px 0 0}#options{max-height:55vh;overflow:auto}</style><section role="dialog" aria-label="Screenshot"><header><strong></strong><button id="cancel" aria-label="Cancel screenshot">✕</button></header><div id="options"></div></section>`;
-  shadow.querySelector("strong").textContent = title;
+  shadow.querySelector("strong").textContent = title;ghostClose(shadow.querySelector("#cancel"));
   document.documentElement.append(host);
   return { host, shadow, options: shadow.querySelector("#options"), cancel: shadow.querySelector("#cancel") };
 }
@@ -234,10 +235,10 @@ export async function chooseTarget(areas, frames, signal) {
 let active = null;
 export function cancelCapture() { active?.abort(); }
 
-export async function captureEmbedded({ frameCrop, signal }) {
+export async function captureEmbedded({ frameCrop, signal, onProgress }) {
   const areas = scrollAreas(), root = document.scrollingElement;
   const target = root.scrollHeight <= innerHeight + 4 && areas.length ? areas[0] : root;
-  const { blob } = await captureFullPage({ target, frameCrop, signal });
+  const { blob } = await captureFullPage({ target, frameCrop, signal, onProgress });
   return new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
 }
 
@@ -245,7 +246,7 @@ export async function launchCapture({ mode = "auto", notify = () => {} } = {}) {
   if (active) { notify("A screenshot is already in progress."); return false; }
   const controller = new AbortController(); active = controller;
   const scrollPositions = [], changes = [];
-  let progress, frameId, frameRequest;
+  let progress, progressId=null, frameId, frameRequest;
   const key = (event) => { if (event.key === "Escape") { event.preventDefault(); event.stopImmediatePropagation(); controller.abort(); } };
   try {
     const areas = scrollAreas();
@@ -280,10 +281,13 @@ export async function launchCapture({ mode = "auto", notify = () => {} } = {}) {
     const element = selected.frame || selected.target;
     for (let node = element ? parentOf(element) : null; node; node = parentOf(node)) scrollPositions.push([node, node.scrollLeft, node.scrollTop]);
     if (element) element.scrollIntoView({ block: "center", inline: "center", behavior: "instant" });
-    progress = captureUI("Capturing screenshot…");
-    progress.cancel.onclick = () => controller.abort();
-    const status = document.createElement("p"); status.setAttribute("role", "status"); status.textContent = "Keep this tab active · Escape to cancel"; progress.options.append(status);
-    document.addEventListener("keydown", key, true);
+    document.addEventListener('keydown',key,true);
+    progressId=crypto.randomUUID();
+    const nativeProgress=await chrome.runtime.sendMessage({type:'openCaptureProgress',id:progressId}).catch(()=>null);
+    check(controller.signal);
+    let status,bar;
+    if(!nativeProgress?.available){progressId=null;progress=captureUI('Saving screenshot');progress.cancel.onclick=()=>controller.abort();status=document.createElement('p');status.setAttribute('role','status');status.textContent='Preparing page';bar=document.createElement('progress');bar.max=1;bar.style.cssText='display:block;width:100%;height:8px;margin:12px 0;accent-color:#5b4ddb';bar.setAttribute('aria-label','Screenshot progress');const hint=document.createElement('p');hint.textContent='Esc · Cancel';hint.style.fontSize='12px';progress.options.append(status,bar,hint);}
+    const report=(text,state={})=>{if(progressId)chrome.runtime.sendMessage({type:'updateCaptureProgress',id:progressId,text,...state}).catch(()=>{});else{status.textContent=text;if(state.total){bar.max=state.total;bar.value=state.current;}else bar.removeAttribute('value');}};
     let blob;
     if (selected.kind === "frame") {
       frameId = selected.frameId;
@@ -295,17 +299,17 @@ export async function launchCapture({ mode = "auto", notify = () => {} } = {}) {
       const abort = () => { chrome.runtime.sendMessage({ type: "cancelFrameCapture", frameId, requestId: frameRequest }).catch(() => {}); };
       controller.signal.addEventListener("abort", abort, { once: true });
       try {
-        progress.host.style.visibility = "hidden";
-        const result = await chrome.runtime.sendMessage({ type: "captureFrameRequest", frameId, requestId: frameRequest, crop });
+        if(progress)progress.host.style.visibility = "hidden";
+        const result = await chrome.runtime.sendMessage({ type: "captureFrameRequest", frameId, requestId: frameRequest, crop,progressId });
         check(controller.signal);
         if (!result?.dataUrl) throw new Error(result?.error || "This embedded preview cannot be captured. Open it in a new tab and try again.");
         blob = await (await fetch(result.dataUrl)).blob();
       } finally { controller.signal.removeEventListener("abort", abort); }
     } else {
-      const result = await captureFullPage({ target: selected.target || document.scrollingElement, signal: controller.signal, onProgress: (text) => { status.textContent = text + " · Escape to cancel"; }, takeTile: async () => {
-        progress.host.style.visibility = "hidden";
+      const result = await captureFullPage({ target: selected.target || document.scrollingElement, signal: controller.signal, onProgress: report, takeTile: async () => {
+        if(progress)progress.host.style.visibility = "hidden";
         try { await tick(); return await browserTile(); }
-        finally { progress.host.style.visibility = ""; }
+        finally { if(progress)progress.host.style.visibility = ""; }
       } });
       blob = result.blob;
     }
@@ -316,6 +320,7 @@ export async function launchCapture({ mode = "auto", notify = () => {} } = {}) {
     notify("Screenshot saved."); return true;
   } catch (error) { notify(error.message || "Screenshot failed. Please try again."); return false; }
   finally {
+    if(progressId)chrome.runtime.sendMessage({type:'closeCaptureProgress',id:progressId}).catch(()=>{});
     progress?.host.remove(); document.removeEventListener("keydown", key, true);
     for (const restore of changes.reverse()) restore();
     for (const [node, x, y] of scrollPositions) node.scrollTo({ left: x, top: y, behavior: "instant" });

@@ -47,6 +47,12 @@
 - Findings use singleton sections or accordions for multiple results; only the
   first multi-result group starts open. The page reviewer keeps the full grouped
   session after popup close. Accessibility guidance must state its scope and dismiss.
+- Review category counts represent affected elements, with one category-local
+  counter on the page. Avoid separate finding/element counters and repeated copy.
+- Screenshot progress runs in its own extension window; window close or Escape
+  cancels the original tab capture. Clean up on completion, navigation and tab close.
+- Picker Space pauses/resumes; 0 copies the main pixel and 1–4 nearby samples.
+  Retain sampled coordinates, mark them on hover and cancel RAF work while paused.
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.

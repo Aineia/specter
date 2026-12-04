@@ -10,10 +10,11 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const profile=await mkdtemp(join(tmpdir(),'specter-edge-native-')),extension=resolve('Specter-test-chromium');
 let context;
 try{
- context=await chromium.launchPersistentContext(profile,{executablePath:process.env.EDGE_PATH||'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',headless:true,acceptDownloads:true,viewport:null,ignoreDefaultArgs:['--disable-extensions'],args:['--window-size=1000,900','--disable-extensions-except='+extension,'--load-extension='+extension]});
+ context=await chromium.launchPersistentContext(profile,{executablePath:process.env.EDGE_PATH||'/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',headless:process.env.SPECTER_HEADED!=='1',acceptDownloads:true,viewport:null,ignoreDefaultArgs:['--disable-extensions'],args:['--disable-extensions-except='+extension,'--load-extension='+extension]});
  const worker=context.serviceWorkers()[0]||await context.waitForEvent('serviceworker',{timeout:15000});
  const extensionOrigin=worker.url().split('/').slice(0,3).join('/');
  console.log('Native extension worker:',worker.url());
+ await worker.evaluate(async()=>{const windows=await chrome.windows.getAll();await chrome.windows.update(windows[0].id,{width:1000,height:900});});
  const fixture=await context.newPage();await fixture.goto('http://127.0.0.1:'+server.address().port+'/fixture');
  const popup=await context.newPage();await popup.goto(extensionOrigin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();
  await fixture.bringToFront();
@@ -29,10 +30,22 @@ try{
  await fixture.bringToFront();
  fixture.on('console',message=>console.log('Page console:',message.text()));
  await fixture.evaluate(()=>{window.__captureNotes=[];new MutationObserver(records=>{for(const record of records)for(const node of record.addedNodes)if(node.nodeType===1)window.__captureNotes.push(node.textContent.slice(0,300));}).observe(document.documentElement,{childList:true});});
+ const progressPromise=context.waitForEvent('page');
  const downloadPromise=fixture.waitForEvent('download',{timeout:20000});downloadPromise.catch(()=>{});
  await worker.evaluate(async()=>{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});await chrome.tabs.sendMessage(tab.id,{type:'fullPageShot'});});
+ const progressPage=await progressPromise;await progressPage.waitForURL('**/capture-progress.html?id=*');
+ await progressPage.getByRole('progressbar',{name:'Screenshot progress',exact:true}).waitFor();
+ await progressPage.screenshot({path:resolve('qa/artifacts/capture-progress-window.png')});
+ assert.equal(await fixture.locator('[data-specter-capture]').count(),0,'progress stays out of the captured page');
  const download=await downloadPromise;assert.equal(await download.failure(),null);const png=await readFile(await download.path());
- const dimensions=await fixture.evaluate(()=>({width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,viewport:innerHeight}));
- assert(Math.abs(png.readUInt32BE(16)-dimensions.width)<=1);assert(png.readUInt32BE(20)>dimensions.viewport);
+ const dimensions=await fixture.evaluate(()=>({width:document.documentElement.scrollWidth,height:document.documentElement.scrollHeight,viewport:innerHeight,dpr:devicePixelRatio}));
+ assert(Math.abs(png.readUInt32BE(16)-dimensions.width*dimensions.dpr)<=1);assert(png.readUInt32BE(20)>dimensions.viewport*dimensions.dpr);
  console.log('PASS native Edge: background capture API, stitched PNG download ('+png.readUInt32BE(16)+' × '+png.readUInt32BE(20)+').');
+ await fixture.bringToFront();const cancelProgressPromise=context.waitForEvent('page');
+ await worker.evaluate(async()=>{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});await chrome.tabs.sendMessage(tab.id,{type:'fullPageShot'});});
+ const cancelPage=await cancelProgressPromise;await cancelPage.waitForURL('**/capture-progress.html?id=*');await cancelPage.getByRole('button',{name:'Cancel screenshot'}).waitFor();
+ const closed=cancelPage.waitForEvent('close');await cancelPage.keyboard.press('Escape');await closed;
+ await fixture.waitForFunction(()=>document.scrollingElement.scrollTop===0);
+ console.log('PASS native Edge: stable progress window, Escape cancellation and scroll restoration.');
+
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}

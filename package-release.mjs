@@ -43,8 +43,7 @@ writeFileSync(resolve(output,'UPLOAD-GUIDE.txt'),`SPECTER ${VERSION} — UPLOAD 
 specter-${VERSION}-edge.zip
   Microsoft Edge Add-ons: https://partner.microsoft.com/dashboard/microsoftedge
 specter-${VERSION}-chrome.zip
-  Chrome Web Store if you choose to publish there; otherwise use the chrome/
-  folder with Developer mode > Load unpacked at chrome://extensions.
+  GitHub / portfolio download for Chromium. Use the chrome/ folder with Developer mode > Load unpacked at chrome://extensions.
 specter-${VERSION}-firefox.zip
   Firefox Add-ons: https://addons.mozilla.org/developers/
   Firefox 142+. Preserve the existing listing and extension ID.

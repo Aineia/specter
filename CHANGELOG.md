@@ -13,6 +13,22 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.2 — Review and colour-picker controls · 4 December 2026
+
+- Count affected elements within each category. Page reviews use a single counter
+  and move to the next category after the last item in the current group.
+- Removed repeated category explanations, shortened result guidance, and matched
+  count badges across single-result sections and accordions.
+- Replaced filled close buttons with centred ghost buttons in page tools.
+- Moved screenshot progress into a small extension window, with a progress bar,
+  Escape cancellation and native window-close cancellation. The progress UI stays
+  outside the image instead of flashing between capture tiles.
+- Added Space to pause/resume colour picking. Select the main colour with 0 or a
+  nearby colour with 1–4; hover numbered swatches to locate their sampled pixels.
+- Verified native Edge capture, progress-window cancellation, popup/review flows,
+  colour-picker cleanup and screenshot pixel cases. Firefox remains experimental
+  until its native runtime check can run.
+
 ## 0.5.1 — Chromium release · 4 December 2026
 
 - Fixed the popup header focus warning: inactive header controls use native hidden

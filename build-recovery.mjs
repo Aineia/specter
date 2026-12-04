@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { build } from './specter/node_modules/esbuild/lib/main.js';
 
-export const VERSION='0.5.1';
+export const VERSION='0.5.2';
 export const FIREFOX_ID='{7e698d23-9214-4f4d-a38c-77121b52ccb4}';
 const root=fileURLToPath(new URL('./',import.meta.url));
 const path=relativePath=>resolve(root,relativePath);
@@ -29,9 +29,10 @@ export async function buildExtension({browser='chromium',output=browser==='firef
     manifest.browser_specific_settings={gecko:{id:FIREFOX_ID,strict_min_version:'142.0',data_collection_permissions:{required:['none']}}};
   }
   writeFileSync(`${destination}/manifest.json`,JSON.stringify(manifest,null,2)+'\n');
-  for(const [entry,outfile,format] of [['popup.js','chunks/popup-BZtk59Dy.js','esm'],['content.js','content-scripts/content.js','iife'],['background.js','background.js','iife']]){
+  for(const [entry,outfile,format] of [['popup.js','chunks/popup-BZtk59Dy.js','esm'],['content.js','content-scripts/content.js','iife'],['background.js','background.js','iife'],['capture-progress.js','capture-progress.js','esm']]){
     await build({entryPoints:[path('recovery-source/'+entry)],outfile:`${destination}/${outfile}`,bundle:true,format,legalComments:'inline',plugins:browser==='firefox'?[{name:'firefox-state-preview',setup(plugin){plugin.onResolve({filter:/^\.\/state-preview\.js$/},()=>({path:path('recovery-source/state-preview-firefox.js')}));}}]:[]});
   }
+  cpSync(path('recovery-source/capture-progress.html'),`${destination}/capture-progress.html`);
   cpSync(path('recovery-source/LUCIDE-LICENSE'),`${destination}/LUCIDE-LICENSE`);
   for(const file of ['LICENSE.txt','NOTICE','LICENSING.md','BRANDING.md','THIRD_PARTY_NOTICES.md'])cpSync(path(file),`${destination}/${file}`);
   cpSync(path('licenses'),`${destination}/licenses`,{recursive:true});

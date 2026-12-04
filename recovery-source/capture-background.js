@@ -1,3 +1,4 @@
+import {registerProgressMessages} from "./capture-progress-background.js";
 // All capture paths share a queue: Chromium limits captureVisibleTab calls.
 // Checking tab identity both before and after capture prevents saving another
 // tab if the user switches away while a multi-tile capture is running.
@@ -34,6 +35,7 @@ export function createViewportCapture(api = chrome, interval = 550) {
 
 export function registerCaptureMessages(api = chrome) {
   const capture = createViewportCapture(api);
+  registerProgressMessages(api);
   api.runtime.onMessage.addListener((message, sender, respond) => {
     if (message?.type === "captureTile" || message?.type === "capture") {
       capture(sender).then((dataUrl) => respond(message.type === "capture" ? dataUrl : { dataUrl })).catch((error) => respond(message.type === "capture" ? null : { error: error.message }));
@@ -49,7 +51,7 @@ export function registerCaptureMessages(api = chrome) {
     if (message?.type === "captureFrameRequest" || message?.type === "cancelFrameCapture") {
       if (!sender.tab?.id || sender.frameId !== 0 || !Number.isInteger(message.frameId) || message.frameId <= 0) { respond({ error: "Invalid preview target." }); return; }
       const forward = async () => {
-        const payload = { type: message.type === "captureFrameRequest" ? "captureFrame" : "cancelCaptureFrame", crop: message.crop, requestId: message.requestId };
+        const payload = { type: message.type === "captureFrameRequest" ? "captureFrame" : "cancelCaptureFrame", crop: message.crop, requestId: message.requestId, progressId:message.progressId };
         const send = () => api.tabs.sendMessage(sender.tab.id, payload, { frameId: message.frameId });
         try { return await send(); }
         catch (error) {

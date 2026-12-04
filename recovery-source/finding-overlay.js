@@ -1,3 +1,4 @@
+import {ghostClose} from "./overlay-controls.js";
 import {cancelPicker,registerSelectionCleanup} from './interaction.js';
 import {calloutPosition,displayFindingValue} from './finding-copy.js';
 export function installFindingOverlay(getRoot) {
@@ -8,8 +9,8 @@ export function installFindingOverlay(getRoot) {
     cancelPicker();clear();
     if(message.url!==location.href||message.documentId!==String(performance.timeOrigin))return {error:'The page changed. Re-scan before locating these results.'};
     const session=Array.isArray(message.reviewItems)&&message.reviewItems.length>0;
-    const items=session?message.reviewItems.slice(0,400):[message];
-    const selectedIndex=items.findIndex(item=>item.id===message.selectedId);
+    const items=session?message.reviewItems.flatMap(item=>(item.nodes?.length?item.nodes:[null]).map((node,index)=>({...item,id:item.id+'|element:'+index,sourceId:item.id,nodes:node?[node]:[]}))).slice(0,10000):[message];
+    const selectedIndex=items.findIndex(item=>item.id===message.selectedId||item.sourceId===message.selectedId);
     if(session&&message.selectedId!=null&&selectedIndex<0)return {error:'This result is no longer available. Re-scan the page.'};
     let itemIndex=Math.max(0,selectedIndex),nodeIndex=0,nodes=[];
     const fontSelection=message.kind==='font',all=fontSelection||message.kind==='value';
@@ -42,7 +43,7 @@ export function installFindingOverlay(getRoot) {
     const heading=el('strong',null,'display:block;font-size:14px;margin-bottom:5px'),context=el('p',null,'margin:0 0 7px;color:#cfccd9;font-size:12px;overflow-wrap:anywhere'),values=el('div',null,'display:flex;gap:14px;margin:8px 0'),detail=el('p',null,'margin:0');
     const arrow=el('span',null,'position:absolute;width:10px;height:10px;background:#17171d;transform:rotate(45deg);pointer-events:none');arrow.dataset.calloutArrow='';arrow.setAttribute('aria-hidden','true');callout.append(heading,context,values,detail,arrow);
     const bar=el('div',null,'position:fixed;top:16px;left:50%;transform:translateX(-50%);box-sizing:border-box;max-width:calc(100vw - 24px);width:max-content;padding:8px;display:flex;flex-wrap:wrap;align-items:center;gap:7px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;pointer-events:auto;box-shadow:0 4px 20px #0003;font:14px system-ui');bar.setAttribute('role','region');bar.setAttribute('aria-label',session?'Page review':'Page selection');
-    const label=el('span',null,'max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px'),counter=el('span',null,'font-size:12px;color:var(--muted);white-space:nowrap');counter.setAttribute('role','status');
+    const label=el('span',null,'max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px'),counter=el('span',null,'font-size:14px;color:var(--muted);white-space:nowrap');counter.setAttribute('role','status');
     const button=(name,text,click)=>{const b=el('button',text,'min-width:34px;min-height:34px;padding:5px 9px;background:var(--surf2);color:var(--text);border:1px solid var(--border);border-radius:8px;cursor:pointer;font:14px system-ui');b.type='button';b.setAttribute('aria-label',name);b.title=name;b.onclick=click;return b;};
     let category;
     const groups=[...new Set(items.map(item=>item.group||'Review'))];
@@ -52,10 +53,10 @@ export function installFindingOverlay(getRoot) {
       category.onchange=()=>selectItem(items.findIndex(item=>(item.group||'Review')===category.value));bar.append(category);
     }else bar.append(label);
     bar.append(counter);
-    const previous=button(session?'Previous finding':'Previous match','←',()=>session?selectItem(itemIndex-1):selectNode(nodeIndex-1));
-    const next=button(session?'Next finding':'Next match','→',()=>session?selectItem(itemIndex+1):selectNode(nodeIndex+1));
+    const previous=button(session?'Previous finding':'Previous match','←',()=>session?step(-1):selectNode(nodeIndex-1));
+    const next=button(session?'Next finding':'Next match','→',()=>session?step(1):selectNode(nodeIndex+1));
     const cycle=button('Next matching element','',()=>selectNode(nodeIndex+1));
-    const close=button('Clear highlights','×',clear);close.style.background='var(--accent)';close.style.color='var(--bg)';
+    const close=ghostClose(button('Clear highlights','',clear));
     bar.append(previous,next,cycle,close);overlay.append(markers,callout,bar);root.append(overlay);
     const renderInfo=()=>{
       const item=items[itemIndex];heading.textContent=item.title||'Selected element';
@@ -66,9 +67,11 @@ export function installFindingOverlay(getRoot) {
       detail.textContent=nodes.length?(item.advice||(all?'Matching elements are highlighted.':'This is the element from your scan.')):'This element changed or was removed. Use the arrows to continue, or re-scan the page.';
       if(all&&message.total>nodes.length)detail.textContent+=` Showing ${nodes.length} of ${message.total} matching elements.`;
       if(category)category.value=item.group||'Review';else label.textContent=session?item.group||'Review':item.title||'Selection';
-      counter.textContent=session?`Finding ${itemIndex+1} of ${items.length}`:all?`${nodes.length} highlighted`:`${nodeIndex+1} of ${nodes.length}`;
+      const local=items.map((entry,index)=>(entry.group||'Review')===(item.group||'Review')?index:-1).filter(index=>index>=0),position=local.indexOf(itemIndex),groupIndex=groups.indexOf(item.group||'Review');
+      counter.hidden=session&&local.length<2;counter.textContent=session?`${position+1} of ${local.length}`:all?`${nodes.length} highlighted`:`${nodeIndex+1} of ${nodes.length}`;
       previous.hidden=next.hidden=session?items.length<2:nodes.length<2;
-      previous.disabled=session?itemIndex===0:nodes.length<2;next.disabled=session?itemIndex===items.length-1:nodes.length<2;
+      previous.disabled=session?position===0&&groupIndex===0:nodes.length<2;next.disabled=session?position===local.length-1&&groupIndex===groups.length-1:nodes.length<2;
+      if(session){const nextGroup=position===local.length-1&&groupIndex<groups.length-1,previousGroup=position===0&&groupIndex>0;next.setAttribute('aria-label',nextGroup?'Next category':'Next finding');next.title=nextGroup?'Next: '+groups[groupIndex+1]:'Next finding';next.textContent=nextGroup?'Next category →':'→';previous.setAttribute('aria-label',previousGroup?'Previous category':'Previous finding');previous.title=previousGroup?'Previous: '+groups[groupIndex-1]:'Previous finding';}
       for(const b of [previous,next]){b.style.opacity=b.disabled?'.4':'1';b.style.cursor=b.disabled?'default':'pointer';}
       cycle.hidden=!session||nodes.length<2;cycle.textContent=`Element ${nodeIndex+1} of ${nodes.length} ↻`;
     };
@@ -88,6 +91,7 @@ export function installFindingOverlay(getRoot) {
       arrow.style.left=pos.arrow+'px';arrow.style.top=pos.side==='bottom'?'-6px':'auto';arrow.style.bottom=pos.side==='top'?'-6px':'auto';
       arrow.style.borderTop=pos.side==='bottom'?'1px solid '+colour:'0';arrow.style.borderLeft=pos.side==='bottom'?'1px solid '+colour:'0';arrow.style.borderBottom=pos.side==='top'?'1px solid '+colour:'0';arrow.style.borderRight=pos.side==='top'?'1px solid '+colour:'0';
     };
+    function step(direction){const item=items[itemIndex],local=items.map((entry,index)=>(entry.group||'Review')===(item.group||'Review')?index:-1).filter(index=>index>=0),position=local.indexOf(itemIndex),target=local[position+direction];if(target!=null){selectItem(target);return;}const group=groups[groups.indexOf(item.group||'Review')+direction];if(!group)return;const candidates=items.map((entry,index)=>(entry.group||'Review')===group?index:-1).filter(index=>index>=0);selectItem(direction>0?candidates[0]:candidates.at(-1));}
     function selectNode(index){if(!nodes.length)return;nodeIndex=(index+nodes.length)%nodes.length;renderInfo();update(true);}
     function selectItem(index){itemIndex=Math.max(0,Math.min(items.length-1,index));nodes=resolve(items[itemIndex]);nodeIndex=0;renderInfo();update(true);}
     keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();clear();}};document.addEventListener('keydown',keyHandler,true);

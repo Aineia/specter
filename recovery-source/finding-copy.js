@@ -7,11 +7,10 @@ export function displayFindingValue(property,value) {
 export function findingAdvice(finding) {
   if (finding.property === 'alt') return 'Add a short image description. If the image is only decoration, use alt="".';
   if (finding.property === 'accessible-name') return 'Give this control a clear name using visible text or an aria-label that explains its action.';
-  const expected = displayFindingValue(finding.property,finding.expected) || 'the common value';
-  if (finding.property === 'font-size') return `Other matching components use ${expected}. If this text has the same job, check whether the size should match. A heading or caption may need a different size.`;
-  if (finding.property === 'color' || finding.property === 'background') return `Other matching components on this kind of background use ${expected}. Check whether this one has a different role or state before changing it.`;
-  if (finding.property === 'padding') return `Other matching components use ${expected} padding. Check whether this one should have the same space around its content.`;
-  return `Matching components usually use ${expected}. Check whether this variation is intentional before changing it.`;
+  if (finding.property === 'font-size') return 'Match sizes only when the text has the same job.';
+  if (finding.property === 'color' || finding.property === 'background') return 'Check the background and component state before matching colours.';
+  if (finding.property === 'padding') return 'Check whether the spacing difference is intentional.';
+  return 'Check the component’s role before matching this value.';
 }
 
 // Position in page coordinates, with enough room for an arrow. Native browser

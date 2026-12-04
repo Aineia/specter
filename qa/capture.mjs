@@ -8,6 +8,7 @@ const moduleSource = await readFile(new URL("../recovery-source/capture-page.js"
 const artifacts = new URL("./artifacts/capture/", import.meta.url);
 await mkdir(artifacts, { recursive: true });
 const serve = async (req, res) => {
+  if(req.url==="/overlay-controls.js"){res.setHeader("Content-Type","text/javascript");return res.end(await readFile(new URL("../recovery-source/overlay-controls.js",import.meta.url)));}
   if (req.url === "/capture-page.js") { res.setHeader("Content-Type", "text/javascript"); return res.end(moduleSource); }
   res.setHeader("Content-Type", "text/html"); res.end("<!doctype html><html><head><style>body{margin:0}*{box-sizing:border-box}</style></head><body></body></html>");
 };
