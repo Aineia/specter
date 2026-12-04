@@ -42,7 +42,7 @@
 - Creator and official maintainer: **Enea Papa**, GitHub @Aineia. Use the full
   name in current credits and manifests; preserve historical and third-party notices.
 - Distribution: Edge/Firefox stores, Chromium beta ZIPs on GitHub. No Chrome
-  Web Store submission is planned. `docs/` hosts the public install/demo page;
+  Web Store submission is planned. `docs/` hosts the public feature guide;
   test it with `node qa/launch.mjs`. Keep store and beta claims distinct.
 - Findings use singleton sections or accordions for multiple results; only the
   first multi-result group starts open. The page reviewer keeps the full grouped
@@ -63,7 +63,9 @@
 - Page review follows selected-element resize, mutations and related animations.
   Throttle redraws, disconnect observers on close, and keep callouts dismissible.
 - Showcase sections live in docs/index.html; docs/SHOWCASE.md explains image slots.
-  Keep illustrations labelled and the live demo checked by the actual scan engine.
+  Use the Base UI neutral palette, a rail/sidebar scroll marker, and empty media
+  slots configured in docs/media.json. No interactive inconsistency demo.
+  Respect reduced motion, keep videos user-controlled and test qa/launch.mjs.
 - Generated uploads contain current files only. Move older ZIPs and local notes
   to ignored Specter-archive/; preserve source and required recovered build assets.
 - CI checks PRs or explicit dispatches, not every push. Fix failures; do not

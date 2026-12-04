@@ -8,7 +8,7 @@ portfolio product, not accounts or subscriptions.
 
 - Edge and Firefox: direct normal users to their existing official store listings.
 - Chrome / Chromium: GitHub pre-release ZIP, with unpacked-install instructions.
-- Portfolio: link to https://specter.eneapapa.com/ for installation and a demo.
+- Portfolio: link to https://specter.eneapapa.com/ for the feature guide and installation.
 - GitHub Releases: the version timeline and matching development downloads.
 
 Store builds and beta builds are distinct. Do not call a new package stable just
@@ -16,8 +16,8 @@ because it builds. The current store version can lag the latest review workflow.
 
 ## Finish this release
 
-- Publish the install/demo page and verify that its example is detected and fixed
-  by the actual scan engine.
+- Publish the neutral feature guide and add real recordings to its media slots.
+  Check sidebar navigation, mobile behaviour and media playback.
 - Keep bug reports and contributions easy to submit. Enea Papa owns maintenance
   and official releases; contributors receive appropriate credit.
 - Run the automated checks in CI. Browser fixtures do not replace native tests.

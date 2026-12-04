@@ -10,6 +10,12 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Reworked the public feature guide with Base UI’s neutral palette and a
+  rail-style sidebar with an animated scroll marker. Removed the interactive
+  inconsistency demo and illustrative panels.
+- Added image/video placeholders configured through docs/media.json, native
+  video controls, mobile sidebar navigation and reduced-motion support.
+
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 

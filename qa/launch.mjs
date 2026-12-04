@@ -3,30 +3,41 @@ import {createServer} from 'node:http';
 import {readFile,mkdir} from 'node:fs/promises';
 import {resolve,extname} from 'node:path';
 import assert from 'node:assert/strict';
-import {scanInterface} from '../recovery-source/interface-scan.js';
 const root=resolve(import.meta.dirname,'../docs');
-const server=createServer(async(req,res)=>{const path=resolve(root,'.'+new URL(req.url,'http://local').pathname);if(path!==root&&!path.startsWith(root+'/')){res.writeHead(403);return res.end();}try{res.setHeader('Content-Type',({'.html':'text/html','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'text/plain');res.end(await readFile(path===root?resolve(root,'index.html'):path));}catch{res.writeHead(404);res.end();}});
+const server=createServer(async(req,res)=>{const path=resolve(root,'.'+new URL(req.url,'http://local').pathname);if(path!==root&&!path.startsWith(root+'/')){res.writeHead(403);return res.end();}try{res.setHeader('Content-Type',({'.html':'text/html','.css':'text/css','.js':'text/javascript','.json':'application/json','.svg':'image/svg+xml','.woff2':'font/woff2','.mp4':'video/mp4','.webm':'video/webm'})[extname(path)]||'text/plain');res.end(await readFile(path===root?resolve(root,'index.html'):path));}catch{res.writeHead(404);res.end();}});
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 try{
- const page=await browser.newPage({viewport:{width:1200,height:900}}),errors=[];page.on('pageerror',error=>errors.push(error.message));
- await page.goto('http://127.0.0.1:'+server.address().port+'/index.html');await page.evaluate(()=>document.fonts.ready);
- assert(await page.getByRole('link',{name:'Add to Edge',exact:true}).isVisible());assert(await page.getByRole('link',{name:'Add to Firefox',exact:true}).isVisible());
+ const page=await browser.newPage({viewport:{width:1280,height:900}}),errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const url='http://127.0.0.1:'+server.address().port+'/index.html';
+ await page.goto(url);await page.evaluate(()=>document.fonts.ready);await page.waitForFunction(()=>document.documentElement.dataset.mediaReady==='true');
+ assert(await page.getByRole('link',{name:'Add to Edge',exact:false}).isVisible());assert(await page.getByRole('link',{name:'Add to Firefox',exact:false}).isVisible());
  assert.equal(await page.getByRole('link',{name:'Enea Papa',exact:true}).count(),1);
- const before=await page.evaluate(scanInterface),outliers=before.findings.filter(f=>f.nodes.some(n=>n.selector==='#project-outlier'));
- assert(outliers.some(f=>f.property==='padding'));assert(outliers.some(f=>f.property==='font-size'));
- await page.getByRole('button',{name:'Fix the demo',exact:true}).click();
- const after=await page.evaluate(scanInterface);assert(!after.findings.some(f=>f.nodes.some(n=>n.selector==='#project-outlier')));
- await page.getByRole('button',{name:'Reset example',exact:true}).click();assert((await page.evaluate(scanInterface)).findings.some(f=>f.nodes.some(n=>n.selector==='#project-outlier')));
- const links=page.getByRole('navigation',{name:'Feature navigation'}).getByRole('link');assert.equal(await links.count(),10);
+ assert.equal(await page.locator('#demo').count(),0);assert.equal(await page.getByText('Try the demo',{exact:true}).count(),0);
+ assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(252, 252, 252)');
+ const links=page.locator('.nav-links a');assert.equal(await links.count(),9);
  for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
- await page.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.__copiedExample=text;};});
- await page.getByRole('button',{name:'Copy #5B4DDB',exact:true}).click();assert.equal(await page.evaluate(()=>window.__copiedExample),'#5B4DDB');assert(await page.getByText('Copied #5B4DDB',{exact:true}).isVisible());
- assert(await page.locator('#images img').evaluate(image=>image.complete&&image.naturalWidth===640));
- await page.getByRole('navigation',{name:'Feature navigation'}).getByRole('link',{name:'Design tokens',exact:true}).click();await page.waitForFunction(()=>{const top=document.getElementById('tokens').getBoundingClientRect().top;return top>70&&top<220;});
+ assert.equal(await page.locator('.media-placeholder').count(),7);assert.equal(await page.locator('.media-slot img,.media-slot video').count(),0,'empty slots must not request fake media');
+ await page.getByRole('link',{name:'Design tokens',exact:true}).click();
+ await page.waitForFunction(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]'),frame=document.querySelector('.nav-frame');return active?.hash==='#tokens'&&Math.abs(frame.getBoundingClientRect().top-active.getBoundingClientRect().top)<1;});
+ await page.evaluate(()=>document.getElementById('images').scrollIntoView({behavior:'instant',block:'start'}));await page.waitForFunction(()=>document.querySelector('.nav-links a[aria-current="location"]')?.hash==='#images');
  await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});
  await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:new URL('./artifacts/launch-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
- for(const width of [375,320]){await page.setViewportSize({width,height:800});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'page must not overflow on small screens');}
+ for(const width of [375,320]){
+  await page.setViewportSize({width,height:800});assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width,'page must not overflow on small screens');
+  const menu=page.getByRole('button',{name:'Open feature navigation',exact:true});await menu.click();await page.getByRole('link',{name:'Design tokens',exact:true}).waitFor();
+  assert.equal(await page.locator('#feature-sidebar').evaluate(el=>el.inert),false);await page.keyboard.press('Escape');assert.equal(await menu.getAttribute('aria-expanded'),'false');assert.equal(await page.locator('#feature-sidebar').evaluate(el=>el.inert),true);
+ }
  await page.screenshot({path:new URL('./artifacts/launch-mobile.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});
- assert.deepEqual(errors,[]);console.log('PASS: install links, creator attribution, real demo findings/fix/reset, desktop and 320/375px layouts.');
+ await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1280,height:900});assert.equal(await page.locator('.nav-marker').evaluate(el=>getComputedStyle(el).transitionDuration),'0s');
+ // A tiny generated recording checks real video loading without adding a demo asset.
+ const bytes=await page.evaluate(()=>new Promise(resolve=>{const canvas=document.createElement('canvas');canvas.width=160;canvas.height=90;const ctx=canvas.getContext('2d');ctx.fillStyle='#eee';ctx.fillRect(0,0,160,90);const stream=canvas.captureStream(10),recorder=new MediaRecorder(stream,{mimeType:'video/webm'}),chunks=[];recorder.ondataavailable=event=>chunks.push(event.data);recorder.onstop=async()=>{stream.getTracks().forEach(track=>track.stop());resolve([...new Uint8Array(await new Blob(chunks,{type:'video/webm'}).arrayBuffer())]);};recorder.start();setTimeout(()=>{ctx.fillStyle='#333';ctx.fillRect(20,20,50,40);},60);setTimeout(()=>recorder.stop(),350);}));
+ await page.route('**/fixture.webm',route=>route.fulfill({contentType:'video/webm',body:Buffer.from(bytes)}));
+ await page.route('**/media.json',route=>route.fulfill({json:{inspect:{src:'assets/logo-mark.svg',type:'image',alt:'Inspector capture'},screenshots:{src:'fixture.webm',type:'video',alt:'Capture recording'}}}));
+ await page.goto(url);await page.waitForFunction(()=>document.documentElement.dataset.mediaReady==='true');
+ await page.waitForFunction(()=>{const image=document.querySelector('[data-media-slot="inspect"] img');return image?.complete&&image.naturalWidth>0;});
+ const video=page.locator('[data-media-slot="screenshots"] video');await video.evaluate(el=>el.load());await page.waitForFunction(()=>document.querySelector('video')?.readyState>=1);
+ assert.equal(await video.getAttribute('preload'),'metadata');assert.equal(await video.getAttribute('autoplay'),null);assert(await video.evaluate(el=>el.controls&&el.playsInline));
+ assert(await video.evaluate(async el=>{el.loop=true;el.muted=true;el.currentTime=0;await el.play();const playing=!el.paused;el.pause();return playing;}));
+ assert.deepEqual(errors,[]);console.log('PASS: neutral palette, sidebar scroll marker, anchors, mobile drawer/Escape, reduced motion, media placeholders, real image/video loading and store links.');
 }finally{await browser.close();server.close();}

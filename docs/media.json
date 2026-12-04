@@ -1,0 +1,51 @@
+{
+  "inspect": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Inspecting an element",
+    "caption": ""
+  },
+  "images": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Image palettes and asset exports",
+    "caption": ""
+  },
+  "colours": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Colour picking and nearby samples",
+    "caption": ""
+  },
+  "review": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Finding and reviewing an inconsistency",
+    "caption": ""
+  },
+  "tokens": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Exploring and comparing design tokens",
+    "caption": ""
+  },
+  "screenshots": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Page and element screenshots",
+    "caption": ""
+  },
+  "health": {
+    "src": "",
+    "type": "image",
+    "poster": "",
+    "alt": "Page health and font highlights",
+    "caption": ""
+  }
+}

@@ -1,21 +1,47 @@
-# Updating the Specter showcase
+# Specter feature page
 
-The public page lives in `index.html` and is published through GitHub Pages at
-https://specter.eneapapa.com/. The portfolio itself is a separate project.
+Published from this folder to https://specter.eneapapa.com/ through GitHub Pages.
+The addon release is separate; website edits do not need a new addon version.
 
-Each feature has a `figure.preview[data-media-slot]` with an example and caption.
-Slots: inspect, images, colours, tokens, review, health, shortcuts.
+## Add an image or video
 
-To add a real screenshot:
+1. Put your file in `assets/media/`, for example `inspect.webp` or `colours.mp4`.
+2. Edit the matching entry in `media.json`:
 
-1. Save it under `assets/screenshots/`, using a short filename such as `images.webp`.
-2. Replace that slot's `.preview-body` with an `<img>` pointing to the file. Give
-   it descriptive alt text, actual width/height, `loading="lazy"`, and styles
-   `display:block;width:100%;height:auto`.
-3. Update the caption to explain what the real capture shows. Remove the Example
-   label if it is now an actual Specter capture. Keep private page data out.
-4. Run `node qa/launch.mjs`, then commit/push. GitHub Pages publishes `docs/`.
+```json
+"colours": {
+  "src": "assets/media/colours.mp4",
+  "type": "video",
+  "poster": "assets/media/colours-poster.webp",
+  "alt": "Pausing Specter’s colour picker and copying a nearby sample",
+  "caption": "Space pauses sampling. Hover a swatch to locate its source pixel."
+}
+```
 
-The current visual examples are labelled. The artwork palette copies real colour
-values; the inconsistency demo is scanned by the actual extension engine.
-Do not replace an illustrative panel with invented performance or audit claims.
+For an image use `"type": "image"` and leave `poster` empty. A video can be MP4
+or WebM. MP4 is a practical default for screen recordings. Videos have native
+controls, play inline, preload metadata only, and do not autoplay. `poster` and
+`caption` are optional. `alt` describes the capture for assistive technology.
+An empty `src` leaves the placeholder visible; a failed media load restores it.
+
+Slots: `inspect`, `images`, `colours`, `review`, `tokens`, `screenshots`, `health`.
+Use a short recording of the actual action; keep private page data out.
+
+GitHub Pages serves static assets, including these media files. Keep clips
+compressed, preferably under 10–20 MB. Regular GitHub files over 100 MiB are
+blocked, and Git LFS cannot be used with GitHub Pages. For larger recordings,
+use an externally hosted direct video URL in `src`.
+
+- https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
+- https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage
+
+## Maintain the page
+
+- `index.html`: copy, sections and links.
+- `showcase.css`: neutral Base UI palette and rail-based sidebar styling.
+- `showcase.js`: active-marker animation, mobile navigation and media loading.
+- `media.json`: only file URLs, types, descriptions and captions.
+
+Run `node qa/launch.mjs` before pushing. It checks navigation, mobile behaviour,
+reduced motion, links and image/video loading. Push to main to publish `docs/`.
+Keep Enea Papa’s creator credit and the official store links.
