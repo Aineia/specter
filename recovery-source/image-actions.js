@@ -36,3 +36,11 @@ export function downloadImageBlob(blob,name){const url=URL.createObjectURL(blob)
 export async function saveOriginalImage(image){const {blob,source}=await originalImage(image);downloadImageBlob(blob,imageFilename(source,blob.type));return blob;}
 export async function saveWebPImage(image){const source=image.currentSrc||image.src,blob=await rasterBlob(image,'image/webp');downloadImageBlob(blob,imageFilename(source,'image/webp').replace(/\.[^.]+$/,'.webp'));return blob;}
 export function serializeSvg(element){const clone=element.cloneNode(true);clone.setAttribute('xmlns','http://www.w3.org/2000/svg');const originals=[element,...element.querySelectorAll('*')],copies=[clone,...clone.querySelectorAll('*')];for(let i=0;i<originals.length;i++){const style=getComputedStyle(originals[i]);for(const key of ['color','fill','stroke','stroke-width','stroke-linecap','stroke-linejoin','fill-opacity','stroke-opacity','opacity','fill-rule','font-family','font-size','font-weight','text-anchor']){const value=style.getPropertyValue(key);if(value)copies[i].style.setProperty(key,value);}}return new XMLSerializer().serializeToString(clone);}
+
+export async function svgMarkup(element){
+  if(element.tagName.toLowerCase()!=='img')return serializeSvg(element);
+  const {blob}=await originalImage(element),markup=await blob.text();
+  const parsed=new DOMParser().parseFromString(markup,'image/svg+xml');
+  if(parsed.querySelector('parsererror')||parsed.documentElement?.localName!=='svg'||parsed.documentElement.namespaceURI!=='http://www.w3.org/2000/svg')throw new Error('This source is not a valid SVG.');
+  return markup;
+}

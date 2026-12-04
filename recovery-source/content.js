@@ -1,6 +1,6 @@
 import {lucideMarkup} from './lucide-icons.js';
 import {checkImageSize} from './image-resource.js';
-import {copyImage,saveOriginalImage,saveWebPImage,serializeSvg,downloadImageBlob} from './image-actions.js';
+import {copyImage,saveOriginalImage,saveWebPImage,svgMarkup,downloadImageBlob} from './image-actions.js';
 import {ghostClose,tooltipStyle,iconButton,controlIcon,floatingHelperPosition} from "./overlay-controls.js";
 import {createAccessibilityOverlay} from "./accessibility-overlay.js";
 import {cancelPicker,registerPickerCleanup,cancelSelection} from "./interaction.js";
@@ -718,11 +718,13 @@ var content = (function() {
       i && (i.removeAttribute("data-imgpal"), i.innerHTML = n && n.length ? `<span class="plbl">Colours</span>${ot(n)}` : `<span class="plbl">Colours</span><span class="hint">can't read this image</span>`);
       const c = ht.get(t), l = b.querySelector('.row[data-row="Format"] .val');
       c && l && (l.textContent = c, (m = l.closest(".row")) == null || m.setAttribute("data-val", c));
+      if(c==='SVG'){const copy=b.querySelector('[data-cp="png"]');if(copy)copy.outerHTML=Ae('svgcopy',he.code,'Copy SVG markup');}
     }
     const he = Object.fromEntries(Object.entries({code:'code',braces:'braces',tw:'wind',diff:'columns-2'}).map(([key,name])=>[key,lucideMarkup(name)]));
     const Ae = (e,t,n) => `<button type="button" class="cpy" data-cp="${e}" data-tip="${n}" aria-label="${n}">${t}</button>`;
     function Vn(e) {
-      return e === "img" ? Ae("dl", lucideMarkup("download"), "Save original \xB7 full res") + Ae("webp", lucideMarkup("file-image") + '<span class="format-label">WebP</span>', "Save as WebP \xB7 full size") + Ae("png", lucideMarkup("copy"), "Copy image") + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", lucideMarkup("download"), "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy tokens") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
+      const source=u?.currentSrc||u?.src||'',svgImage=ht.get(source)==='SVG'||/\.svg(?:[?#]|$)|^data:image\/svg\+xml/i.test(source);
+      return e === "img" ? Ae("dl", lucideMarkup("download"), "Save original \xB7 full res") + Ae("webp", lucideMarkup("file-image") + '<span class="format-label">WebP</span>', "Save as WebP \xB7 full size") + (svgImage?Ae("svgcopy",he.code,"Copy SVG markup"):Ae("png",lucideMarkup("copy"),"Copy image")) + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : e === "svg" ? Ae("svgdl", lucideMarkup("download"), "Save SVG file") + Ae("svgcopy", he.code, "Copy SVG markup") + Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") : Ae("shot", lucideMarkup("camera"), "Screenshot \xB7 full element") + Ae("css", he.code, "Copy CSS") + Ae("tok", he.braces, "Copy tokens") + Ae("tw", he.tw, "Copy Tailwind") + (r ? Ae("cmp", he.diff, "Compare to\u2026") : "");
     }
     function Zn(e, t, n, i, c, l) {
       if (!b) return;
@@ -1382,7 +1384,7 @@ var content = (function() {
             if(h==='png')await copyImage(target);
             else if(h==='dl')await saveOriginalImage(target);
             else if(h==='webp')await saveWebPImage(target);
-            else{const markup=serializeSvg(target);if(h==='svgcopy'){if(!navigator.clipboard?.writeText)throw new Error('Clipboard access is unavailable on this page.');await navigator.clipboard.writeText(markup);}else downloadImageBlob(new Blob([markup],{type:'image/svg+xml'}),'image.svg');}
+            else{const markup=await svgMarkup(target);if(h==='svgcopy'){if(!navigator.clipboard?.writeText)throw new Error('Clipboard access is unavailable on this page.');await navigator.clipboard.writeText(markup);}else downloadImageBlob(new Blob([markup],{type:'image/svg+xml'}),'image.svg');}
             const message=h==='png'?'Image copied':h==='svgcopy'?'SVG copied':'Download started';q(message,1800);if(!c.isConnected)it(message);
           }catch(error){const message=error.name==='NotAllowedError'?'Clipboard access was denied. Try again.':error.message||'Image export failed. Try again.';c.setAttribute('data-tip',message);c.setAttribute('data-export-error',message);it(message);}
           finally{c.disabled=false;c.removeAttribute('aria-busy');}

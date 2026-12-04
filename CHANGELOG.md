@@ -10,6 +10,10 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- SVG files displayed through image elements now offer Copy SVG markup, including
+  extensionless URLs detected from the response format. Copy preserves vector
+  source; original download and WebP export remain available.
+
 - Unified popup, inspector and page-tool controls on the shared Lucide icon set.
   Image actions use download, file-image, copy and camera; WebP includes a compact
   format label and each action has an accessible name.

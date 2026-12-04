@@ -11,7 +11,8 @@ clipboard/download APIs. They verify PNG dimensions, pixels and alpha; exact
 original bytes; genuine WebP with alpha; 2x responsive sources; JPEG/SVG/blob and
 authenticated images; delayed requests; HTTP/non-image failures; clipboard denial;
 unsupported WebP; conversion limits; and element screenshot failure cleanup.
-SVG copy/download checks include namespace and computed fill. The test restores
+SVG copy/download checks include namespace and computed fill. External SVGs,
+including extensionless URLs, copy exact source markup and retain original/WebP exports. The test restores
 prior clipboard representations. Deliberate denial/encoder/tile failures are
 injected in the extension's isolated world; successful exports use native APIs.
 

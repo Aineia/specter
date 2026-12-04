@@ -21,7 +21,7 @@ const assets=createServer(async(req,res)=>{res.setHeader('Cache-Control','no-sto
  if(path==='/protected.png'&&!req.headers.cookie?.includes('image_session=allowed')){res.writeHead(401);return res.end('login required');}
  if(path==='/slow.png'&&++slowRequests>1)await new Promise(done=>setTimeout(done,500));
  if(path==='/large.png'){res.setHeader('Content-Type','image/png');return res.end(largePng);}
- if(path==='/image.svg'){res.setHeader('Content-Type','image/svg+xml');return res.end(svg);}
+ if(path==='/image.svg'||path==='/vector-asset'){res.setHeader('Content-Type','image/svg+xml');return res.end(svg);}
  if(path==='/image.jpg'){res.setHeader('Content-Type','image/jpeg');return res.end(jpeg);}
  res.setHeader('Content-Type',path==='/raw'?'application/octet-stream':'image/png');res.end(png);
 });
@@ -42,7 +42,7 @@ try{
  async function pin(path,{density=false,blob=false,vector=false}={}){
   await settings(false);await page.waitForFunction(()=>!document.querySelector('#specter-inspector')||document.querySelector('#specter-inspector').shadowRoot.querySelector('.card').style.display==='none');
   if(!vector)await page.evaluate(async({url,density,blob,bytes})=>{const image=document.querySelector('#asset');image.removeAttribute('src');image.removeAttribute('srcset');if(blob)image.src=URL.createObjectURL(new Blob([new Uint8Array(bytes)],{type:'image/png'}));else if(density)image.srcset=url+' 2x';else image.src=url;await image.decode().catch(()=>{});},{url:remote+path,density,blob,bytes:[...png]});
-  await settings(true);await page.mouse.move(vector?100:100,vector?320:180);await page.locator('#specter-inspector .card').waitFor();await page.mouse.click(100,vector?320:180);await page.locator('#specter-inspector [data-cp="'+(vector?'svgcopy':'png')+'"]').waitFor();
+  await settings(true);await page.mouse.move(vector?100:100,vector?320:180);await page.locator('#specter-inspector .card').waitFor();await page.mouse.click(100,vector?320:180);await page.locator('#specter-inspector [data-cp="'+(vector||path==='/image.svg'||path==='/vector-asset'?'svgcopy':'png')+'"]').waitFor();
  }
  const button=kind=>page.locator('#specter-inspector [data-cp="'+kind+'"]');
  async function done(kind){await page.waitForFunction(kind=>{const button=document.querySelector('#specter-inspector').shadowRoot.querySelector('[data-cp="'+kind+'"]');return button&&!button.disabled&&!button.hasAttribute('aria-busy')&&/copied|Download started/.test(button.getAttribute('data-tip'));},kind);}
@@ -54,7 +54,8 @@ try{
  const converted=await download('webp');assert(converted.name.endsWith('.webp'));assert.equal(converted.bytes.toString('ascii',8,12),'WEBP');
  const webp=await page.evaluate(async bytes=>{const bitmap=await createImageBitmap(new Blob([new Uint8Array(bytes)],{type:'image/webp'}));const canvas=document.createElement('canvas');canvas.width=bitmap.width;canvas.height=bitmap.height;const ctx=canvas.getContext('2d');ctx.drawImage(bitmap,0,0);const alpha=ctx.getImageData(24,10,1,1).data[3],clear=ctx.getImageData(0,0,1,1).data[3];bitmap.close();return {width:canvas.width,height:canvas.height,alpha,clear};},[...converted.bytes]);assert.deepEqual([webp.width,webp.height],[32,20]);assert(Math.abs(webp.alpha-128)<=1);assert.equal(webp.clear,0);
  console.log('PASS images: cross-origin PNG copy, responsive-image full pixels, exact original bytes, genuine WebP and transparency.');
- for(const [path,options] of [['/image.jpg',{}],['/image.svg',{}],['/raw',{}],['/image.png',{blob:true}]]){await pin(path,options);await button('png').click();await done('png');const output=await clip();assert.deepEqual([output.width,output.height],[32,20]);}
+ for(const [path,options] of [['/image.jpg',{}],['/raw',{}],['/image.png',{blob:true}]]){await pin(path,options);await button('png').click();await done('png');const output=await clip();assert.deepEqual([output.width,output.height],[32,20]);}
+ for(const path of ['/image.svg','/vector-asset']){await pin(path);assert.equal(await button('png').count(),0);assert.equal(await button('svgcopy').getAttribute('aria-label'),'Copy SVG markup');await button('svgcopy').click();await done('svgcopy');assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),svg);const file=await download('dl');assert.equal(file.bytes.toString(),svg);const webpFile=await download('webp');assert.equal(webpFile.bytes.toString('ascii',8,12),'WEBP');}
  await context.addCookies([{name:'image_session',value:'allowed',url:origin,sameSite:'Lax'}]);await pin('/protected.png');const authenticated=await download('dl');assert(authenticated.bytes.equals(png));
  console.log('PASS images: JPEG, SVG rasterization, sniffed MIME, page blob URLs and authenticated original exports.');
  await pin('/slow.png');await button('png').click();assert.equal(await button('png').getAttribute('aria-busy'),'true');assert.equal(await button('png').getAttribute('data-tip'),'Copying…');await done('png');
