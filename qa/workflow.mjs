@@ -178,6 +178,11 @@ try{
   await fixture.mouse.move(150,280);
   const swatches=fixture.getByRole('group',{name:'Nearby colours'});
   await swatches.getByRole('button').first().waitFor();
+  await fixture.evaluate(()=>{const style=document.createElement('style');style.id='picker-hostile-css';style.textContent='button{padding:17px 30px!important;min-width:140px!important;line-height:60px!important;text-align:left!important;text-indent:13px!important;letter-spacing:7px!important}button::before{content:"→"!important;display:block!important}';document.head.append(style);});
+  const centres=await swatches.getByRole('button').evaluateAll(buttons=>buttons.map(button=>{const box=button.getBoundingClientRect(),range=document.createRange();range.selectNodeContents(button);const text=range.getBoundingClientRect();return {width:box.width,height:box.height,dx:Math.abs(text.x+text.width/2-box.x-box.width/2),dy:Math.abs(text.y+text.height/2-box.y-box.height/2)};}));
+  for(const centre of centres){assert.equal(centre.width,28);assert.equal(centre.height,28);assert(centre.dx<=1.5&&centre.dy<=1.5,'digits must remain centred under hostile page button CSS');}
+  assert.equal(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).evaluate(el=>getComputedStyle(el).paddingLeft),'0px');
+  await fixture.evaluate(()=>document.querySelector('#picker-hostile-css').remove());
   const label=await swatches.getByRole('button').first().getAttribute('aria-label');
   assert(await fixture.getByText('Nearby',{exact:true}).isVisible());
   const helperRect=await fixture.getByText('Nearby',{exact:true}).boundingBox(),trayRect=await swatches.boundingBox();
@@ -193,6 +198,7 @@ try{
   assert(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).isVisible());
   const feedback=fixture.getByRole('status').filter({hasText:'Copied '});await feedback.waitFor();
   const feedbackBox=await feedback.boundingBox();assert(Math.abs(feedbackBox.y-swatchBox.y)<90);
+  const copiedTray=await swatches.boundingBox();assert(feedbackBox.x+feedbackBox.width<=copiedTray.x-10||feedbackBox.x>=copiedTray.x+copiedTray.width+10||feedbackBox.y+feedbackBox.height<=copiedTray.y-10||feedbackBox.y>=copiedTray.y+copiedTray.height+10,'copy feedback must not cover other swatches');
   assert.equal(await fixture.locator('.heatchip').filter({hasText:/^0 /}).count(),0);
   const trayBeforePause=await swatches.boundingBox();
   await fixture.keyboard.press('Space');

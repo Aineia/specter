@@ -22,6 +22,17 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.7 — Centred colour-picker numbers · 4 December 2026
+
+- Positioned copied-colour feedback outside the swatches so it cannot hide
+  another numbered colour.
+
+- Centred swatch digits explicitly and reset padding, line height, indentation
+  and dimensions. Isolated the swatches and picker toolbar in shadow roots so
+  page button rules and pseudo-elements cannot distort them.
+- Added a regression check with hostile page button styles, including important
+  padding, minimum widths and pseudo-elements, measuring every digit’s centre.
+
 ## 0.5.6 — Floating nearby-colour helper · 4 December 2026
 
 - Separated the Nearby helper from the swatches with a measured 12px gap.

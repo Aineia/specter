@@ -1144,7 +1144,7 @@ var content = (function() {
         const q = document.createElement("span");
         q.textContent = "#------", h.append(z, q), g.style.opacity = "0", h.style.opacity = "0", document.documentElement.append(y, g, h);
         const nearby = document.createElement("div");
-        nearby.setAttribute("role", "group"); nearby.setAttribute("aria-label", "Nearby colours");
+        nearby.setAttribute("role", "group"); nearby.setAttribute("aria-label", "Nearby colours");const nearbyRoot=nearby.attachShadow({mode:"open"});
         nearby.style.cssText = "position:fixed;top:0;left:0;display:none;gap:6px;flex-direction:column;padding:8px;border-radius:12px;background:#17171d;border:1px solid #625b75;z-index:2147483647";
         const nearbyLabel=document.createElement("div"); nearbyLabel.textContent="Nearby";
         nearbyLabel.style.cssText="position:fixed;top:0;left:0;pointer-events:none;z-index:2147483647;white-space:nowrap;display:none;"+tooltipStyle;nearbyLabel.style.fontSize="12px";nearbyLabel.style.padding="4px 7px";
@@ -1157,7 +1157,7 @@ var content = (function() {
         const shortcut=document.createElement('kbd');shortcut.textContent='Space';shortcut.style.cssText='border:1px solid #625b75;border-radius:4px;padding:2px 5px;font:12px system-ui;color:#ddd9e8';
         pause.append(controlIcon('pause'),pauseLabel,shortcut);
         const escapeHint=document.createElement('kbd');escapeHint.textContent='Esc';escapeHint.style.cssText=shortcut.style.cssText;
-        const closePicker=ghostClose(document.createElement('button'));closePicker.setAttribute('aria-label','Close colour picker');toolbar.append(pause,escapeHint,closePicker);
+        const closePicker=ghostClose(document.createElement('button'));closePicker.setAttribute('aria-label','Close colour picker');toolbar.attachShadow({mode:'open'}).append(pause,escapeHint,closePicker);
         const sampleMarker=document.createElement('div');sampleMarker.dataset.specterUi='';sampleMarker.dataset.specterSampleMarker='';sampleMarker.style.cssText='position:fixed;display:none;pointer-events:none;z-index:2147483647;width:30px;height:30px;box-sizing:border-box;transform:translate(-50%,-50%);border:2px solid #a395ff;box-shadow:0 0 0 1px #fff,0 2px 8px #0005;border-radius:50%;background-repeat:no-repeat;image-rendering:pixelated';
         const sampleLabel=document.createElement('span');sampleLabel.style.cssText='position:absolute;left:14px;top:-12px;white-space:nowrap;'+tooltipStyle;sampleLabel.style.fontSize='12px';sampleLabel.style.padding='4px 7px';sampleMarker.append(sampleLabel);const pixel=document.createElement('i');pixel.style.cssText='position:absolute;left:50%;top:50%;width:4px;height:4px;transform:translate(-50%,-50%);border:1px solid white;box-shadow:0 0 0 1px #000';sampleMarker.append(pixel);
         document.documentElement.append(toolbar,sampleMarker);
@@ -1174,12 +1174,12 @@ var content = (function() {
           const colours = nearbyColors(M,m.width,m.height,ue,$e,[Ue[0],Ue[1],Ue[2]]);
           samples=colours;
           const palette=colours.map(colour=>colour.hex).join(',');
-          if(palette!==previousPalette){previousPalette=palette;nearby.replaceChildren();
+          if(palette!==previousPalette){previousPalette=palette;nearbyRoot.replaceChildren();
           for (const [index,colour] of colours.entries()) {
             const swatch = document.createElement("button"); swatch.type="button";
             swatch.textContent=String(index+1);swatch.setAttribute("aria-label","Copy nearby colour "+colour.hex.toUpperCase());
-            swatch.style.cssText="width:28px;height:28px;flex:none;border:2px solid #fff;border-radius:50%;cursor:pointer;font:600 12px system-ui;color:"+((colour.rgb[0]*.299+colour.rgb[1]*.587+colour.rgb[2]*.114)>145?"#101015":"white")+";background:"+colour.hex;
-            swatch.onclick=event=>{event.preventDefault();event.stopPropagation();E=colour.hex;ae(true,{x:event.clientX,y:event.clientY});};swatch.onmouseenter=()=>showSample(samples[index],index);swatch.onfocus=()=>showSample(samples[index],index);swatch.onmouseleave=showMainSample;swatch.onblur=swatch.onmouseleave;nearby.append(swatch);
+            swatch.style.cssText="all:initial;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;max-width:28px;min-height:28px;max-height:28px;flex:none;padding:0;margin:0;text-align:center;text-indent:0;letter-spacing:normal;line-height:1;direction:ltr;writing-mode:horizontal-tb;appearance:none;user-select:none;border:2px solid #fff;border-radius:50%;cursor:pointer;font:600 12px/1 system-ui;color:"+((colour.rgb[0]*.299+colour.rgb[1]*.587+colour.rgb[2]*.114)>145?"#101015":"white")+";background:"+colour.hex;
+            swatch.onclick=event=>{event.preventDefault();event.stopPropagation();E=colour.hex;ae(true,{x:event.clientX,y:event.clientY});};swatch.onmouseenter=()=>showSample(samples[index],index);swatch.onfocus=()=>showSample(samples[index],index);swatch.onmouseleave=showMainSample;swatch.onblur=swatch.onmouseleave;nearbyRoot.append(swatch);
           }}
           nearby.style.display=colours.length?"flex":"none";
           nearbyLabel.style.display=colours.length?"block":"none";
@@ -1199,8 +1199,10 @@ var content = (function() {
             document.querySelectorAll("[data-picker-feedback]").forEach(node=>node.remove());
             const feedback=document.createElement("div");feedback.dataset.pickerFeedback="";feedback.setAttribute("role","status");feedback.dataset.specterUi="";feedback.textContent=message;
             feedback.style.cssText="position:fixed;z-index:2147483647;pointer-events:none;background:#17171d;color:#fff;border:1px solid #45434f;border-radius:8px;padding:6px 9px;font:14px/1.4 system-ui;box-shadow:0 4px 16px #0003";
-            feedback.style.left=Math.max(8,Math.min(innerWidth-220,at.x))+"px";feedback.style.top=Math.max(8,Math.min(innerHeight-40,at.y+18))+"px";
-            document.documentElement.append(feedback);setTimeout(()=>feedback.remove(),1600);
+            document.documentElement.append(feedback);
+            const anchor=(nearby.offsetWidth?nearby:g).getBoundingClientRect();
+            const position=floatingHelperPosition(anchor,{width:feedback.offsetWidth,height:feedback.offsetHeight},{width:innerWidth,height:innerHeight},[g.getBoundingClientRect(),h.getBoundingClientRect(),toolbar.getBoundingClientRect(),nearbyLabel.getBoundingClientRect(),sampleMarker.getBoundingClientRect()]);
+            feedback.style.left=position.left+'px';feedback.style.top=position.top+'px';setTimeout(()=>feedback.remove(),1600);
           }
         }, ke = (I) => {
           I.preventDefault();I.stopPropagation();if(paused)return;cancelAnimationFrame(pickerFrame);pickerFrame=0;B(I.clientX,I.clientY);ae(true,{x:I.clientX,y:I.clientY});
