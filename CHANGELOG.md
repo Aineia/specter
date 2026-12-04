@@ -10,6 +10,9 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Removed the sidebar selection border, added a subtle grey fill and shortened
+  marker motion to 160ms. Clicked sections stay selected during smooth scrolling.
+
 - Reworked the public feature guide with Base UI’s neutral palette and a
   rail-style sidebar with an animated scroll marker. Removed the interactive
   inconsistency demo and illustrative panels.

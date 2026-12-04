@@ -65,7 +65,9 @@
 - Showcase sections live in docs/index.html; docs/SHOWCASE.md explains image slots.
   Use the Base UI neutral palette, a rail/sidebar scroll marker, and empty media
   slots configured in docs/media.json. No interactive inconsistency demo.
-  Respect reduced motion, keep videos user-controlled and test qa/launch.mjs.
+  Sidebar selection is borderless with a subtle grey fill and a 160ms marker.
+  Hold the clicked selection during smooth scrolling; respect reduced motion.
+  Keep videos user-controlled and test qa/launch.mjs.
 - Generated uploads contain current files only. Move older ZIPs and local notes
   to ignored Specter-archive/; preserve source and required recovered build assets.
 - CI checks PRs or explicit dispatches, not every push. Fix failures; do not

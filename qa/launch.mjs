@@ -18,8 +18,11 @@ try{
  const links=page.locator('.nav-links a');assert.equal(await links.count(),9);
  for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
  assert.equal(await page.locator('.media-placeholder').count(),7);assert.equal(await page.locator('.media-slot img,.media-slot video').count(),0,'empty slots must not request fake media');
+ assert.equal(await page.locator('.nav-frame').evaluate(el=>getComputedStyle(el).borderTopWidth),'0px');assert.equal(await page.locator('.nav-frame').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(239, 239, 239)');
+ await page.evaluate(()=>{window.__navStates=[];window.__navObserver=new MutationObserver(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]');if(active)window.__navStates.push(active.hash);});window.__navObserver.observe(document.querySelector('.nav-content'),{attributes:true,subtree:true,attributeFilter:['aria-current']});});
  await page.getByRole('link',{name:'Design tokens',exact:true}).click();
  await page.waitForFunction(()=>{const active=document.querySelector('.nav-links a[aria-current="location"]'),frame=document.querySelector('.nav-frame');return active?.hash==='#tokens'&&Math.abs(frame.getBoundingClientRect().top-active.getBoundingClientRect().top)<1;});
+ await page.waitForFunction(()=>Math.abs(document.getElementById('tokens').getBoundingClientRect().top-120)<3);assert((await page.evaluate(()=>window.__navStates)).every(id=>id==='#tokens'),'smooth navigation must not flash intermediate selections');await page.evaluate(()=>window.__navObserver.disconnect());
  await page.evaluate(()=>document.getElementById('images').scrollIntoView({behavior:'instant',block:'start'}));await page.waitForFunction(()=>document.querySelector('.nav-links a[aria-current="location"]')?.hash==='#images');
  await page.evaluate(()=>{scrollTo({top:0,behavior:'instant'});document.activeElement?.blur();});
  await mkdir(new URL('./artifacts/',import.meta.url),{recursive:true});await page.screenshot({path:new URL('./artifacts/launch-desktop.png',import.meta.url).pathname,fullPage:true,animations:'disabled'});

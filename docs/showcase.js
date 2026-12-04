@@ -32,7 +32,7 @@ const content=document.querySelector('.nav-content');
 const scroller=document.querySelector('.nav-scroll');
 const links=[...document.querySelectorAll('.nav-links a')];
 const sections=links.map(link=>document.querySelector(link.hash)).filter(Boolean).sort((a,b)=>a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING?-1:1);
-let pending=0,activeId='';
+let pending=0,navigationTarget='',settleTimer=0;
 function activate(id){
   const active=links.find(link=>link.hash==='#'+id);if(!active)return;
   for(const link of links){if(link===active)link.setAttribute('aria-current','location');else link.removeAttribute('aria-current');}
@@ -40,21 +40,28 @@ function activate(id){
   content.style.setProperty('--active-y',y+'px');
   content.style.setProperty('--marker-offset',(active.offsetHeight-19)/2+'px');
   document.querySelector('.nav-frame').style.height=active.offsetHeight+'px';
-  content.dataset.ready='true';activeId=id;
+  content.dataset.ready='true';
 }
 function updateSection(){
-  pending=0;let current=sections[0];
+  pending=0;if(navigationTarget){activate(navigationTarget);return;}let current=sections[0];
   const boundary=(smallScreen.matches?64:72)+70;
   for(const section of sections){if(section.getBoundingClientRect().top<=boundary)current=section;}
+  if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)current=sections.at(-1);
   if(current)activate(current.id);
 }
 function queueUpdate(){if(!pending)pending=requestAnimationFrame(updateSection);}
-window.addEventListener('scroll',queueUpdate,{passive:true});
+function releaseNavigation(){clearTimeout(settleTimer);navigationTarget='';queueUpdate();}
+function waitForScrollEnd(){clearTimeout(settleTimer);settleTimer=setTimeout(releaseNavigation,140);}
+window.addEventListener('scroll',()=>{queueUpdate();if(navigationTarget)waitForScrollEnd();},{passive:true});
+window.addEventListener('wheel',releaseNavigation,{passive:true});
+window.addEventListener('touchstart',releaseNavigation,{passive:true});
+window.addEventListener('keydown',event=>{if(['ArrowUp','ArrowDown','PageUp','PageDown','Home','End',' '].includes(event.key))releaseNavigation();});
 window.addEventListener('resize',queueUpdate,{passive:true});
 scroller.addEventListener('scroll',()=>{scroller.dataset.scrolled=String(scroller.scrollTop>2);},{passive:true});
 for(const link of links)link.addEventListener('click',event=>{
   const target=document.querySelector(link.hash);if(!target)return;
   event.preventDefault();setDrawer(false);history.replaceState(null,'',link.hash);
+  navigationTarget=target.id;waitForScrollEnd();
   target.scrollIntoView({behavior:reducedMotion.matches?'instant':'smooth',block:'start'});
   activate(target.id);
 });
