@@ -13,6 +13,11 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.4 — Capture-button corners · 4 December 2026
+
+- Rounded the outer corners of the paired capture buttons so their purple hover
+  and focus borders follow the container instead of being clipped square.
+
 ## 0.5.3 — Tool handoffs and review controls · 4 December 2026
 
 - Fixed both visible Inspect buttons overriding the popup-closing handler.

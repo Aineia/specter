@@ -35,6 +35,8 @@ html, body { width: 362px; min-width: 362px; max-width: none; }
 .capture-group { display: flex; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--surface); }
 .capture-action { display: flex; flex: 1; align-items: center; justify-content: center; gap: 7px; min-height: 42px; padding: 9px 8px; font-size: 12px; font-weight: 600; background: transparent; color: var(--text); }
 .capture-action + .capture-action { border-left: 1px solid var(--border); }
+.capture-action:first-child { border-radius: 9px 0 0 9px; }
+.capture-action:last-child { border-radius: 0 9px 9px 0; }
 .section-description { margin: 0; font-size: 12px; line-height: 1.5; color: var(--muted); }
 .capture-section > .section-description { font-size: 11px; color: var(--faint); text-align: center; }
 .tool-card { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--surface); }
