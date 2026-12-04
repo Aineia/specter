@@ -190,13 +190,18 @@ try{
   assert(helperRect.x>=8&&helperRect.y>=8&&helperRect.x+helperRect.width<=892&&helperRect.y+helperRect.height<=692,'helper stays within the viewport');
   const swatchBox=await swatches.getByRole('button').first().boundingBox();
 
-  await swatches.getByRole('button').first().click();
+  await swatches.getByRole('button').first().hover();assert.equal(await swatches.getByRole('button').first().getAttribute('data-state'),'hover');
+  assert(await fixture.locator('[data-specter-sample-marker]').isVisible(),'hover previews the sample even before explicit pause');
+  await fixture.mouse.down();assert.equal(await swatches.getByRole('button').first().getAttribute('data-state'),'pressed');await fixture.mouse.up();
   await fixture.waitForFunction(()=>!!window.__copied);
+  assert.equal(await swatches.getByRole('button').first().getAttribute('data-state'),'copied');assert.equal(await swatches.getByRole('button').first().locator('svg').count(),1);
+
   assert.equal(await fixture.evaluate(()=>window.__copied.toUpperCase()),label.replace('Copy nearby colour ',''));
   assert.equal(await swatches.count(),1);
   await swatches.getByRole('button').first().click();
   assert(await fixture.getByRole('button',{name:'Close colour picker',exact:true}).isVisible());
   const feedback=fixture.getByRole('status').filter({hasText:'Copied '});await feedback.waitFor();
+  assert.equal(await feedback.count(),1);assert.equal(await fixture.locator('[data-picker-readout]').count(),1);assert.equal(await fixture.getByText(label.replace('Copy nearby colour ',''),{exact:true}).count(),0,'copied feedback replaces the hex instead of duplicating it');
   const feedbackBox=await feedback.boundingBox();assert(Math.abs(feedbackBox.y-swatchBox.y)<90);
   const copiedTray=await swatches.boundingBox();assert(feedbackBox.x+feedbackBox.width<=copiedTray.x-10||feedbackBox.x>=copiedTray.x+copiedTray.width+10||feedbackBox.y+feedbackBox.height<=copiedTray.y-10||feedbackBox.y>=copiedTray.y+copiedTray.height+10,'copy feedback must not cover other swatches');
   assert.equal(await fixture.locator('.heatchip').filter({hasText:/^0 /}).count(),0);
@@ -211,10 +216,19 @@ try{
   assert(await fixture.locator('[data-specter-sample-marker]').isVisible(),'nearby sample position is marked');
   assert.equal(await fixture.locator('[data-specter-sample-marker]').evaluate(el=>getComputedStyle(el).borderRadius),'50%');
   await fixture.screenshot({path:new URL('./artifacts/picker-paused.png',import.meta.url).pathname,animations:'disabled'});
+  const second=swatches.getByRole('button').nth(1),secondLabel=(await second.getAttribute('aria-label')).replace('Copy nearby colour ','');
+  await second.hover();assert.equal(await second.getAttribute('data-state'),'hover');await second.click();await fixture.getByText('Copied '+secondLabel,{exact:true}).waitFor();
+  assert.equal(await fixture.locator('[data-picker-feedback]').count(),1,'switching circles keeps a single copy readout');
+  await fixture.evaluate(()=>{window.__copyRequests=[];navigator.clipboard.writeText=text=>new Promise(resolve=>window.__copyRequests.push({text,resolve}));});
+  await swatches.getByRole('button').first().click();await second.click();await fixture.evaluate(()=>window.__copyRequests[1].resolve());await fixture.getByText('Copied '+secondLabel,{exact:true}).waitFor();await fixture.evaluate(()=>window.__copyRequests[0].resolve());
+  assert(await fixture.getByText('Copied '+secondLabel,{exact:true}).isVisible(),'late clipboard responses cannot restore an older copied colour');
+  await fixture.evaluate(()=>{navigator.clipboard.writeText=async()=>{throw new Error('clipboard denied');};});await swatches.getByRole('button').first().click();await fixture.getByText('Could not copy',{exact:true}).waitFor();assert.equal(await swatches.getByRole('button').first().locator('svg').count(),0,'failed copy must not show a success checkmark');
+  await fixture.evaluate(()=>{navigator.clipboard.writeText=async text=>{window.__copied=text;};});
   await fixture.keyboard.press('1');
   assert.equal(await fixture.evaluate(()=>window.__copied.toUpperCase()),label.replace('Copy nearby colour ',''));
   await fixture.getByRole('button',{name:'Copy main colour',exact:true}).click();
   const mainCopied=await fixture.evaluate(()=>window.__copied);
+  assert.equal(await fixture.locator('[data-picker-readout]').count(),1);assert.equal(await fixture.locator('[data-picker-feedback]').count(),1,'main colour copying reuses the same readout');
   await fixture.keyboard.press('0');assert.equal(await fixture.evaluate(()=>window.__copied),mainCopied);
   await fixture.getByRole('button',{name:'Resume colour picker',exact:true}).click();
   await fixture.getByRole('button',{name:'Pause colour picker',exact:true}).waitFor();

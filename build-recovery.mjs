@@ -3,7 +3,7 @@ import { fileURLToPath } from 'node:url';
 import { resolve, relative } from 'node:path';
 import { build } from './specter/node_modules/esbuild/lib/main.js';
 
-export const VERSION='0.5.7';
+export const VERSION='0.5.8';
 export const FIREFOX_ID='{7e698d23-9214-4f4d-a38c-77121b52ccb4}';
 const root=fileURLToPath(new URL('./',import.meta.url));
 const path=relativePath=>resolve(root,relativePath);

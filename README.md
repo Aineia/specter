@@ -41,12 +41,13 @@ The store listings are the published channel. The current Edge/Chromium release 
 beta still needs native runtime verification. The signed Firefox store version
 is a separate, already-published build.
 
-[Release timeline and downloads](https://github.com/Aineia/specter/releases) ·
+[Release highlights](RELEASES.md) · [All published downloads](https://github.com/Aineia/specter/releases) ·
 [Full changelog](CHANGELOG.md) · [Report a bug](https://github.com/Aineia/specter/issues/new/choose)
 
 ## Try it locally
 
-The current Edge/Chromium release is **0.5.7**. It isn't a new store release.
+The latest published Edge/Chromium release is **0.5.7**. The working test build is
+**0.5.8**, with picker interaction fixes queued for the next feature release. It isn't a new store release.
 Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
 prepared, but native Firefox runtime verification is still outstanding.
 

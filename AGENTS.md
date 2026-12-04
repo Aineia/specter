@@ -36,6 +36,9 @@
 - Update README/CHANGELOG when behaviour or release steps change. Keep this file
   short and current. The owner requested commits and pushes to Aineia/specter
   after verified changes; never include local planning notes or credentials.
+- Publish GitHub releases for meaningful feature batches, not each small fix.
+  Keep patch work in commits/CHANGELOG and current local packages; do not delete
+  old tags or break historical downloads. RELEASES.md provides grouped highlights.
 - GitHub Releases provides the public version timeline. Tested Chromium releases may be stable; experimental builds remain
   pre-releases. Firefox runtime status must stay explicit; attach browser ZIPs, matching source, checksums and upload notes.
   Use existing verified tags and never invent missing historical releases.
@@ -55,6 +58,8 @@
   Keep nearby swatches beside the magnifier and freeze their positions on pause.
   Hover shows the sampled pixel in a small zoom dot; avoid a persistent Main badge.
   Cancel RAF work while paused. Reuse overlay-controls.js for icon-button states.
+  Use one readout for main/nearby hex and copy feedback, anchored to the active
+  colour. Swatches need hover/press/focus and temporary copied-check states.
   Picker swatches and toolbar use shadow roots to isolate page CSS; centre digits
   explicitly with zero padding and fixed border-box dimensions.
   The Nearby helper floats with a measured 12px gap; use its actual dimensions

@@ -10,6 +10,14 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Added visible hover, press, focus and copied-check states to nearby colour
+  swatches. Source-pixel previews also appear on hover before pausing.
+- Reused one colour readout for the active main or nearby colour. Copy feedback
+  replaces its hex text at the selected colour; separate duplicate toasts were
+  removed. Older clipboard responses cannot replace a newer copy result.
+- Local test packages use 0.5.8. Future public GitHub releases will group meaningful
+  feature batches; detailed fixes remain here and in commits.
+
 - Removed the sidebar selection border, added a subtle grey fill and shortened
   marker motion to 160ms. Clicked sections stay selected during smooth scrolling.
 

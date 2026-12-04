@@ -1,7 +1,7 @@
-# Building Specter 0.5.7
+# Building Specter 0.5.8
 
 Requirements: Node.js 22, npm, internet access to install the locked dependencies.
-Unzip `specter-0.5.7-sources.zip`, then run from its root:
+Unzip `specter-0.5.8-sources.zip`, then run from its root:
 
 ```sh
 npm ci --prefix specter

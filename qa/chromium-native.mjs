@@ -56,4 +56,17 @@ try{
  await fixture.waitForFunction(()=>document.scrollingElement.scrollTop===0);
  console.log('PASS native Edge: stable progress window, Escape cancellation and scroll restoration.');
 
+ // Test the actual picker and clipboard in this temporary profile.
+ await fixture.bringToFront();await context.grantPermissions(['clipboard-read','clipboard-write'],{origin:new URL(fixture.url()).origin});
+ const previousClipboard=await fixture.evaluate(()=>navigator.clipboard.readText());
+ try{
+  await fixture.evaluate(()=>{const sample=document.createElement('div');sample.id='native-picker-sample';sample.style.cssText='position:fixed;left:100px;top:200px;width:120px;height:90px;background:linear-gradient(to right,#dd2211 50%,#2255dd 50%)';document.body.append(sample);});
+  await worker.evaluate(async()=>{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});await chrome.tabs.sendMessage(tab.id,{type:'pickColor'});});
+  await fixture.getByRole('button',{name:'Close colour picker',exact:true}).waitFor();await fixture.mouse.move(149,240);
+  const swatch=fixture.getByRole('group',{name:'Nearby colours'}).getByRole('button').first();await swatch.waitFor();const hex=(await swatch.getAttribute('aria-label')).replace('Copy nearby colour ','');
+  await swatch.hover();assert.equal(await swatch.getAttribute('data-state'),'hover');await swatch.click();await fixture.getByText('Copied '+hex,{exact:true}).waitFor();
+  assert.equal(await fixture.locator('[data-picker-readout]').count(),1);assert.equal(await fixture.locator('[data-picker-feedback]').count(),1);assert.equal(await swatch.getAttribute('data-state'),'copied');
+  assert.equal((await fixture.evaluate(()=>navigator.clipboard.readText())).toUpperCase(),hex);await fixture.keyboard.press('Escape');assert.equal(await fixture.locator('[data-picker-readout]').count(),0);
+  console.log('PASS native Edge: swatch hover/copy states, real clipboard, one local readout and Escape cleanup.');
+ }finally{await fixture.evaluate(text=>navigator.clipboard.writeText(text),previousClipboard);}
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}

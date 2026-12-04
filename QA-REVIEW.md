@@ -1,5 +1,19 @@
 # Specter review notes
 
+## Working build 0.5.8 — One copy readout and swatch states
+
+Swatches expose hover, press, focus and copied-check states. One readout follows
+whichever main/nearby colour is active; a successful copy replaces its hex text.
+The source zoom dot has no second hex label, and no separate copy toast is created.
+Stale clipboard responses are ignored; failed copies do not show a success check.
+
+Regression covers unpaused/paused hover, pointer press, rapid out-of-order copies,
+clipboard denial, main/nearby switching, one readout and cleanup. Native Edge
+checks the actual clipboard, hover/copied states and Escape cleanup in a temporary
+profile, restoring the prior clipboard text afterwards. Public releases
+will be batched; this working build is packaged locally without a new release
+entry. RELEASES.md groups published milestones while preserving old downloads.
+
 ## 0.5.5 — Picker, moving reviews and showcase · 4 December 2026
 
 A read-only check of the live eneapapa.com/about page found four unnamed icon
