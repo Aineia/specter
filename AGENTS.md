@@ -36,8 +36,8 @@
 - Update README/CHANGELOG when behaviour or release steps change. Keep this file
   short and current. The owner requested commits and pushes to Aineia/specter
   after verified changes; never include local planning notes or credentials.
-- GitHub Releases provides the public version timeline. Development builds are
-  pre-releases; attach browser ZIPs, matching source, checksums and upload notes.
+- GitHub Releases provides the public version timeline. Tested Chromium releases may be stable; experimental builds remain
+  pre-releases. Firefox runtime status must stay explicit; attach browser ZIPs, matching source, checksums and upload notes.
   Use existing verified tags and never invent missing historical releases.
 - Creator and official maintainer: **Enea Papa**, GitHub @Aineia. Use the full
   name in current credits and manifests; preserve historical and third-party notices.
@@ -50,5 +50,7 @@
 - CSS token names/links come from readable CSSOM declarations. Shared computed
   values are candidates, not proof of bindings or semantic/component roles.
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.
+- Header controls must not be aria-hidden while focused. Hide inactive controls
+  natively and move focus to their visible counterparts when toolbars change.
 - Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
   Preserve third-party notices and don't rewrite earlier release history.

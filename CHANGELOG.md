@@ -13,6 +13,16 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Added a GitHub Releases timeline for the tracked development versions, with
   browser downloads, matching source and checksums attached to 0.4.1.
 
+## 0.5.1 — Chromium release · 4 December 2026
+
+- Fixed the popup header focus warning: inactive header controls use native hidden
+  state instead of aria-hidden, and focus moves to the equivalent visible control
+  when the compact toolbar appears or disappears.
+- Added a regression check that retains settings-button focus while scrolling in
+  both directions and checks for blocked aria-hidden warnings.
+- Published the tested Edge/Chromium packages as a normal GitHub release. Firefox
+  store installs remain available; the new Firefox build is still experimental.
+
 ## 0.5.0 — Guided page reviews · 4 December 2026
 
 - Replaced the cryptic accessibility badge with a heading/label map, clear scope,

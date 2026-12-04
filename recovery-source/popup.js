@@ -5777,7 +5777,9 @@ function cd() {
   const chooseTokenMode=mode=>{setTokenMode(mode);chrome.storage.local.set({'specter-token-mode':mode}).catch(()=>{});};
   De.useEffect(()=>{chrome.storage.local.get('specter-token-mode').then(saved=>{if(['explore','check'].includes(saved['specter-token-mode']))setTokenMode(saved['specter-token-mode']);}).catch(()=>{});},[]);
   const [compactHeader,setCompactHeader]=De.useState(false);
-  De.useEffect(()=>{let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>setCompactHeader(window.scrollY>108));};window.addEventListener("scroll",update,{passive:true});update();return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",update);};},[]);
+  const pendingHeaderFocus=De.useRef(null);
+  De.useEffect(()=>{let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const compact=window.scrollY>108,active=document.activeElement;if(compact&&active?.dataset.headerOriginal)pendingHeaderFocus.current=active.dataset.headerOriginal;else if(!compact&&active?.dataset.compactControl)pendingHeaderFocus.current=active.dataset.compactControl;setCompactHeader(compact);});};window.addEventListener("scroll",update,{passive:true});update();return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",update);};},[]);
+  De.useLayoutEffect(()=>{const role=pendingHeaderFocus.current;if(!role)return;pendingHeaderFocus.current=null;const selector=compactHeader?'[data-compact-control="'+role+'"]':role==='inspect'?'.inspect-action':'[data-header-original="'+role+'"]';document.querySelector(selector)?.focus({preventScroll:true});},[compactHeader]);
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{if(tab?.id)return chrome.tabs.sendMessage(tab.id,{type:'popupOpened'});}).catch(()=>{});},[]);
   const [activeSite, setActiveSite] = De.useState("");
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>setActiveSite(tab?.url||"")).catch(()=>{});},[]);
@@ -6073,7 +6075,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     Ye(format === "json" ? JSON.stringify(safe,null,2) : markdown, format === "json" ? "specter-review.json" : "specter-review.md", format === "json" ? "application/json" : "text/markdown");
   };
   const headerControls = header.props.children[1];
-  const cleanHeader = clone(header, {children:[header.props.children[0],clone(headerControls,{children:headerControls.props.children.map((child,index)=>Hf.isValidElement(child) && child.props.title === "Settings" ? clone(child,{key:index,"aria-hidden":compactHeader?true:undefined,tabIndex:compactHeader?-1:0,"data-settings-trigger":compactHeader?undefined:"",children:c.jsx(Icon,{name:"settings"})}) : Hf.isValidElement(child) && child.props.title === "Keyboard shortcuts" ? clone(child,{key:index,"aria-hidden":compactHeader?true:undefined,tabIndex:compactHeader?-1:0,title:compactHeader?undefined:"Keyboard shortcuts",children:c.jsx(Icon,{name:"keyboard"})}) : child)})]});
+  const cleanHeader = clone(header, {children:[header.props.children[0],clone(headerControls,{children:headerControls.props.children.map((child,index)=>Hf.isValidElement(child) && child.props.title === "Settings" ? clone(child,{key:index,"data-header-original":"settings",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,"data-settings-trigger":compactHeader?undefined:"",children:c.jsx(Icon,{name:"settings"})}) : Hf.isValidElement(child) && child.props.title === "Keyboard shortcuts" ? clone(child,{key:index,"data-header-original":"shortcuts",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,title:compactHeader?undefined:"Keyboard shortcuts",children:c.jsx(Icon,{name:"keyboard"})}) : child)})]});
   const groupFor=findingGroup;
   const propertyLabel={color:"Text colour",background:"Background", "font-size":"Text size",padding:"Padding",radius:"Corner radius",alt:"Image description","accessible-name":"Control name"};
   const groupedFindings=reviewResult?Object.entries(reviewResult.findings.reduce((groups,f)=>{(groups[groupFor(f)]||=[]).push(f);return groups;},{})):[];
@@ -6103,9 +6105,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   return c.jsxs("div", { className: "specter-app", children: [
     cleanHeader,
     compactHeader&&c.jsxs("nav",{className:"compact-toolbar","aria-label":"Quick controls",children:[
-      clone(inspectAction,{onClick:()=>z({inspectEnabled:!G,a11y:false}),className:"action action-primary",style:undefined,children:[c.jsx(Icon,{name:"mouse-pointer-2"}),G?"Stop":"Inspect"]}),
-      c.jsx("button",{className:"icon-action","aria-label":"Keyboard shortcuts",title:"Keyboard shortcuts","data-compact-shortcuts":"",onClick:()=>{te(w=>!w);q(false);},children:c.jsx(Icon,{name:"keyboard"})}),
-      c.jsx("button",{className:"icon-action","aria-label":"Settings",title:"Settings","data-settings-trigger":"","aria-expanded":V,onClick:()=>{q(w=>!w);te(false);},children:c.jsx(Icon,{name:"settings"})})
+      clone(inspectAction,{"data-compact-control":"inspect",onClick:()=>z({inspectEnabled:!G,a11y:false}),className:"action action-primary",style:undefined,children:[c.jsx(Icon,{name:"mouse-pointer-2"}),G?"Stop":"Inspect"]}),
+      c.jsx("button",{className:"icon-action","aria-label":"Keyboard shortcuts",title:"Keyboard shortcuts","data-compact-shortcuts":"","data-compact-control":"shortcuts",onClick:()=>{te(w=>!w);q(false);},children:c.jsx(Icon,{name:"keyboard"})}),
+      c.jsx("button",{className:"icon-action","aria-label":"Settings",title:"Settings","data-settings-trigger":"","data-compact-control":"settings","aria-expanded":V,onClick:()=>{q(w=>!w);te(false);},children:c.jsx(Icon,{name:"settings"})})
     ]}),
     clone(inspectAction, { onClick:()=>z({inspectEnabled:!G,a11y:false}), className: "action action-primary inspect-action", style: undefined, children: [c.jsx(Icon,{name:"mouse-pointer-2"}), G ? "Stop inspecting" : "Inspect page"] }),
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),

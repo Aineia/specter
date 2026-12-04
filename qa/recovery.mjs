@@ -27,6 +27,7 @@ await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", headless: true });
 const errors = [];
+const focusWarnings=[];
 const context = await browser.newContext({ viewport: { width: 362, height: 600 }, colorScheme: "light" });
 await context.addInitScript(() => {
   const listeners = [];
@@ -47,6 +48,7 @@ await context.addInitScript(() => {
 });
 const page = await context.newPage();
 page.on("pageerror", (e) => errors.push(e.message));
+page.on("console",message=>{if(/Blocked aria-hidden/.test(message.text()))focusWarnings.push(message.text());});
 const theme = () => page.locator("html").getAttribute("data-theme");
 const menu = page.getByRole("dialog", { name: "Settings" });
 const settings = page.getByRole("button", { name: "Settings", exact: true });
@@ -54,6 +56,11 @@ try {
   await page.goto(origin + "/popup.html");
   await settings.waitFor();
   assert.equal(await theme(), "light");
+  await settings.focus();await page.evaluate(()=>scrollTo(0,180));
+  await page.waitForFunction(()=>document.activeElement?.dataset.compactControl==='settings');
+  await page.evaluate(()=>scrollTo(0,0));
+  await page.waitForFunction(()=>document.activeElement?.dataset.headerOriginal==='settings');
+  assert.deepEqual(focusWarnings,[],'header focus must never be aria-hidden');
   const tokensPanel = page.getByRole("region", { name: "Design tokens", exact: true });
   assert(await tokensPanel.isVisible());
   assert(await page.getByRole("region", { name: "Design review", exact: true }).isVisible());
@@ -200,6 +207,7 @@ try {
   });
   await page.waitForFunction(() => window.__captureStarted === true);
   assert.deepEqual(errors, []);
+  assert.deepEqual(focusWarnings,[]);
   console.log(`PASS: default/theme switching, live System scheme, explicit preference, settings position/close/Escape/outside click, shortcut dismissal, inspector close/Escape, no floating stop overlay. Dark accent contrast: ${accentContrast.toFixed(2)}:1. No page errors.`);
 } finally {
   await browser.close();
