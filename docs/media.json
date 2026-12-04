@@ -68,7 +68,7 @@
     "type": "video",
     "poster": "assets/media/copy-svg-markup-poster.jpg",
     "alt": "Copying complete SVG markup",
-    "caption": "SVG file",
+    "caption": "",
     "width": 1920,
     "height": 1066
   },
@@ -77,7 +77,7 @@
     "type": "video",
     "poster": "assets/media/copy-svg-icon-poster.jpg",
     "alt": "Copying an SVG icon",
-    "caption": "SVG icon",
+    "caption": "",
     "width": 1920,
     "height": 1066
   }

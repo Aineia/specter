@@ -2,6 +2,14 @@
 
 ## Working build 0.5.9 — Image exports
 
+Token flow now keeps the paste field visible and saves/checks through one action.
+Checks retain site confirmation on the explicit check action. Exploration no
+longer promotes all observed values into a reference. Popup and page-viewer value
+sections start collapsed; the raw CSS variable browser is an advanced view.
+Regression covers import errors, translucent values, rem resolution, saved-token
+replacement/removal, reference preservation during exploration, and inventory
+export marked unapproved. The page-style modal retains identity and cleanup checks.
+
 CSS variables now open in a searchable native page dialog rather than expanding
 inside the toolbar popup. Browser fixture checks cover reference navigation,
 missing definitions, search/no results, close/Escape/backdrop, narrow screens,

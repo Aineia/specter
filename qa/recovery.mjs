@@ -72,10 +72,10 @@ try {
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).width), "362px", "must not shrink to initial popup viewport");
   await page.setViewportSize({width: 362, height: 600});
   await tokensPanel.getByRole("tab", { name: "Use your tokens" }).click();
-  await tokensPanel.getByRole("button", { name: "Import tokens" }).click();
-  assert(await tokensPanel.getByRole("button", { name: "Import tokens" }).isEnabled());
+  await tokensPanel.getByRole("button", { name: /^(Check page|Re-check page)$/ }).click();
+  assert(await tokensPanel.getByRole("button", { name: /^(Check page|Re-check page)$/ }).isEnabled());
   await page.getByText("Paste tokens first.", {exact:true}).waitFor();
-  assert.equal(await tokensPanel.getByRole("button", {name:"Import tokens"}).evaluate(el => getComputedStyle(el).cursor), "pointer");
+  assert.equal(await tokensPanel.getByRole("button", {name:/^(Check page|Re-check page)$/}).evaluate(el => getComputedStyle(el).cursor), "pointer");
   await page.evaluate(() => {
     window.__originalExecute = chrome.scripting.executeScript;
     window.__originalTimer = window.setTimeout;
@@ -83,27 +83,26 @@ try {
     window.setTimeout = (fn, ms, ...args) => window.__originalTimer(fn, ms === 10000 ? 50 : ms, ...args);
   });
   await tokensPanel.getByRole("tab", {name:"Explore this page"}).click();
-  await tokensPanel.getByRole("button", {name:"Explore page values"}).click();
+  await tokensPanel.getByRole("button", {name:"Explore page styles"}).click();
   await page.getByText("Page did not respond. Try again.", {exact:true}).waitFor();
-  assert(await tokensPanel.getByRole("button", {name:"Explore page values"}).isEnabled());
+  assert(await tokensPanel.getByRole("button", {name:"Explore page styles"}).isEnabled());
   await page.evaluate(() => { chrome.scripting.executeScript = window.__originalExecute; window.setTimeout = window.__originalTimer; });
   await page.screenshot({ animations: "disabled", path: `${artifacts}/popup-light.png` });
   await tokensPanel.getByRole("tab", {name:"Use your tokens"}).click();
   await tokensPanel.getByRole("textbox", {name:"Tokens"}).fill('{}');
-  await tokensPanel.getByRole("button",{name:"Import tokens",exact:true}).click();
+  await tokensPanel.getByRole("button",{name:/^(Check page|Re-check page)$/,exact:true}).click();
   await page.getByText('No supported values found. Paste colours, spacing, text sizes or corner radii.',{exact:true}).waitFor();
   await tokensPanel.getByRole("textbox", { name: "Tokens" }).fill('{"colors":{"brand":"#5b4ddb"},"spacing":[8]}');
-  await tokensPanel.getByRole("button", { name: "Import tokens" }).click();
+  await tokensPanel.getByRole("button", { name: /^(Check page|Re-check page)$/ }).click();
   await page.waitForFunction(() => window.__store.tokens?.colors?.brand === "#5b4ddb");
-  await tokensPanel.locator(".reference-manage > summary").click();
   await tokensPanel.locator("textarea").fill('{"colors":{"brand":"#ffffff80","overlay":"rgba(255,0,0,0.5)"}}');
-  await tokensPanel.getByRole("button",{name:"Import tokens",exact:true}).click();
+  await tokensPanel.getByRole("button",{name:/^(Check page|Re-check page)$/,exact:true}).click();
   await page.waitForFunction(()=>window.__store.tokens?.colors?.brand==='#ffffff80'&&window.__store.tokens?.colors?.overlay==='rgba(255,0,0,0.5)');
   await page.getByText('2 unsupported or translucent colours are skipped.',{exact:true}).waitFor();
   await tokensPanel.locator("textarea").fill('{"colors":{"brand":"#ffffff"}}');
-  await tokensPanel.getByRole("button", { name: "Import tokens", exact: true }).click();
+  await tokensPanel.getByRole("button", { name: "Check page", exact: true }).click();
   await page.waitForFunction(() => window.__store.tokens?.colors?.brand === "#ffffff");
-  await tokensPanel.getByRole("button",{name:"Clear reference",exact:true}).click();
+  await tokensPanel.locator(".reference-manage > summary").click();await tokensPanel.getByRole("button",{name:"Remove saved tokens",exact:true}).click();
   await tokensPanel.getByRole("textbox", { name: "Tokens" }).waitFor();
   await page.evaluate(() => {
     window.__healthGate = new Promise(resolve => { window.__finishScan = resolve; });

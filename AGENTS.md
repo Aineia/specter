@@ -69,6 +69,9 @@
   explicitly with zero padding and fixed border-box dimensions.
   The Nearby helper floats with a measured 12px gap; use its actual dimensions
   and avoid the viewport edge, magnifier and toolbar rather than a fixed offset.
+- Token checking keeps the paste field visible and combines save/check in one
+  action. Exploration never becomes a reference automatically; all value groups
+  start collapsed. The page-style dialog groups values; raw CSS names are advanced.
 - CSS variables open in a searchable page dialog, with native focus containment,
   Escape/close/backdrop dismissal and snapshot identity validation. No rescans on search.
 - CSS token names/links come from readable CSSOM declarations. Shared computed

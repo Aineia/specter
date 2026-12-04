@@ -1,9 +1,10 @@
+import {lucideMarkup} from './lucide-icons.js';
 import {ghostClose} from './overlay-controls.js';
 import {cancelPicker,cancelSelection} from './interaction.js';
 import {watchTheme} from './theme.js';
 
 // A read-only view of the saved CSSOM snapshot; no extra document scans.
-export function installTokenViewer(onOpen,getTheme){
+export function installTokenViewer(onOpen,getTheme,onLocate){
   let host,dialog,unwatch=()=>{},previousFocus;
   const clear=()=>{unwatch();unwatch=()=>{};if(dialog?.open)dialog.close();host?.remove();host=dialog=null;if(previousFocus?.isConnected)previousFocus.focus({preventScroll:true});previousFocus=null;};
   const show=message=>{
@@ -34,7 +35,28 @@ export function installTokenViewer(onOpen,getTheme){
     const paintList=()=>{const term=search.value.trim().toLowerCase(),matches=tokens.filter(token=>[token.name,...token.resolved||[],...(token.declarations||[]).map(d=>d.value)].join(' ').toLowerCase().includes(term));count.textContent=matches.length+' of '+tokens.length+' variables';const fragment=document.createDocumentFragment();for(const token of matches){const button=el('button',token.name,'name');button.type='button';button.dataset.name=token.name;button.setAttribute('aria-current',String(token.name===selected));button.onclick=()=>select(token.name);fragment.append(button);}if(!matches.length)fragment.append(el('p','No variables found.','empty'));list.replaceChildren(fragment);return matches;};
     search.oninput=()=>{const matches=paintList();if(matches.length)select(matches[0].name);else detail.replaceChildren(el('p','Try another name or value.','empty'));};
     dialog.addEventListener('cancel',event=>{event.preventDefault();clear();});dialog.addEventListener('click',event=>{const current=event.currentTarget;if(!current.open)return;const r=current.getBoundingClientRect();if(event.target===current&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))clear();});
-    unwatch=watchTheme(getTheme,theme=>dialog?.setAttribute('data-theme',theme));paintList();if(tokens.length)select(tokens[0].name);dialog.showModal();search.focus();return {opened:true};
+    let styleView=message.mode==='styles';
+    const mode=el('button',null,'link');mode.type='button';
+    const exportButton=el('button',null,'link');exportButton.type='button';exportButton.innerHTML=lucideMarkup('download');exportButton.title='Export page styles';exportButton.setAttribute('aria-label','Export page styles');exportButton.onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({colors:Object.fromEntries((message.categories?.colours||[]).map((item,i)=>['colour-'+(i+1),item.value])),fontSizes:(message.categories?.typography||[]).map(item=>parseFloat(item.value)),spacing:(message.categories?.spacing||[]).map(item=>parseFloat(item.value)),radii:(message.categories?.corners||[]).map(item=>parseFloat(item.value)),categories:message.categories||{},cssProperties:tokens,references:graph.edges||[],approved:false},null,2)],{type:'application/json'})),a=el('a');a.href=url;a.download='specter-page-styles.json';root.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),5000);};
+    if(message.categories)header.insertBefore(exportButton,close);
+    const paintMode=()=>{
+      layout.classList.toggle('styles-layout',styleView);aside.hidden=styleView;title.textContent=styleView?'Page styles':'CSS variables';dialog.setAttribute('aria-label',title.textContent);close.setAttribute('aria-label','Close '+title.textContent);mode.textContent=styleView?'CSS variables':'Page styles';
+      if(!styleView){paintList();if(tokens.length)select(tokens[0].name);search.focus();return;}
+      detail.replaceChildren(el('p','Values used on this page, not an approved design system.','note'));
+      for(const [key,label] of Object.entries({colours:'Colours',typography:'Text sizes',spacing:'Spacing',corners:'Corners'})){
+        const items=message.categories?.[key]||[];if(!items.length)continue;
+        const group=el('details',null,'style-group'),summary=el('summary',label+' · '+items.length);group.append(summary);
+        for(const item of items){const row=el('button',null,'style-row');row.type='button';row.title='Show on page';row.setAttribute('aria-label','Show '+item.value+' on page');
+          if(key==='colours'){const swatch=el('i');swatch.style.backgroundColor=item.value;swatch.setAttribute('aria-hidden','true');row.append(swatch);}
+          const text=el('span',item.value);if(item.tokenNames?.length){const names=el('small',item.tokenNames.join(', '));names.title='CSS variables with the same value; this does not prove which variable is used.';text.append(names);}row.append(text,el('small',item.count+' elements'));
+          row.onclick=()=>onLocate?.({url:message.url,documentId:message.documentId,nodes:item.nodes,title:item.value,kind:'value',total:item.count});group.append(row);
+        }detail.append(group);
+      }
+      if(message.limited||graph.limited||graph.blockedSheets){const note=el('details'),summary=el('summary','About this scan');note.append(summary,el('p','Collection limits and browser stylesheet access can leave this inventory incomplete.'));detail.append(note);}
+    };
+    if(message.categories){mode.onclick=()=>{styleView=!styleView;paintMode();};header.insertBefore(mode,exportButton);}
+    style.textContent+='dialog[open]{display:flex;flex-direction:column}header{flex:none}.layout{flex:1;min-height:0;height:auto}[hidden]{display:none!important}.styles-layout{display:block}.styles-layout .detail{height:100%}.style-group{font-size:14px;color:var(--ink);border-bottom:1px solid var(--line);padding:12px 0}.style-group summary{padding:7px 0;font-weight:600}.style-row{display:flex;align-items:center;gap:12px;width:100%;border:0;border-radius:8px;background:transparent;text-align:left;padding:10px;margin-top:3px}.style-row:hover{background:var(--soft)}.style-row>span{flex:1;overflow-wrap:anywhere;min-width:0}.style-row small{display:block;font-size:12px;color:var(--muted)}.style-row>small{flex:none}.style-row i{width:24px;height:24px;border:1px solid var(--line);border-radius:5px;flex:none}header .link svg{display:block}header .link{font-family:inherit}@media(max-width:600px){header{flex-wrap:wrap}header h2{flex-basis:50%}.styles-layout .detail{height:100%}}';
+    unwatch=watchTheme(getTheme,theme=>dialog?.setAttribute('data-theme',theme));paintMode();dialog.showModal();if(!styleView)search.focus();return {opened:true};
   };
   return {show,clear};
 }

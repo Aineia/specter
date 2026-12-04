@@ -19,7 +19,7 @@ try{
  const popup=await context.newPage();await popup.goto(extensionOrigin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();
  await fixture.bringToFront();
  await popup.evaluate(()=>document.querySelector('.token-explore > button').click());
- await popup.locator('.page-value').first().waitFor();
+ await popup.locator('.page-value').first().waitFor({state:'attached'});
  assert(await popup.locator('.page-value').count()>0);console.log('PASS native Edge: popup, permissions, scripting and page-value inventory.');
  const styles=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-styles:'))?.[1]);
  const opened=await worker.evaluate(async values=>chrome.tabs.sendMessage(values.tabId,{type:'showTokenVariables',url:values.url,documentId:values.documentId,graph:values.tokenGraph}),styles);assert(opened.opened);

@@ -1060,7 +1060,7 @@ var content = (function() {
     }
     const frameCaptures = new Map();
     const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
-    const tokenViewer=installTokenViewer(()=>{accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});},()=>d?.theme);
+    const tokenViewer=installTokenViewer(()=>{accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});},()=>d?.theme,message=>{const result=findingOverlay.show(message);if(result?.error)it(result.error);});
     registerSelectionCleanup(()=>{findingOverlay.clear();tokenViewer.clear();});
     try {
       chrome.runtime.onMessage.addListener((e, t, n) => {

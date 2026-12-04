@@ -10,6 +10,13 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Simplified tokens to page-style exploration and one save-and-check action, with
+  a visible paste field and collapsed value groups. Moved raw CSS names behind
+  the page-style viewer and removed automatic approval of discovered values.
+- The larger viewer groups colours, text sizes, spacing and corners, links values
+  to page highlights, and exports an unapproved inventory. Re-checking refreshes
+  highlights. Showcase videos now use equal-width grids within each section.
+
 - Grouped the picker and image palettes under Colours, followed by image/SVG
   exports. Shortened showcase copy and removed repeated lists and captions.
 

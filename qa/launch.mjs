@@ -18,7 +18,7 @@ try{
  const links=page.locator('.nav-links a');assert.equal(await links.count(),9);
  for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
  assert.equal(await page.locator('.media-placeholder').count(),4);assert.equal(await page.locator('.media-slot video').count(),6);
- assert.equal(await page.locator('#images .media-pair video').count(),2);assert.equal(await page.locator('#images video').count(),3);assert.equal(await page.locator('#colours video').count(),2);assert.equal(await page.locator('#images').evaluate(el=>el.previousElementSibling.id),'colours');
+ assert.equal(await page.locator('#images .media-grid video').count(),3);assert.equal(await page.locator('#colours .media-grid video').count(),2);assert.equal(await page.locator('#images video').count(),3);assert.equal(await page.locator('#colours video').count(),2);assert.equal(await page.locator('#images').evaluate(el=>el.previousElementSibling.id),'colours');
  for(const video of await page.locator('.media-slot video').all()){
   assert.equal(await video.getAttribute('preload'),'metadata');assert.equal(await video.getAttribute('autoplay'),null);assert(await video.evaluate(el=>el.controls&&el.playsInline&&el.paused));
   await video.evaluate(async el=>{el.muted=true;await el.play();});await page.waitForFunction(()=>[...document.querySelectorAll('video')].some(el=>!el.paused&&el.currentTime>.1));await video.evaluate(el=>el.pause());

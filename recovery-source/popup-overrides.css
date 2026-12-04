@@ -245,3 +245,5 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .capture-group > button:hover, .capture-group > button:focus-visible { box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent); }
 
 .icon-action:hover, .icon-action:focus-visible, [data-header-original]:hover, [data-header-original]:focus-visible {border-color:var(--accent)!important;background:var(--surface2)!important;}
+
+.token-primary{width:100%;margin-top:8px}.token-check>.token-input{display:block;width:100%;min-height:92px;margin-top:8px;padding:10px;font:14px/1.5 ui-monospace,monospace;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:8px}.token-check>.text-action,.token-explore .text-action{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:8px}.token-check>.review-note{display:block}.token-check .reference-manage{margin-top:12px}
