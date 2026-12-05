@@ -27,14 +27,14 @@ try{
  await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"brand":"#ff0000"},"spacing":[8],"radii":[4]}');
  await fixture.bringToFront();
  await popup.getByRole('button',{name:'Continue',exact:true}).evaluate(button=>button.click());
- await popup.getByRole('button',{name:'Check page',exact:true}).waitFor();
+ await popup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  assert.equal(await popup.locator('.reference-steps').count(),0);
  await fixture.bringToFront();
- await popup.getByRole('button',{name:'Check page',exact:true}).evaluate(button=>button.click());
+ await popup.getByRole('button',{name:'Compare with this page',exact:true}).evaluate(button=>button.click());
  await popup.locator('.token-results').waitFor();
  assert(await popup.locator('.token-results .value-category').count()>0);
  assert.equal(await popup.locator('.token-results details[open]').count(),0);
- await popup.getByRole('button',{name:'View page styles',exact:true}).click();
+
 
  const styles=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-styles:'))?.[1]);
  const opened=await worker.evaluate(async values=>chrome.tabs.sendMessage(values.tabId,{type:'showTokenVariables',url:values.url,documentId:values.documentId,graph:values.tokenGraph}),styles);assert(opened.opened);

@@ -277,3 +277,10 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .token-result-list .page-value{display:flex;align-items:center;gap:8px;width:100%;padding:10px 8px;border-radius:8px}
 .token-result-list .page-value small{margin-left:auto;font-size:12px;color:var(--muted)}
 .result-swatch{display:block;width:18px;height:18px;border:1px solid var(--border);border-radius:4px;flex-shrink:0}
+
+.reference-tools .icon-action{position:relative}
+.control-tooltip{position:absolute;right:0;bottom:calc(100% + 8px);padding:6px 8px;border:1px solid var(--border);background:var(--text);color:var(--bg);border-radius:6px;max-width:220px;width:max-content;font-size:12px;line-height:1.4;pointer-events:none;visibility:hidden;z-index:60}
+.icon-action:hover>.control-tooltip,.icon-action:focus-visible>.control-tooltip{visibility:visible}
+.reference-site{display:block;color:var(--muted);font-size:12px;margin-bottom:12px}
+.reference-values{padding:10px 0;font-size:14px}.reference-values>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:140px;overflow:auto}
+.reference-values span{padding:3px 6px;border-radius:4px;background:var(--surface2);font-size:12px}

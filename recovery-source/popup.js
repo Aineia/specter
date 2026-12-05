@@ -5808,6 +5808,18 @@ function cd() {
   De.useLayoutEffect(()=>{const role=pendingHeaderFocus.current;if(!role)return;pendingHeaderFocus.current=null;const selector=compactHeader?'[data-compact-control="'+role+'"]':role==='inspect'?'.inspect-action':'[data-header-original="'+role+'"]';document.querySelector(selector)?.focus({preventScroll:true});},[compactHeader]);
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{if(tab?.id)return chrome.tabs.sendMessage(tab.id,{type:'popupOpened'});}).catch(()=>{});},[]);
   const [activeSite, setActiveSite] = De.useState("");
+  De.useEffect(()=>{
+    const dismiss=async event=>{
+      if(event.key!=='Escape')return;
+      q(false);te(false);
+      await bf({heatmap:false,a11y:false,inspectEnabled:false});
+      const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
+      if(tab?.id)await chrome.tabs.sendMessage(tab.id,{type:'popupOpened'}).catch(()=>{});
+    };
+    document.addEventListener('keydown',dismiss,true);
+    return()=>document.removeEventListener('keydown',dismiss,true);
+  },[]);
+
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>setActiveSite(tab?.url||"")).catch(()=>{});},[]);
   const [reviewResult, setReviewResult] = De.useState(null), [reviewBusy, setReviewBusy] = De.useState(false), [reviewError, setReviewError] = De.useState("");
   De.useEffect(() => { restoreInterfaceScan(chrome).then(setReviewResult).catch(() => {}); }, []);
@@ -6049,7 +6061,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         }
         setTokenReport({differences,source});
       }
-      setReferenceSetup(null);await bf({heatmap:false});C(await bf({heatmap:true,heatmapOrigin:new URL(activeSite).origin}));
+      setReferenceSetup(null);C(await bf({heatmap:false}));
     }catch{R('Could not check this page. Refresh it and try again.');}
     finally{setTokenChecking(false);}
   };
@@ -6109,9 +6121,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   ]});
   const referenceReady=baselineState==='ready';
   const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
-  const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:c.jsx(Icon,{name})});
+  const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:[c.jsx(Icon,{name}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:label})]});
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsx('strong',{children:referenceReady?'Saved for '+new URL(activeSite).host:tokenMode==='explore'?'Review page values':'Import your tokens'}),
+    c.jsx('strong',{children:referenceReady?'Your reference':tokenMode==='explore'?'Review page values':'Import your tokens'}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
       tokenMode==='explore'&&pageValues?tokenIcon('check',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
@@ -6144,17 +6156,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       referenceActions,
       !referenceReady?c.jsx('button',{className:'text-action',onClick:()=>setReferenceSetup(null),children:'Back'}):null,
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
-        c.jsx('p',{className:'review-note',children:referenceCounts}),
-        c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':'Check page']}),
+        c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),
+        c.jsxs('details',{className:'value-category',children:[c.jsxs('summary',{children:['Saved styles',c.jsx(Icon,{name:'chevron-down'})]}),...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
+        c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}),
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
-        v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null,
-        c.jsx('button',{className:'text-action',onClick:()=>selectReference('explore'),children:'View page styles'})
+        v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null
       ]}):cleanPanel
     ]})
   ]});
   const locateHealth=async(nodes,title,options={})=>{
     const source=options.source||k||reviewResult;
-    try{const result=await chrome.tabs.sendMessage(source.tabId,{type:"showReviewFinding",nodes,title,kind:options.kind,total:options.total,url:source.url,documentId:source.documentId},{frameId:source.frameId||0});if(result?.error)U(result.error);else if(!result?.matched)U("Refresh the page and re-scan before locating elements.");else window.close();}catch{U("Refresh the page and re-scan before locating elements.");}
+    try{C(await bf({heatmap:false}));const result=await chrome.tabs.sendMessage(source.tabId,{type:"showReviewFinding",nodes,title,kind:options.kind,total:options.total,url:source.url,documentId:source.documentId},{frameId:source.frameId||0});if(result?.error)U(result.error);else if(!result?.matched)U("Refresh the page and re-scan before locating elements.");else window.close();}catch{U("Refresh the page and re-scan before locating elements.");}
   };
   const healthBody=k&&!k.error?c.jsxs("div",{className:"health-results",children:[
     c.jsxs("dl",{className:"health-metrics",children:[{name:"Load",value:k.loadMs,kind:"load"},{name:"LCP",value:k.lcpMs,kind:"lcp"},{name:"CLS",value:k.cls},{name:"Requests",value:k.requests},{name:k.weightPartial?"Measured transfer (partial)":"Measured transfer",text:k.weightKb+" KB"}].map(metric=>c.jsxs("div",{children:[c.jsx("dt",{children:metric.name}),c.jsxs("dd",{children:[metric.kind&&c.jsx(TimingDots,{value:metric.value,kind:metric.kind}),metric.text||(metric.value==null?"Not measured":metric.value+(metric.kind?" ms":""))]})]},metric.name))}),

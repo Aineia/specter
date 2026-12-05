@@ -1057,7 +1057,7 @@ var content = (function() {
       finally { je = false; }
     }
     const frameCaptures = new Map();
-    const findingOverlay=installFindingOverlay(() => { accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
+    const findingOverlay=installFindingOverlay(() => { U=false;Kt(false);chrome.storage.local.set({settings:{...d,heatmap:false}}).catch(()=>{}); accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});p || _e(); ft(); return p.shadowRoot; });
     const tokenViewer=installTokenViewer(()=>{accessibilityOverlay.hide();ne=false;stopInspect({a11y:false});},()=>d?.theme,message=>{const result=findingOverlay.show(message);if(result?.error)it(result.error);});
     registerSelectionCleanup(()=>{findingOverlay.clear();tokenViewer.clear();});
     try {
@@ -1460,6 +1460,11 @@ var content = (function() {
       a = false, r = false, u = null, fe = false, K = false, k = false, A = L = null, oe = false, re.length = 0, Te && Me && (Me.style.display = "none", Te = false), ye && (ye = false, le && (le.innerHTML = "")), ce && (ce.innerHTML = ""), document.removeEventListener("mousemove", en, true), document.removeEventListener("keydown", ln, true), document.removeEventListener("keyup", tn, true), document.removeEventListener("mousedown", cn, true), document.removeEventListener("click", dn, true), window.removeEventListener("scroll", rt, true), window.removeEventListener("resize", rt, true), fo();
     }
     function suspendTools(){elementCaptureAbort?.abort();cancelPicker();cancelCapture();U&&Kt(false);U=false;ne&&Qt(false);ne=false;ho();}
+    document.addEventListener('keydown',event=>{
+      if(event.key!=='Escape')return;
+      U=false;Kt(false);cancelPicker();cancelSelection();accessibilityOverlay.hide();ne=false;
+      stopInspect({heatmap:false,a11y:false});
+    },true);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTools();else pn(false);});
     async function pn(e = true) {
       if(document.hidden){suspendTools();return;}
