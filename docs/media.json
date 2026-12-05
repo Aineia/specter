@@ -22,7 +22,7 @@
     "type": "video",
     "poster": "assets/media/colour-picker-poster.jpg",
     "alt": "Picking a colour and exploring nearby samples",
-    "caption": "Space: pause · 0: copy main colour · 1–4: copy nearby colours",
+    "caption": "Space: pause \u00b7 0: copy main colour \u00b7 1\u20134: copy nearby colours",
     "width": 1920,
     "height": 1070
   },
@@ -79,5 +79,14 @@
     "caption": "",
     "width": 1920,
     "height": 1066
+  },
+  "page-tokens": {
+    "src": "assets/media/tokens.webm",
+    "type": "video",
+    "poster": "assets/media/tokens-poster.jpg",
+    "alt": "Saving page tokens as a reference and comparing a page against them",
+    "caption": "",
+    "width": 1920,
+    "height": 1070
   }
 }

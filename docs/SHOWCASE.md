@@ -25,9 +25,9 @@ controls, play inline, preload metadata only, and do not autoplay. `poster` and
 An empty `src` leaves the placeholder visible; a failed media load restores it.
 
 Slots: `inspect`, `images`, `image-palette`, `svg-markup`, `svg-icon`, `colours`,
-`tokens`, `screenshots`, `health`.
+`tokens`, `page-tokens`, `screenshots`, `health`.
 
-Nine edited recordings are supplied as VP9 WebM (30fps, up to 1920px wide), with
+Ten edited recordings are supplied as VP9 WebM (30fps, up to 1920px wide), with
 posters. Inspect is the first section’s recording. Colour picking and image palettes share the Colours section. Image downloads
 and both SVG clips share Images & SVG, directly after Colours. Videos within
 each section use an equal-width grid that stacks on mobile. Starting a recording pauses
@@ -46,7 +46,8 @@ For repeatable performance and token recordings, see [the local recording guide]
 It is a local QA fixture, not a public interactive demo.
 
 Interface review and token checking share one section without an empty audit-video placeholder, with the original `#tokens`
-deep link retained. The matching-token and page-health recordings are configured
+deep link retained. The new tokens.mov recording shows page references alongside the imported-token
+recording in a two-column grid. The token and page-health recordings are configured
 through the existing `tokens` and `health` media slots.
 
 ## Maintain the page
