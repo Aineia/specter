@@ -44,7 +44,7 @@ function activate(id){
 }
 function updateSection(){
   pending=0;if(navigationTarget){activate(navigationTarget);return;}let current=sections[0];
-  const boundary=(smallScreen.matches?64:72)+70;
+  const boundary=(parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)||0)+70;
   for(const section of sections){if(section.getBoundingClientRect().top<=boundary)current=section;}
   if(scrollY+innerHeight>=document.documentElement.scrollHeight-2)current=sections.at(-1);
   if(current)activate(current.id);
