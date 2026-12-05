@@ -213,3 +213,16 @@ var background = (function() {
   return F;
 })();
 background;
+
+// Reopen the browser action from the on-page reviewer.
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type!=='openSpecterPanel')return;
+  (async()=>{
+    try{
+      if(!chrome.action?.openPopup)throw new Error('Open Specter from the browser toolbar.');
+      await chrome.action.openPopup();
+      reply({opened:true});
+    }catch{reply({opened:false,error:'Click the Specter icon in your browser toolbar to return.'});}
+  })();
+  return true;
+});
