@@ -5490,6 +5490,28 @@ async function bf(v) {
 function referenceFingerprint(reference){
   return JSON.stringify([Object.entries(reference.colors||{}).sort(([a],[b])=>a.localeCompare(b)),reference.fontSizes,reference.spacing,reference.radii,Object.entries(reference.baseline||{}).sort(([a],[b])=>a.localeCompare(b))]);
 }
+function referenceChoiceKey(reference){
+  return JSON.stringify([reference.baseline?.sourceOrigin||reference.baseline?.origin,reference.baseline?.name,Object.entries(reference.colors||{}).sort(),reference.fontSizes,reference.spacing,reference.radii]);
+}
+function ReferenceMenu({references,current,onSelect,disabled=false,initial=false,onManage}){
+  const [open,setOpen]=De.useState(false),root=De.useRef(null),trigger=De.useRef(null);
+  De.useEffect(()=>{
+    const dismiss=event=>{if(!root.current?.contains(event.target))setOpen(false);};
+    document.addEventListener('pointerdown',dismiss);return()=>document.removeEventListener('pointerdown',dismiss);
+  },[]);
+  const focusOption=direction=>{const options=[...root.current.querySelectorAll('[role=option]')];const index=options.indexOf(document.activeElement);options[index<0?(direction>0?0:options.length-1):(index+direction+options.length)%options.length]?.focus();};
+  return c.jsxs('div',{className:'reference-menu',ref:root,onKeyDown:event=>{
+    if(event.key==='Escape'){setOpen(false);trigger.current?.focus();}
+    if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();if(!open){setOpen(true);requestAnimationFrame(()=>focusOption(event.key==='ArrowDown'?1:-1));}else focusOption(event.key==='ArrowDown'?1:-1);}
+  },children:[
+    c.jsxs('button',{ref:trigger,type:'button',role:'combobox','aria-label':'Choose saved reference','aria-expanded':open,'aria-haspopup':'listbox',disabled:disabled||!references.length,className:initial?'action action-secondary reference-menu-trigger':'reference-menu-trigger',onClick:()=>setOpen(value=>!value),children:[initial?c.jsx(Icon,{name:'braces'}):null,c.jsx('span',{children:initial?'Use saved reference':current?.baseline?.name||'Choose reference'}),c.jsx(Icon,{name:'chevron-down',size:14})]}),
+    open?c.jsx('div',{className:'reference-menu-options',role:'listbox','aria-label':'Saved references',children:references.map(reference=>{
+      const selected=current&&referenceChoiceKey(current)===referenceChoiceKey(reference);
+      const source=reference.baseline.sourceOrigin||reference.baseline.origin;
+      return c.jsxs('button',{type:'button',role:'option','aria-selected':!!selected,className:'reference-menu-option',onClick:()=>{setOpen(false);trigger.current?.focus();onSelect(reference);},children:[c.jsxs('span',{children:[c.jsx('strong',{children:reference.baseline.name||new URL(source).host}),c.jsx('small',{children:new URL(source).host})]}),selected?c.jsx(Icon,{name:'check',size:14}):null]},referenceChoiceKey(reference));
+    }).concat(onManage?[c.jsx('button',{type:'button',role:'option','aria-selected':false,className:'reference-menu-option',onClick:()=>{setOpen(false);onManage();},children:'Manage saved references'},'manage')]:[])}):null
+  ]});
+}
 async function currentOrigin() {
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   try { const url=new URL(tab?.url); return /^https?:$/.test(url.protocol)?url.origin:null; } catch { return null; }
@@ -6201,7 +6223,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       await Di(saved);L(saved);setReferenceName(saved.baseline.name||'');setTokenReport(null);setReferenceSetup(null);chooseTokenMode('check');R('');
     }catch(error){R(error.message||'Could not apply this reference. Reopen Specter on the target page.');}
   };
-  const availableReferences=savedReferences.filter(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin);
+  const uniqueReferences=[...new Map([...savedReferences,...(d?.baseline?.approved?[d]:[])].map(reference=>[referenceChoiceKey(reference),reference])).values()];
+  const availableReferences=uniqueReferences.filter(reference=>!d?.baseline||referenceChoiceKey(reference)!==referenceChoiceKey(d));
   const deleteSavedReference=async reference=>{
     const remove=async()=>{
     const origin=reference.baseline.origin;
@@ -6218,14 +6241,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     };
     return navigator.locks?.request?navigator.locks.request('specter-references',remove):remove();
   };
-  const referenceSelector=c.jsxs('div',{className:'reference-select-wrap',children:[c.jsx('select',{
-    className:'reference-selector','aria-label':'Choose saved reference',disabled:tokenChecking,value:referenceReady?'current':'',
-    onChange:event=>{const reference=availableReferences.find(item=>item.baseline.origin===event.target.value);if(reference)applySavedReference(reference);},
-    children:[c.jsx('option',{value:referenceReady?'current':'',children:referenceReady?d.baseline.name||new URL(activeSite).host:'Choose saved reference'}),...availableReferences.map(reference=>c.jsx('option',{value:reference.baseline.origin,children:(reference.baseline.name||new URL(reference.baseline.origin).host)+' · '+new URL(reference.baseline.origin).host},reference.baseline.origin))]
-  }),c.jsx(Icon,{name:"chevron-down",size:14,className:"reference-select-chevron"})]});
-  const savedReferencePicker=!referenceReady&&availableReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
+  const referenceSelector=c.jsx(ReferenceMenu,{references:uniqueReferences,current:referenceReady?d:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking});
+  const savedReferencePicker=!referenceReady&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[referenceReady?null:c.jsx('strong',{children:'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
+    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[referenceReady?null:c.jsx('strong',{children:'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:'Your reference'}):null]})]}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
@@ -6236,12 +6255,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     ]})
   ]});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
+    j&&!referenceReady&&!referenceSetup?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
 
 
     !referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-routes',children:[
       c.jsxs('button',{className:'action action-secondary',onClick:()=>selectReference('check'),children:[c.jsx(Icon,{name:'file-input'}),'Paste tokens']}),
+      c.jsx('span',{className:'reference-or',children:'or'}),
       c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),'Read this page']}),
-      c.jsxs('button',{className:'action action-secondary',disabled:!availableReferences.length,title:availableReferences.length?'Choose a saved reference':'No saved references yet',onClick:()=>setReferenceSetup('saved'),children:[c.jsx(Icon,{name:'braces'}),'Use saved reference']})
+      uniqueReferences.length?c.jsx('span',{className:'reference-or',children:'or'}):null,
+      uniqueReferences.length?c.jsx(ReferenceMenu,{references:uniqueReferences,current:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking,initial:true}):null
     ]}):referenceSetup==='saved'?c.jsxs('div',{children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,savedReferencePicker]}):referenceSetup==='check'?c.jsxs('div',{className:'reference-options',children:[tokenIcon('arrow-left','Back',()=>{setReferenceSetup(null);_('');}),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
       c.jsx('input',{'aria-label':'Reference name',className:'reference-name',placeholder:'Reference name (optional)',maxLength:80,value:referenceName,onChange:event=>setReferenceName(event.target.value)}),
       c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
@@ -6354,7 +6376,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),
     T ? clone(notice, { children: T }) : null,
     c.jsxs("section", { className: "tool-card tokens-section", "aria-label": "Design tokens", children: [
-      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?"Compare":"Design tokens" }),referenceReady?referenceSelector:null] }),
+      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?'Tokens from '+new URL(d.baseline.sourceOrigin||d.baseline.origin).host:'Design tokens' }),referenceReady?referenceSelector:null] }),
       tokenContent
     ] }),
     card("Page health", healthAction, healthBody),

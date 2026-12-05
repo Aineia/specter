@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Add direct custom saved-reference selection with keyboard navigation, deduplicate identical site copies in the chooser, and show token source sites in the section title.
+
 - Split reference setup into Paste, Read page and Use saved reference routes. Separate reference deletion from token viewing and share Scan button hover styling across page actions.
 
 - Preserve comparison sessions across popup reopen, refresh saved references live, serialize reference mutations and reject stale/invalid page reads.
