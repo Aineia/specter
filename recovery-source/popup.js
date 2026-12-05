@@ -6189,9 +6189,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const downloadReview = (format) => {
     if (!reviewResult) return;
     const url = new URL(reviewResult.url); url.search = ""; url.hash = "";
-    const safe = { ...reviewResult, url: url.href, pageURL: undefined, fonts: reviewResult.fonts.map(({family,count})=>({family,count})) };
+    const safe = { ...reviewResult, reportSchema:2, url: url.href, pageURL: undefined,
+      scopeNote:'Automated checks on the rendered page. Review findings in context. This report does not establish full WCAG conformance.',
+      manualChecks:['Complete key journeys with a keyboard and verify visible focus.','Check reading and focus order with a screen reader.','Verify text resizing to 200% and responsive reflow.','Review alternative text meaning, error messages and dynamic announcements.'],
+      developerInstructions:'Fix each reported element using the evidence and suggested action. Verify the selector against the current DOM. Preserve intended component roles and states. Re-run checks after changes.',
+      findings:reviewResult.findings.map(f=>({...f,category:findingGroup(f),suggestedFix:findingAdvice(f)})),
+      fonts: reviewResult.fonts.map(({family,count})=>({family,count})) };
     const markdown = ["# Specter interface review", url.href, reviewResult.scope + " · " + reviewResult.width + " × " + reviewResult.height, new Date(reviewResult.scannedAt).toISOString(), "", ...reviewResult.findings.map(f => "## " + f.title + "\n" + f.confidence + "\nActual: " + f.actual + "\nExpected/common: " + f.expected + "\nElement: `" + f.nodes[0].selector + "`\n")].join("\n");
-    Ye(format === "json" ? JSON.stringify(safe,null,2) : markdown, format === "json" ? "specter-review.json" : "specter-review.md", format === "json" ? "application/json" : "text/markdown");
+    Ye(format === "json" ? JSON.stringify(safe,null,2) : [markdown,safe.scopeNote,safe.developerInstructions,"## Fix guidance",...safe.findings.map(f=>"### "+f.title+"\n"+f.nodes.map(node=>"Element: "+node.selector).join("\n")+"\n"+f.suggestedFix+"\nWCAG: "+(f.criterion||"Contextual review")),"## Manual checks",...safe.manualChecks.map(check=>"- "+check)].join("\n\n"), format === "json" ? "specter-review.json" : "specter-review.md", format === "json" ? "application/json" : "text/markdown");
   };
   const headerControls = header.props.children[1];
   const cleanHeader = clone(header, {children:[header.props.children[0],clone(headerControls,{children:headerControls.props.children.map((child,index)=>Hf.isValidElement(child) && child.props.title === "Settings" ? clone(child,{key:index,"data-header-original":"settings",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,"data-settings-trigger":compactHeader?undefined:"",children:c.jsx(Icon,{name:"settings"})}) : Hf.isValidElement(child) && child.props.title === "Keyboard shortcuts" ? clone(child,{key:index,"data-header-original":"shortcuts",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,title:compactHeader?undefined:"Keyboard shortcuts",children:c.jsx(Icon,{name:"keyboard"})}) : child)})]});
@@ -6239,8 +6244,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     card("Page health", healthAction, healthBody),
     c.jsxs("section", { className: "tool-card review-section", "aria-label": "Design review", children: [
       c.jsx("h2", { children: "Design review" }),
-      c.jsxs("button",{className:"action action-primary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Re-run audit":"Run audit"]}),
-      clone(review[0], { onClick:()=>z({a11y:!v.a11y,inspectEnabled:false}), className: "review-overlay-action", role: "switch", "aria-checked": v.a11y, title:"Show heading structure and accessibility markers", style: undefined, children:[c.jsx(Icon,{name:"accessibility"}),"Accessibility overlay"] }),
+      c.jsxs("button",{className:"action action-primary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Check again":"Check this page"]}),
+
       reviewError && c.jsx("p",{role:"alert",className:"review-error",children:reviewError}), reviewBody
     ] }), footer
   ] });

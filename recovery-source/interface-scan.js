@@ -77,6 +77,30 @@ export function scanInterface(config = {}) {
       if (!name) add({ type: 'accessibility', property: 'accessible-name', title: 'Control has no accessible name', actual: 'No name found', expected: 'A descriptive accessible name', confidence: 'Check', nodes: [ref] });
     }
     if (el.tagName === 'IMG' && !el.hasAttribute('alt')) add({ type: 'accessibility', property: 'alt', title: 'Image has no alt attribute', actual: 'Missing alt', expected: 'Describe the image, or alt="" if decorative', confidence: 'Check', nodes: [ref] });
+
+    const issue=(property,title,actual,expected,criterion,type='accessibility')=>add({type,property,title,actual,expected,criterion,confidence:type==='readability'?'Review':'Detected',nodes:[ref]});
+    if(ownText && parseFloat(cs.fontSize)<10 && parseFloat(cs.fontSize)>0)
+      issue('small-text','Very small text',cs.fontSize,'Review readability at this size',null,'readability');
+    if(ownText && !el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"]')){
+      const foreground=rgb(cs.color),background=backdrop(el);
+      if(foreground?.[3]===1&&background){
+        const ratio=contrast(foreground,background),minimum=parseFloat(cs.fontSize)>=24||(parseFloat(cs.fontSize)>=18.6667&&parseFloat(cs.fontWeight)>=700)?3:4.5;
+        if(ratio<minimum)issue('contrast','Text contrast is too low',ratio.toFixed(2)+':1',minimum+':1 or higher','1.4.3');
+      }
+    }
+    if(el.matches('input:not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=image]),select,textarea')){
+      const referenced=(el.getAttribute('aria-labelledby')||'').trim().split(/\s+/).some(id=>document.getElementById(id)?.textContent?.trim());
+      if(!el.getAttribute('aria-label')?.trim()&&!referenced&&![...el.labels||[]].some(label=>label.textContent.trim())&&!el.getAttribute('title')?.trim())
+        issue('form-label','Form field has no label','No label found','A descriptive field label','3.3.2');
+    }
+    if(el.tagName==='INPUT'&&el.type==='image'&&!el.alt?.trim()&&!el.getAttribute('aria-label')?.trim())
+      issue('image-button-name','Image button has no name','No name found','A descriptive button name','4.1.2');
+    if(el.tagName==='IFRAME'&&!el.title?.trim()&&!el.getAttribute('aria-label')?.trim())
+      issue('frame-title','Frame has no title','No title found','A title describing the embedded content','4.1.2');
+    if(el.matches('h1,h2,h3,h4,h5,h6,[role=heading]')&&!el.textContent?.trim()&&!el.getAttribute('aria-label')?.trim()&&!el.getAttribute('aria-labelledby')?.trim())
+      issue('empty-heading','Heading is empty','No heading text','A heading describing its section','2.4.6');
+    const invalidReferences=['aria-labelledby','aria-describedby'].flatMap(attribute=>(el.getAttribute(attribute)||'').trim().split(/\s+/).filter(id=>id&&!document.getElementById(id)).map(id=>attribute+' → '+id));
+    if(invalidReferences.length)issue('aria-reference','Accessibility reference is missing',invalidReferences.join(', '),'Existing element IDs','1.3.1');
     const classes = [...el.classList].filter(x => !x.startsWith('specter')).sort();
     if (!classes.length) continue;
     const key = [el.tagName, classes.join('.'), el.getAttribute('data-variant') || '', el.getAttribute('data-size') || '', el.matches(':disabled'), el.getAttribute('aria-pressed') || ''].join('|');
@@ -84,6 +108,10 @@ export function scanInterface(config = {}) {
     group.push({ ref, backdrop:backdrop(el), foreground:rgb(cs.color), textOnly:ownText&&!el.children.length, bold:parseFloat(cs.fontWeight)>=700, minimumContrast:parseFloat(cs.fontSize)>=24||(parseFloat(cs.fontSize)>=18.6667&&parseFloat(cs.fontWeight)>=700)?3:4.5, values: { padding: [cs.paddingTop, cs.paddingRight, cs.paddingBottom, cs.paddingLeft].join(' '), 'font-size': cs.fontSize, color: cs.color, background: cs.backgroundColor, radius: cs.borderRadius } });
     groups.set(key, group);
   }
+
+  const documentIssue=(property,title,actual,expected,criterion)=>add({type:'accessibility',property,title,actual,expected,criterion,confidence:'Detected',nodes:[nodeRef(document.body)]});
+  if(!document.documentElement.lang.trim())documentIssue('document-language','Page language is missing','No lang attribute','Set the page language on <html>','3.1.1');
+  if(!document.title.trim())documentIssue('document-title','Page title is missing','Empty title','A title describing this page','2.4.2');
   for (const group of groups.values()) {
     if (group.length < 3) continue;
     for (const property of ['padding', 'font-size', 'color', 'background', 'radius']) {

@@ -5,6 +5,18 @@ export function displayFindingValue(property,value) {
   return top===bottom&&right===left?(top===right?top:top+' '+right):right===left?top+' '+right+' '+bottom:value;
 }
 export function findingAdvice(finding) {
+  const guidance={
+    'small-text':'This text may be difficult to read. Increase important text and verify zoom and responsive layouts. WCAG does not set a universal minimum font size.',
+    contrast:'Increase foreground/background contrast to the stated ratio. Verify the actual background and interactive states before changing colours.',
+    'form-label':'Associate a visible label with the field using label[for] and a matching input id, or a wrapping label. Preserve any existing accessible description.',
+    'image-button-name':'Give the image button an alt attribute describing its action, or provide an accessible name.',
+    'frame-title':'Add a concise title to the iframe describing its content.',
+    'empty-heading':'Add meaningful heading text or remove the empty heading if it has no purpose.',
+    'aria-reference':'Correct the referenced IDs or add the intended label/description elements. Preserve their meaning.',
+    'document-language':'Set the correct language code on the html element, for example lang="en" for English.',
+    'document-title':'Add a unique, descriptive title for this page.'
+  };
+  if(guidance[finding.property])return guidance[finding.property];
   if (finding.property === 'alt') return 'Add a short image description. If the image is only decoration, use alt="".';
   if (finding.property === 'accessible-name') return 'Give this control a clear name using visible text or an aria-label that explains its action.';
   if (finding.property === 'font-size') return 'Match sizes only when the text has the same job.';
@@ -25,8 +37,8 @@ export function calloutPosition(anchor, width, height, viewportWidth, viewportHe
   return { left, top, side, arrow: Math.max(16, Math.min(width - 16, anchor.left + anchor.width / 2 - left)) };
 }
 
-export const findingGroup=f=>f.type==='accessibility'?'Accessibility':['color','background'].includes(f.property)?'Colours':f.property==='font-size'?'Typography':f.property==='padding'?'Spacing':'Corners';
-export const findingTitle=f=>({color:'Text colour',background:'Background','font-size':'Text size',padding:'Padding',radius:'Corner radius',alt:'Image description','accessible-name':'Control name'}[f.property]||f.property);
-export const reviewItem=f=>({id:f.id,group:findingGroup(f),title:findingTitle(f),property:f.property,actual:f.actual,expected:f.expected,advice:findingAdvice(f),nodes:f.nodes});
+export const findingGroup=f=>f.type==='accessibility'?'Accessibility':f.type==='readability'?'Readability':['color','background'].includes(f.property)?'Colours':f.property==='font-size'?'Typography':f.property==='padding'?'Spacing':'Corners';
+export const findingTitle=f=>({color:'Text colour',background:'Background','font-size':'Text size',padding:'Padding',radius:'Corner radius',alt:'Image description','accessible-name':'Control name'}[f.property]||f.title||f.property);
+export const reviewItem=f=>({id:f.id,group:findingGroup(f),title:findingTitle(f),property:f.property,criterion:f.criterion,actual:f.actual,expected:f.expected,advice:findingAdvice(f),nodes:f.nodes});
 
 export const reviewSequence=findings=>Object.values(findings.reduce((groups,finding)=>{(groups[findingGroup(finding)]||=[]).push(reviewItem(finding));return groups;},{})).flat();
