@@ -2,30 +2,11 @@
 
 Created and maintained by **[Enea Papa](https://eneapapa.com)**.
 
-Check how a website is built, find inconsistent styles, and see where they
-appear on the page.
+A closer look at any website. Inspect the spacing, pick a colour, save an image,
+or find the styles that don't quite match.
 
-Specter is a browser extension for designers and frontend developers. Point at
-an element to inspect its spacing, type and colours. Scan the interface for
-possible inconsistencies, click a finding to locate it, then re-scan after a fix
-to see what changed.
-
-## What it does
-
-- Inspects elements, spacing, typography, colours and layout.
-- Finds possible differences between matching components.
-- Keeps scan results when you close and reopen the popup.
-- Browses findings by category on the page, with guidance and next/previous controls.
-- Maps headings and missing labels with explanations and explicit dismissal.
-- Highlights text using a selected font family.
-- Explores page colours, text sizes, spacing and corners; select a value to locate it.
-- Shows readable CSS property names and their declared variable references.
-- Checks solid colours, text sizes, positive pixel spacing and corner radii against a reference saved for the current site. Save up to four site references, reuse one explicitly on another site, or delete one using its trash action. Import CSS or JSON, or explore a trusted page and choose **Save as this site’s reference**. A value match alone does not establish which semantic CSS variable supplied it.
-- Picks colours, including nearby swatches, and takes page or preview screenshots.
-- Downloads findings as Markdown or JSON.
-
-The checks help you investigate a page. They don't prove that every difference
-is a bug or that a site passes an accessibility standard.
+Built for designers and frontend developers who care about the details.
+Free, open source, and made to be useful without an account.
 
 ## Install Specter
 
@@ -43,6 +24,29 @@ is a separate, already-published build.
 
 [Release highlights](RELEASES.md) · [All published downloads](https://github.com/Aineia/specter/releases) ·
 [Full changelog](CHANGELOG.md) · [Report a bug](https://github.com/Aineia/specter/issues/new/choose)
+
+## What you can do
+
+- Inspect spacing, type, colours and layout. Copy CSS or Tailwind classes.
+- Pick a colour, explore nearby shades, or copy a palette from an image.
+- Save original images, export WebP, copy SVG markup and capture screenshots.
+- Paste your design tokens or save a page as a reference. Find values that differ.
+- Review accessibility and style inconsistencies, then jump to each finding.
+- Export a Markdown or JSON report for whoever is fixing the page.
+
+Checks help you investigate; they don't establish full accessibility compliance.
+
+## Help make it better
+
+Specter is a small project, and there's room to make it much better. Try it on
+something you're building. Tell us where it gets in your way. Fix a bug, improve
+a label, or help test a browser—those contributions all count.
+
+[Share an idea or report a bug](https://github.com/Aineia/specter/issues/new/choose) ·
+[Pick up an issue](https://github.com/Aineia/specter/issues) ·
+[Contribute](CONTRIBUTING.md)
+
+No GitHub account? [Email Enea](mailto:revonatio@gmail.com?subject=Specter%20feedback).
 
 ## Try it locally
 
