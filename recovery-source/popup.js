@@ -5804,7 +5804,7 @@ function cd() {
   De.useEffect(()=>{chrome.storage.local.get('specter-token-mode').then(saved=>{if(['explore','check'].includes(saved['specter-token-mode']))setTokenMode(saved['specter-token-mode']);}).catch(()=>{});},[]);
   const [compactHeader,setCompactHeader]=De.useState(false);
   const pendingHeaderFocus=De.useRef(null);
-  De.useEffect(()=>{let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const compact=window.scrollY>108,active=document.activeElement;if(compact&&active?.dataset.headerOriginal)pendingHeaderFocus.current=active.dataset.headerOriginal;else if(!compact&&active?.dataset.compactControl)pendingHeaderFocus.current=active.dataset.compactControl;setCompactHeader(compact);});};window.addEventListener("scroll",update,{passive:true});update();return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",update);};},[]);
+  De.useEffect(()=>{let frame;const update=()=>{cancelAnimationFrame(frame);frame=requestAnimationFrame(()=>{const inspect=document.querySelector('.inspect-action');const compact=inspect?inspect.getBoundingClientRect().bottom<=0:window.scrollY>180,active=document.activeElement;if(compact&&active?.dataset.headerOriginal)pendingHeaderFocus.current=active.dataset.headerOriginal;else if(!compact&&active?.dataset.compactControl)pendingHeaderFocus.current=active.dataset.compactControl;setCompactHeader(compact);});};window.addEventListener("scroll",update,{passive:true});update();return()=>{cancelAnimationFrame(frame);window.removeEventListener("scroll",update);};},[]);
   De.useLayoutEffect(()=>{const role=pendingHeaderFocus.current;if(!role)return;pendingHeaderFocus.current=null;const selector=compactHeader?'[data-compact-control="'+role+'"]':role==='inspect'?'.inspect-action':'[data-header-original="'+role+'"]';document.querySelector(selector)?.focus({preventScroll:true});},[compactHeader]);
   De.useEffect(()=>{chrome.tabs.query({active:true,currentWindow:true}).then(([tab])=>{if(tab?.id)return chrome.tabs.sendMessage(tab.id,{type:'popupOpened'});}).catch(()=>{});},[]);
   const [activeSite, setActiveSite] = De.useState("");
@@ -6115,15 +6115,18 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     return child;
   })});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
-    c.jsx('p',{className:'review-note',children:referenceReady?'Compare this page with the reference saved for this site.':'Choose the values this site should follow before checking for differences.'}),
-    c.jsxs('ol',{className:'reference-steps','aria-label':'Design system setup',children:['Choose reference','Review and save','Check page'].map((label,index)=>c.jsx('li',{'aria-current':(referenceReady?2:referenceSetup?1:0)===index?'step':undefined,children:label},label))}),
+
+    (referenceSetup||referenceReady)&&c.jsxs('ol',{className:'reference-steps','aria-label':'Design system setup',children:['Reference','Review','Results'].map((label,index)=>c.jsx('li',{'aria-current':(referenceReady?2:referenceSetup?1:0)===index?'step':undefined,children:label},label))}),
     !referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-options',children:[
-      c.jsxs('button',{className:'action action-secondary',onClick:()=>selectReference('check'),children:[c.jsx(Icon,{name:'file-input'}),'Import CSS or JSON']}),
-      c.jsxs('button',{className:'action action-secondary',onClick:()=>selectReference('explore'),children:[c.jsx(Icon,{name:'scan-line'}),'Use a trusted page']}),
-      c.jsx('p',{className:'review-note',children:'Use an existing page as a starting point, then save its values for this site.'})
+      c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
+      N.trim()?c.jsxs('div',{className:'reference-input-actions',children:[
+        c.jsx('button',{className:'text-action',onClick:()=>_(''),children:'Clear'}),
+        c.jsx('button',{className:'action action-primary',onClick:()=>selectReference('check'),children:'Continue'})
+      ]}):c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':'Read this page']})
+
     ]}):c.jsxs('div',{children:[
       referenceActions,
-      !referenceReady?c.jsx('button',{className:'text-action',onClick:()=>setReferenceSetup(null),children:'Change reference source'}):null,
+      !referenceReady?c.jsx('button',{className:'text-action',onClick:()=>setReferenceSetup(null),children:'Back'}):null,
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
         c.jsx('p',{className:'review-note',children:referenceCounts}),
         c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':'Check page']}),

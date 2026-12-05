@@ -18,9 +18,9 @@ try{
  const fixture=await context.newPage();await fixture.goto('http://127.0.0.1:'+server.address().port+'/fixture');
  const popup=await context.newPage();await popup.goto(extensionOrigin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();
  await fixture.bringToFront();
- await popup.getByRole('button',{name:'Use a trusted page',exact:true}).click();
+ await popup.getByRole('button',{name:'Read this page',exact:true}).click();
  assert.equal(await popup.getByRole('tab').count(),0);
- await popup.getByRole('button',{name:'Explore page styles',exact:true}).click();
+
  await popup.locator('.page-value').first().waitFor({state:'attached'});
  assert(await popup.locator('.page-value').count()>0);console.log('PASS native Edge: popup, permissions, scripting and page-value inventory.');
  const styles=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-styles:'))?.[1]);
