@@ -41,7 +41,7 @@ export const findingGroup=f=>{
   if(f.type==='readability')return 'Readability';
   if(f.type==='accessibility'){
     if(f.property==='contrast')return 'Contrast';
-    if(['accessible-name','form-label','image-button-name','aria-reference'].includes(f.property))return 'Names and labels';
+    if(['accessible-name','form-label','image-button-name','aria-reference'].includes(f.property))return 'Control labels';
     if(f.property==='alt')return 'Image descriptions';
     return 'Page structure';
   }

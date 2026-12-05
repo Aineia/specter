@@ -6029,7 +6029,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const healthAction = secondary(healthPanel.props.children[0].props.children[1], { disabled: le, "aria-busy": le, "aria-label": le ? "Scanning page health" : k?.error ? "Retry page health scan" : k ? "Re-scan page health" : "Scan page health", children: [c.jsx(Icon,{name:"scan-line"}),le ? "Scanning…" : k?.error ? "Try again" : k ? "Re-scan" : "Scan"] });
   const review = reviewPanel.props.children;
   const card = (title, action, body) => c.jsxs("section", { className: "tool-card", children: [
-    c.jsx("h2", { children: title }), c.jsx("div", { className: "center-action", children: action }), body
+    c.jsxs("div",{className:"tool-section-heading",children:[c.jsx("h2",{children:title}),action]}), body
   ] });
   const unsupportedColours=Object.values(d?.colors||{}).filter(value=>!opaqueColour(value)).length;
   const baselineState=referenceStatus(d,activeSite);
@@ -6203,7 +6203,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const cleanHeader = clone(header, {children:[header.props.children[0],clone(headerControls,{children:headerControls.props.children.map((child,index)=>Hf.isValidElement(child) && child.props.title === "Settings" ? clone(child,{key:index,"data-header-original":"settings",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,"data-settings-trigger":compactHeader?undefined:"",children:c.jsx(Icon,{name:"settings"})}) : Hf.isValidElement(child) && child.props.title === "Keyboard shortcuts" ? clone(child,{key:index,"data-header-original":"shortcuts",hidden:compactHeader,style:{...child.props.style,display:compactHeader?"none":undefined},tabIndex:compactHeader?-1:0,title:compactHeader?undefined:"Keyboard shortcuts",children:c.jsx(Icon,{name:"keyboard"})}) : child)})]});
   const groupFor=findingGroup;
   const propertyLabel={color:"Text colour",background:"Background", "font-size":"Text size",padding:"Padding",radius:"Corner radius",alt:"Image description","accessible-name":"Control name"};
-  const reviewCategories=['Contrast','Names and labels','Image descriptions','Page structure','Readability','Colours','Typography','Spacing','Corners'];
+  const reviewCategories=['Contrast','Control labels','Image descriptions','Page structure','Readability','Colours','Typography','Spacing','Corners'];
   const groupedFindings=reviewResult?reviewCategories.map(group=>{
     const items=reviewResult.findings.filter(f=>groupFor(f)===group);
     return [group,items,items.reduce((sum,item)=>sum+Math.max(1,item.nodes.length),0)];
@@ -6219,7 +6219,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     reviewResult.scopeNote && c.jsx("p",{className:"review-note",children:reviewResult.scopeNote}),
     reviewResult.limited && c.jsx("p",{className:"review-note",children:"Scan limit reached. Results cover part of this page."}),
 
-    c.jsx("div",{className:"finding-groups",children:groupedFindings.filter(([,items])=>items.length>0).map(([group,items,count],groupIndex)=>!count?c.jsxs("section",{className:"check-category-clear",children:[c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check'}),c.jsx("strong",{children:group}),c.jsx("small",{children:reviewResult.stale?"Re-check needed":!reviewResult.inspected?"Not checked":group==="Image descriptions"&&reviewResult.coverage?.images===0?"No images to check":group==="Names and labels"&&reviewResult.coverage?.controls===0?"No controls to check":group==="Readability"&&reviewResult.coverage?.textElements===0?"No text to check":reviewResult.limited?"No findings in scanned portion":group==='Contrast'&&reviewResult.coverage?.contrastSkipped?"Some backgrounds need review":"No issues detected"})]},group):c.jsxs(count>1?"details":"section",{className:"finding-group",...(count>1?{open:groupIndex===firstExpandable}:{}),children:[
+    c.jsx("div",{className:"finding-groups",children:groupedFindings.filter(([,items])=>items.length>0).map(([group,items,count],groupIndex)=>!count?c.jsxs("section",{className:"check-category-clear",children:[c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check'}),c.jsx("strong",{children:group}),c.jsx("small",{children:reviewResult.stale?"Re-check needed":!reviewResult.inspected?"Not checked":group==="Image descriptions"&&reviewResult.coverage?.images===0?"No images to check":group==="Control labels"&&reviewResult.coverage?.controls===0?"No controls to check":group==="Readability"&&reviewResult.coverage?.textElements===0?"No text to check":reviewResult.limited?"No findings in scanned portion":group==='Contrast'&&reviewResult.coverage?.contrastSkipped?"Some backgrounds need review":"No issues detected"})]},group):c.jsxs(count>1?"details":"section",{className:"finding-group",...(count>1?{open:groupIndex===firstExpandable}:{}),children:[
       c.jsxs(count>1?"summary":"h3",{children:[c.jsx("strong",{children:group}),c.jsx("span",{className:"group-count",children:count}),count>1&&c.jsx(Icon,{name:"chevron-down",size:16})]}),
       c.jsx("div",{className:"finding-timeline",children:items.map((f,itemIndex)=>c.jsxs("button",{className:"finding-row","aria-describedby":"locate-"+groupIndex+"-"+itemIndex,"aria-label":"Show "+(propertyLabel[f.property]||f.title||f.property)+" on page",onClick:()=>locateReview(f.nodes,propertyLabel[f.property]||f.title||f.property,f),children:[
         c.jsx("span",{className:"finding-dot","aria-hidden":true}),c.jsxs("span",{children:[
@@ -6229,10 +6229,17 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
           c.jsx("span",{id:"locate-"+groupIndex+"-"+itemIndex,role:"tooltip",className:"locate-tooltip",children:"Show on page"})
         ]})]},f.id))})
     ]},group))}),
-    c.jsx('div',{className:'clear-checks',children:groupedFindings.filter(([,items])=>!items.length).map(([group])=>c.jsxs('div',{className:'clear-check-row',children:[c.jsx('span',{children:group}),c.jsx('span',{className:'clear-check-icon',title:reviewResult.stale?'Re-check needed':reviewResult.limited?'Partial scan':group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Some backgrounds need review':'No issues detected in these checks','aria-label':reviewResult.stale||reviewResult.limited||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Needs review':'No issues detected',children:c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check',size:14})})]},group))}),
+    c.jsx('div',{className:'clear-checks',children:groupedFindings.filter(([,items])=>!items.length).map(([group])=>{
+      const uncertain=reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped;
+      const noTargets=group==='Image descriptions'&&reviewResult.coverage?.images===0||group==='Control labels'&&reviewResult.coverage?.controls===0;
+      const detail=reviewResult.stale?'Page changed. Run the check again.':!reviewResult.inspected?'No elements were checked.':noTargets?'No applicable elements on this page.':group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Some backgrounds could not be measured. Review them manually.':reviewResult.limited?'No findings in the scanned portion. The scan limit was reached.':'No issues detected by the supported '+group.toLowerCase()+' checks.';
+      return c.jsxs('div',{className:'clear-check-row',children:[c.jsx('span',{children:group}),c.jsxs('button',{type:'button',className:'clear-check-icon',title:detail,'aria-label':group+' — '+detail,'data-status':uncertain?'review':'clear',children:[c.jsx(Icon,{name:uncertain?'info':'check',size:14}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:detail})]})]},group);
+    })}),
+
     reviewResult.comparison?.resolved.length > 0 && c.jsxs("details",{children:[c.jsx("summary",{children:"Resolved findings"}),reviewResult.comparison.resolved.map(f=>c.jsx("p",{className:"review-note",children:f.title},f.id))]}),
     c.jsxs("div",{className:"report-actions",children:[c.jsxs("button",{className:"action action-secondary",onClick:()=>downloadReview("markdown"),"aria-label":"Download Markdown report",children:[c.jsx(Icon,{name:"download"}),".md"]}),c.jsxs("button",{className:"action action-secondary",onClick:()=>downloadReview("json"),"aria-label":"Download JSON report",children:[c.jsx(Icon,{name:"download"}),".json"]})]})
   ]}) : null;
+  const reviewAction=c.jsxs("button",{className:"action action-primary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Check again":"Check this page"]});
   return c.jsxs("div", { className: "specter-app", children: [
     cleanHeader,
     compactHeader&&c.jsxs("nav",{className:"compact-toolbar","aria-label":"Quick controls",children:[
@@ -6249,8 +6256,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     ] }),
     card("Page health", healthAction, healthBody),
     c.jsxs("section", { className: "tool-card review-section", "aria-label": "Design review", children: [
-      c.jsxs("div",{className:"review-card-heading",children:[c.jsx("h2",{children:"Design review"}),reviewResult?c.jsxs("div", { className:"review-meta", children:[c.jsx("span",{children:reviewResult.scope}),c.jsx("time",{dateTime:new Date(reviewResult.scannedAt).toISOString(),children:"Scanned "+new Date(reviewResult.scannedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})})] }):null]}),
-      c.jsxs("button",{className:"action action-primary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Check again":"Check this page"]}),
+      c.jsxs("div",{className:"review-card-heading",children:[c.jsx("h2",{children:"Design review"}),reviewAction,reviewResult?c.jsxs("div", { className:"review-meta", children:[c.jsx("span",{children:reviewResult.scope}),c.jsx("time",{dateTime:new Date(reviewResult.scannedAt).toISOString(),children:"Scanned "+new Date(reviewResult.scannedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})})] }):null]}),
+
 
       reviewError && c.jsx("p",{role:"alert",className:"review-error",children:reviewError}), reviewBody
     ] }), footer

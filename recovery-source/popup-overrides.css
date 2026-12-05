@@ -308,3 +308,19 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .resource-list{border:1px solid var(--border);border-radius:8px;overflow:hidden}.resource-list>h3{margin:0;padding:10px 12px;background:var(--surface2);font-size:14px}
 .resource-row{padding:10px 12px!important;margin:0!important;gap:8px;border-top:1px solid var(--border)}
 .finding-timeline{margin-top:8px}.finding-row{padding:10px 8px!important}.tool-card{margin-top:16px}
+
+/* Full-width sections share a compact header and separator. */
+.specter-app{padding:14px 16px;gap:12px}
+.specter-app>.tool-card{margin:4px -16px 0;padding:16px;border:0;border-top:1px solid var(--border);border-radius:0;background:transparent;gap:12px}
+.tool-section-heading,.review-card-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tool-section-heading h2,.review-card-heading h2{margin:0;flex:1}
+.specter-app .action{min-height:36px;padding:7px 12px;font-size:14px;border-radius:8px}
+.specter-app .inspect-action{min-height:44px}
+.tool-section-heading>.action,.review-card-heading>.action{width:auto;margin:0;min-height:36px}
+.review-card-heading .review-meta{width:100%;display:flex;justify-content:flex-end;gap:8px}
+.reference-toolbar{margin:0 0 8px}.token-primary{margin-top:4px}
+.clear-checks{margin:4px 0;padding:4px 10px}.clear-check-row{padding:7px 0}
+.clear-check-icon{position:relative;padding:0;cursor:help;flex-shrink:0}
+.clear-check-icon[data-status=review]{color:var(--muted)}
+.clear-check-icon:hover>.control-tooltip,.clear-check-icon:focus-visible>.control-tooltip{visibility:visible}
+.control-tooltip{max-width:260px;white-space:normal;text-align:left}
