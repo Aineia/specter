@@ -6257,29 +6257,29 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     return navigator.locks?.request?navigator.locks.request('specter-references',remove):remove();
   };
   const referenceSelector=c.jsx(ReferenceMenu,{references:uniqueReferences,current:referenceReady?d:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking});
-  const savedReferencePicker=!referenceReady&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
+  const savedReferencePicker=(!referenceReady||referenceSetup==='saved')&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
   const referenceActions=c.jsxs('div',{className:referenceReady?'reference-toolbar reference-active-row':'reference-toolbar',children:[
-    referenceReady?referenceSelector:c.jsxs('div',{className:'reference-heading',children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)),c.jsx('strong',{children:'Review page values'})]}),
+    referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-heading reference-with-back',children:[tokenIcon('arrow-left','Choose another token source',()=>{setReferenceSetup('start');setTokenReport(null);_('');R('');}),referenceSelector]}):c.jsxs('div',{className:'reference-heading',children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup('start')),c.jsx('strong',{children:'Review page values'})]}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
       tokenMode==='explore'&&pageValues?tokenIcon('save',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
-      referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference('tokens')):null,
-      referenceReady?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
-      referenceReady?tokenIcon('trash-2','Delete saved tokens',()=>deleteSavedReference(d)):null
+      referenceReady&&!referenceSetup?tokenIcon('braces','View saved tokens',()=>setShowReference('tokens')):null,
+      referenceReady&&!referenceSetup?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
+      referenceReady&&!referenceSetup?tokenIcon('trash-2','Delete saved tokens',()=>deleteSavedReference(d)):null
     ]})
   ]});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
     j&&!referenceReady&&!referenceSetup?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
 
 
-    !referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-routes',children:[
+    (!referenceReady&&!referenceSetup||referenceSetup==='start')?c.jsxs('div',{className:'reference-routes',children:[
       c.jsxs('button',{className:'action action-secondary',onClick:()=>selectReference('check'),children:[c.jsx(Icon,{name:'file-input'}),'Paste tokens']}),
       c.jsx('span',{className:'reference-or',children:'or'}),
       c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),'Read this page']}),
       uniqueReferences.length?c.jsx('span',{className:'reference-or',children:'or'}):null,
       uniqueReferences.length?c.jsx(ReferenceMenu,{references:uniqueReferences,current:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking,initial:true}):null
-    ]}):referenceSetup==='saved'?c.jsxs('div',{children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,savedReferencePicker]}):referenceSetup==='check'?c.jsxs('div',{className:'reference-options',children:[tokenIcon('arrow-left','Back',()=>{setReferenceSetup(null);_('');}),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
+    ]}):referenceSetup==='saved'?c.jsxs('div',{children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup('start')),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,savedReferencePicker]}):referenceSetup==='check'?c.jsxs('div',{className:'reference-options',children:[tokenIcon('arrow-left','Back',()=>{setReferenceSetup('start');_('');}),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
       c.jsx('input',{'aria-label':'Reference name',className:'reference-name',placeholder:'Reference name (optional)',maxLength:80,value:referenceName,onChange:event=>setReferenceName(event.target.value)}),
       c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
       N.trim()?c.jsxs('div',{className:'reference-input-actions',children:[
@@ -6391,7 +6391,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),
     T ? clone(notice, { children: T }) : null,
     c.jsxs("section", { className: "tool-card tokens-section", "aria-label": "Design tokens", children: [
-      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?'Saved tokens':'Design tokens' })] }),
+      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceSetup==='explore'?'Page tokens':referenceSetup==='check'?'Paste tokens':referenceReady&&referenceSetup!=='start'?'Saved tokens':'Design tokens' })] }),
       tokenContent
     ] }),
     card("Page health", healthAction, healthBody),

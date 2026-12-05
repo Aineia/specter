@@ -352,3 +352,5 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .tokens-section>.section-heading{margin-bottom:0}.tokens-section .reference-toolbar{display:flex;align-items:center;gap:8px;justify-content:space-between;margin:0 0 12px}.tokens-section .reference-toolbar>.reference-menu{flex:1;min-width:0}.tokens-section .reference-menu-trigger{width:100%}.tokens-section .reference-tools{flex-shrink:0}.tokens-section .token-primary{width:100%;margin-top:0}
 
 .reference-active-row{padding:8px;border-radius:8px;background:var(--surface2)}.reference-active-row .reference-menu-trigger{background:var(--surface)}
+
+.reference-with-back{flex:1;min-width:0}.reference-with-back>.reference-menu{flex:1;min-width:0}.reference-with-back>.icon-action{flex-shrink:0}

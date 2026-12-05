@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Add a non-destructive back action from saved tokens to all setup routes, including reading the current page.
+
 - Use one Saved tokens group and one reference list for choosing and management. Delete removes matching copies across sites and their saved comparison reports.
 
 - Add direct custom saved-reference selection with keyboard navigation, deduplicate identical site copies in the chooser, and show token source sites in the section title.

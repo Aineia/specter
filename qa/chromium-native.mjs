@@ -140,6 +140,16 @@ try{
  await referencePopup.waitForFunction(()=>document.activeElement?.getAttribute('role')==='option');
  await referencePopup.getByRole('option',{name:/My app/}).press('Escape');
  assert.equal(await referenceTrigger.getAttribute('aria-expanded'),'false');
+ await referencePopup.getByRole('button',{name:'Choose another token source',exact:true}).evaluate(button=>button.click());
+ assert(await referencePopup.getByRole('button',{name:'Paste tokens',exact:true}).isVisible());
+ assert(await referencePopup.getByRole('button',{name:'Read this page',exact:true}).isVisible());
+ await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Read this page',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'View page styles in a modal',exact:true}).waitFor();
+ await referencePopup.getByRole('button',{name:'Back',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
+ assert.equal((await worker.evaluate(async()=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references']))[origin].baseline.name,'My app');
+ await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(button=>button.click());
+ await fixture.bringToFront();await referencePopup.getByRole('option',{name:/My app/}).evaluate(button=>button.click());
  assert.equal(saved[origin].baseline.name,'My app');
  assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
  assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
