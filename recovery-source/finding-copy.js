@@ -37,7 +37,16 @@ export function calloutPosition(anchor, width, height, viewportWidth, viewportHe
   return { left, top, side, arrow: Math.max(16, Math.min(width - 16, anchor.left + anchor.width / 2 - left)) };
 }
 
-export const findingGroup=f=>f.type==='accessibility'?'Accessibility':f.type==='readability'?'Readability':['color','background'].includes(f.property)?'Colours':f.property==='font-size'?'Typography':f.property==='padding'?'Spacing':'Corners';
+export const findingGroup=f=>{
+  if(f.type==='readability')return 'Readability';
+  if(f.type==='accessibility'){
+    if(f.property==='contrast')return 'Contrast';
+    if(['accessible-name','form-label','image-button-name','aria-reference'].includes(f.property))return 'Names and labels';
+    if(f.property==='alt')return 'Image descriptions';
+    return 'Page structure';
+  }
+  return ['color','background'].includes(f.property)?'Colours':f.property==='font-size'?'Typography':f.property==='padding'?'Spacing':'Corners';
+};
 export const findingTitle=f=>({color:'Text colour',background:'Background','font-size':'Text size',padding:'Padding',radius:'Corner radius',alt:'Image description','accessible-name':'Control name'}[f.property]||f.title||f.property);
 export const reviewItem=f=>({id:f.id,group:findingGroup(f),title:findingTitle(f),property:f.property,criterion:f.criterion,actual:f.actual,expected:f.expected,advice:findingAdvice(f),nodes:f.nodes});
 

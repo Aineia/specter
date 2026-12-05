@@ -60,7 +60,7 @@ export function scanInterface(config = {}) {
     entry.id = entry.type + '|' + entry.property + '|' + entry.nodes[0].selector;
     findings.push(entry);
   };
-  let inspected = 0;
+  let inspected = 0, contrastChecked=0, contrastSkipped=0;
   for (const el of all.slice(0, limit)) {
     if (!visible(el)) continue;
     inspected++;
@@ -84,9 +84,10 @@ export function scanInterface(config = {}) {
     if(ownText && !el.closest('button:disabled,input:disabled,select:disabled,textarea:disabled,[aria-disabled="true"]')){
       const foreground=rgb(cs.color),background=backdrop(el);
       if(foreground?.[3]===1&&background){
+        contrastChecked++;
         const ratio=contrast(foreground,background),minimum=parseFloat(cs.fontSize)>=24||(parseFloat(cs.fontSize)>=18.6667&&parseFloat(cs.fontWeight)>=700)?3:4.5;
         if(ratio<minimum)issue('contrast','Text contrast is too low',ratio.toFixed(2)+':1',minimum+':1 or higher','1.4.3');
-      }
+      } else contrastSkipped++;
     }
     if(el.matches('input:not([type=hidden]):not([type=submit]):not([type=reset]):not([type=button]):not([type=image]),select,textarea')){
       const referenced=(el.getAttribute('aria-labelledby')||'').trim().split(/\s+/).some(id=>document.getElementById(id)?.textContent?.trim());
@@ -143,5 +144,5 @@ export function scanInterface(config = {}) {
     const r = frame.getBoundingClientRect();
     return { url: frame.hasAttribute('srcdoc') ? 'about:srcdoc' : frame.src || 'about:blank', area: Math.max(0, Math.min(r.right,innerWidth)-Math.max(0,r.left))*Math.max(0,Math.min(r.bottom,innerHeight)-Math.max(0,r.top)) };
   }).filter(x => x.area > innerWidth * innerHeight * .25).sort((a,b) => b.area-a.area);
-  return { schema: 2, url: location.href, documentId: String(performance.timeOrigin), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, scannedAt: Date.now(), inspected, limited: all.length > limit || findings.length >= 150, findings, fonts: [...fonts.values()].sort((a,b) => b.count-a.count), preferredFrameURL: window === top && document.scrollingElement.scrollHeight <= innerHeight + 4 && preview.length === 1 ? preview[0].url : null };
+  return { schema: 2, url: location.href, documentId: String(performance.timeOrigin), width: innerWidth, height: innerHeight, dpr: devicePixelRatio, scannedAt: Date.now(), inspected, coverage:{contrastChecked,contrastSkipped,images:[...document.images].filter(visible).length,controls:[...document.querySelectorAll('input,select,textarea,button,a[href],[role=button]')].filter(visible).length,textElements:[...fonts.values()].reduce((sum,font)=>sum+font.count,0)}, limited: all.length > limit || findings.length >= 150, findings, fonts: [...fonts.values()].sort((a,b) => b.count-a.count), preferredFrameURL: window === top && document.scrollingElement.scrollHeight <= innerHeight + 4 && preview.length === 1 ? preview[0].url : null };
 }

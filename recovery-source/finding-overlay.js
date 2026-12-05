@@ -125,7 +125,7 @@ export function installFindingOverlay(getRoot) {
       const barWidth=bar.offsetWidth,barHeight=bar.offsetHeight,margin=12;
       const overlap=position=>Math.max(0,Math.min(position.left+barWidth,r.right+8)-Math.max(position.left,r.left-8))*Math.max(0,Math.min(position.top+barHeight,r.bottom+8)-Math.max(position.top,r.top-8));
       const positions=[{left:Math.max(margin,innerWidth-barWidth-margin),top:margin},{left:margin,top:margin},{left:Math.max(margin,innerWidth-barWidth-margin),top:Math.max(margin,innerHeight-barHeight-margin)},{left:margin,top:Math.max(margin,innerHeight-barHeight-margin)}];
-      const dockPosition=inViewport?positions.reduce((best,candidate)=>overlap(candidate)<overlap(best)?candidate:best,positions[0]):positions[0];
+      const dockPosition=positions[0];
       bar.style.right='auto';bar.style.left=dockPosition.left+'px';bar.style.top=dockPosition.top+'px';
       const pos=calloutPosition(r,callout.offsetWidth||310,callout.offsetHeight||120,innerWidth,innerHeight,r.left<bar.getBoundingClientRect().left-320?16:bar.getBoundingClientRect().bottom+12);
       const dock=bar.getBoundingClientRect();
