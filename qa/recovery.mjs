@@ -72,6 +72,7 @@ try {
   assert.equal(await page.locator("html").evaluate(el => getComputedStyle(el).width), "362px", "must not shrink to initial popup viewport");
   await page.setViewportSize({width: 362, height: 600});
   assert.equal(await tokensPanel.getByRole('tab').count(),0);
+  await tokensPanel.getByRole('button',{name:'Paste tokens',exact:true}).click();
   await tokensPanel.getByRole('textbox',{name:'Tokens'}).fill('{}');
   await tokensPanel.getByRole('button',{name:'Continue',exact:true}).click();
   await page.getByText('No supported values found. Paste colours, spacing, text sizes or corner radii.',{exact:true}).waitFor();
@@ -80,7 +81,7 @@ try {
   await tokensPanel.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
   await page.waitForFunction(()=>window.__store['specter-site-references']?.[location.origin]?.colors.brand==='#5b4ddb');
   await tokensPanel.getByRole('button',{name:'Remove this site’s reference'}).click();
-  await tokensPanel.getByRole('textbox',{name:'Tokens'}).waitFor();
+  await tokensPanel.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
   await page.evaluate(() => {
     window.__healthGate = new Promise(resolve => { window.__finishScan = resolve; });
     chrome.scripting.executeScript = async () => { await window.__healthGate; return [{result:{colors:[],fontSizes:[],families:[],requests:0,weightKb:0}}]; };

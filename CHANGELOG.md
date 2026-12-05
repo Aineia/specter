@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Split reference setup into Paste, Read page and Use saved reference routes. Separate reference deletion from token viewing and share Scan button hover styling across page actions.
+
 - Preserve comparison sessions across popup reopen, refresh saved references live, serialize reference mutations and reject stale/invalid page reads.
 - Prevent misleading clean-scan states, support SVG-title control names, preload reference edits and keep reviewer positioning stable during animations.
 

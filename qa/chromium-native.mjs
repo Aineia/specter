@@ -23,6 +23,9 @@ try{
   overflow:document.documentElement.scrollWidth>innerWidth
  }));
  assert.equal(popupChecks.unnamed,0);assert.equal(popupChecks.tiny,0);assert.equal(popupChecks.overflow,false);
+ assert.equal(await popup.getByRole('textbox',{name:'Tokens'}).count(),0,'entry routes do not show an unrelated paste field');
+ assert(await popup.getByRole('button',{name:'Check this page',exact:true}).evaluate(button=>button.classList.contains('action-secondary')));
+ assert(await popup.getByRole('button',{name:'Scan page health',exact:true}).evaluate(button=>button.classList.contains('action-secondary')));
 
  await fixture.bringToFront();
  await popup.getByRole('button',{name:'Read this page',exact:true}).click();
@@ -31,6 +34,7 @@ try{
  await popup.locator('.page-value').first().waitFor({state:'attached'});
  assert(await popup.locator('.page-value').count()>0);console.log('PASS native Edge: popup, permissions, scripting and page-value inventory.');
  await popup.getByRole('button',{name:'Back',exact:true}).click();
+ await popup.getByRole('button',{name:'Paste tokens',exact:true}).click();
  await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"brand":"#ff0000"},"spacing":[8],"radii":[4]}');
  await fixture.bringToFront();
  await popup.getByRole('button',{name:'Continue',exact:true}).evaluate(button=>button.click());
@@ -120,7 +124,9 @@ try{
    await chrome.storage.local.set({'specter-site-references':{'https://reference.example':{colors:{brand:'#123456'},fontSizes:[16],spacing:[8],radii:[4],baseline:{approved:true,name:'My app',origin:'https://reference.example',savedAt:1}}},tokens:{colors:{},fontSizes:[],spacing:[],radii:[]}});
  });
  const referencePopup=await context.newPage();await referencePopup.goto(extensionOrigin+'/popup.html');await fixture.bringToFront();await referencePopup.reload();
- await referencePopup.getByRole('textbox',{name:'Tokens',exact:true}).waitFor();
+ await referencePopup.getByRole('button',{name:'Use saved reference',exact:true}).click();
+ {await referencePopup.getByRole('button',{name:'Manage saved references',exact:true}).click();
+ const manager=referencePopup.getByRole('dialog',{name:'Saved references',exact:true});await manager.waitFor();assert.equal(await manager.getByText('Colours',{exact:true}).count(),0);assert.equal(await manager.getByText('Text sizes',{exact:true}).count(),0);await manager.getByRole('button',{name:'Close saved references',exact:true}).click();}
  
  await fixture.bringToFront();
  await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://reference.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
@@ -136,13 +142,15 @@ try{
    await chrome.storage.local.set({'specter-site-references':references});
  });
  await fixture.bringToFront();await referencePopup.reload();
- 
+ await referencePopup.getByRole('button',{name:'Use saved reference',exact:true}).click();
+ {await referencePopup.getByRole('button',{name:'Manage saved references',exact:true}).click();
+ const manager=referencePopup.getByRole('dialog',{name:'Saved references',exact:true});await manager.waitFor();assert.equal(await manager.getByText('Colours',{exact:true}).count(),0);assert.equal(await manager.getByText('Text sizes',{exact:true}).count(),0);await manager.getByRole('button',{name:'Close saved references',exact:true}).click();}
  await fixture.bringToFront();await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://limit0.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
  await referencePopup.getByText('4 saved site references reached. Remove an existing reference before adding another site.',{exact:true}).waitFor();
  assert.equal(Object.keys(await worker.evaluate(async()=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references'])).length,4);
  await worker.evaluate(async()=>{const data=await chrome.storage.local.get('specter-site-references');delete data['specter-site-references']['https://limit3.example'];await chrome.storage.local.set(data);});
  await fixture.bringToFront();await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://limit0.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
- console.log('PASS four-reference limit, table deletion and reuse after freeing a slot.');
+ console.log('PASS four-reference limit, reference deletion and reuse after freeing a slot.');
 
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}
