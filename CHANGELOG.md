@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Name saved token references and explicitly reuse them on another site. Keep source references intact and disclose local reference metadata in the privacy policy.
+
 - Unified Design review under Check this page. Added solid-background text contrast, form labels, page title/language, empty headings, ARIA references and frame/image-button names. Very small text is readability advice. Markdown and JSON exports include fix guidance, selectors and manual checks.
 
 - Save a separate design reference for each site from imported tokens or a trusted page. Page checks now include positive pixel spacing and individual corner radii.

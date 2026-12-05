@@ -106,4 +106,19 @@ try{
   assert.equal((await fixture.evaluate(()=>navigator.clipboard.readText())).toUpperCase(),hex);await fixture.keyboard.press('Escape');assert.equal(await fixture.locator('[data-picker-readout]').count(),0);
   console.log('PASS native Edge: swatch hover/copy states, real clipboard, one local readout and Escape cleanup.');
  }finally{await fixture.evaluate(text=>navigator.clipboard.writeText(text),previousClipboard);}
+ const origin=new URL(fixture.url()).origin;
+ await worker.evaluate(async()=>{
+   await chrome.storage.local.set({'specter-site-references':{'https://reference.example':{colors:{brand:'#123456'},fontSizes:[16],spacing:[8],radii:[4],baseline:{approved:true,name:'My app',origin:'https://reference.example',savedAt:1}}},tokens:{colors:{},fontSizes:[],spacing:[],radii:[]}});
+ });
+ const referencePopup=await context.newPage();await referencePopup.goto(extensionOrigin+'/popup.html');await fixture.bringToFront();await referencePopup.reload();
+ await referencePopup.getByRole('textbox',{name:'Tokens',exact:true}).waitFor();
+ await referencePopup.getByText('Use saved reference',{exact:true}).click();
+ await fixture.bringToFront();
+ await referencePopup.getByRole('button',{name:'My app · reference.example',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
+ const saved=await worker.evaluate(async()=> (await chrome.storage.local.get('specter-site-references'))['specter-site-references']);
+ assert.equal(saved[origin].baseline.name,'My app');
+ assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
+ assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
+ console.log('PASS explicit named reference reuse across sites preserves the original.');
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}

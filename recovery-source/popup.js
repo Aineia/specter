@@ -5798,7 +5798,8 @@ function TimingDots({value,kind="load"}) {
 function cd() {
   var me, Be;
   const [tokenMode,setTokenMode]=De.useState("explore"), [pageValues,setPageValues]=De.useState(null);
-  const [referenceSetup,setReferenceSetup]=De.useState(null), [showReference,setShowReference]=De.useState(false);
+  const [referenceName,setReferenceName]=De.useState(""), [savedReferences,setSavedReferences]=De.useState([]),
+  [referenceSetup,setReferenceSetup]=De.useState(null), [showReference,setShowReference]=De.useState(false);
   const [tokenChecking,setTokenChecking]=De.useState(false), [tokenReport,setTokenReport]=De.useState(null);
   const chooseTokenMode=mode=>{setTokenMode(mode);chrome.storage.local.set({'specter-token-mode':mode}).catch(()=>{});};
   De.useEffect(()=>{chrome.storage.local.get('specter-token-mode').then(saved=>{if(['explore','check'].includes(saved['specter-token-mode']))setTokenMode(saved['specter-token-mode']);}).catch(()=>{});},[]);
@@ -5844,7 +5845,8 @@ function cd() {
 
   const [v, C] = De.useState(null), [d, L] = De.useState(null), [N, _] = De.useState(""), [j, R] = De.useState(""), [k, K] = De.useState(null), [le, Q] = De.useState(false), [V, q] = De.useState(false), [Ee, te] = De.useState(false), [T, U] = De.useState("");
   De.useEffect(() => {
-    Va().then(C), Fi().then(L);
+    Va().then(C), Fi().then(value=>{L(value);setReferenceName(value.baseline?.name||"");});
+    chrome.storage.local.get("specter-site-references").then(data=>setSavedReferences(Object.values(data["specter-site-references"]||{}).filter(reference=>reference.baseline?.approved))).catch(()=>{});
     chrome.tabs.query({active:true,currentWindow:true}).then(async([tab])=>{if(!tab?.id)return;const key="specter-health:"+tab.id;const saved=(await chrome.storage.local.get(key))[key];if(saved&&(!tab.url||saved.url===tab.url))K(saved);const styles=(await chrome.storage.local.get("specter-styles:"+tab.id))["specter-styles:"+tab.id];if(styles&&(!tab.url||styles.url===tab.url))setPageValues(styles);}).catch(()=>{});
   }, []), De.useEffect(() => {
     if (v) return watchTheme(() => v.theme, (theme) => { document.documentElement.dataset.theme = theme; });
@@ -5853,7 +5855,7 @@ function cd() {
     const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
     let origin=null;try{origin=new URL(tab?.url).origin;}catch{}
     setActiveSite(tab?.url||"");
-    const next={...tokens,baseline:{kind,origin,savedAt:Date.now(),approved:kind==="imported"}};
+    const next={...tokens,baseline:{kind,origin,name:referenceName.trim()||new URL(origin).host,savedAt:Date.now(),approved:kind==="imported"}};
     await Di(next);C(await bf({heatmap:false}));return next;
   };
   const z = async (w) => C(await bf(w)), $ = async () => {
@@ -6075,7 +6077,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const colors=Object.fromEntries((groups.colours||[]).map((item,i)=>['page-colour-'+(i+1),opaqueColour(item.value)]).filter(([,value])=>value));
       const reference={colors,fontSizes:numeric('typography'),spacing:numeric('spacing'),radii:numeric('corners')};
       const origin=new URL(activeSite).origin;
-      const saved={...reference,baseline:{kind:'page',origin,approved:true,savedAt:Date.now()}};
+      const saved={...reference,baseline:{kind:'page',origin,name:referenceName.trim()||new URL(origin).host,approved:true,savedAt:Date.now()}};
       await Di(saved);setReferenceSetup(null);setTokenReport(null);L(saved);C(await bf({heatmap:false}));R('');chooseTokenMode('check');
     } catch {R('Could not save this page. Explore it again first.');}
   };
@@ -6131,7 +6133,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
   const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:[c.jsx(Icon,{name}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:label})]});
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[c.jsx('strong',{children:referenceReady?'Your reference':'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
+    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[c.jsx('strong',{children:referenceReady?d.baseline?.name||'Your reference':'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
@@ -6153,16 +6155,29 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     if(child.type==='button'&&child.props?.onClick===checkTokens)return clone(child,{disabled:tokenChecking||(!referenceReady&&!N.trim()),children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':referenceReady?'Check page':'Save reference and check page']});
     return child;
   })});
+  const applySavedReference=async reference=>{
+    try{
+      const origin=await currentOrigin();
+      if(!origin)throw new Error();
+      const saved={...reference,baseline:{...reference.baseline,sourceOrigin:reference.baseline.sourceOrigin||reference.baseline.origin,origin,approved:true}};
+      await Di(saved);L(saved);setReferenceName(saved.baseline.name||'');setTokenReport(null);setReferenceSetup(null);chooseTokenMode('check');R('');
+    }catch{R('Could not apply this reference. Reopen Specter on the target page.');}
+  };
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
 
 
     (!referenceReady&&!referenceSetup||referenceSetup==='check')?c.jsxs('div',{className:'reference-options',children:[j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
+      c.jsx('input',{'aria-label':'Reference name',className:'reference-name',placeholder:'Reference name (optional)',maxLength:80,value:referenceName,onChange:event=>setReferenceName(event.target.value)}),
       c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
       N.trim()?c.jsxs('div',{className:'reference-input-actions',children:[
         c.jsx('button',{className:'action action-ghost',onClick:()=>_(''),children:'Clear'}),
         c.jsx('button',{className:'action action-primary',onClick:async()=>{const saved=await ce();if(saved){chooseTokenMode('check');setReferenceSetup(null);}},children:'Continue'})
       ]}):c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':'Read this page']})
 
+      ,savedReferences.some(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin)?c.jsxs('details',{className:'value-category',children:[
+        c.jsx('summary',{children:'Use saved reference'}),
+        ...savedReferences.filter(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin).map(reference=>c.jsx('button',{className:'page-value',onClick:()=>applySavedReference(reference),children:(reference.baseline.name||new URL(reference.baseline.origin).host)+' · '+new URL(reference.baseline.origin).host},reference.baseline.origin))
+      ]}):null
     ]}):c.jsxs('div',{children:[
       tokenReport&&!referenceSetup?null:referenceActions,
 

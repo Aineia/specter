@@ -48,11 +48,11 @@ export function installFindingOverlay(getRoot) {
     const groups=[...new Set(items.map(item=>item.group||'Review'))];
     let panelPosition=null,panelDragged=false;
     const header=el('div',null,'display:flex;align-items:center;gap:6px;min-width:0');
-    const categoryHeading=el('strong',null,'flex:1;font-size:16px;line-height:1.4');categoryHeading.dataset.reviewCategory='';categoryHeading.style.minWidth='0';categoryHeading.style.overflow='hidden';categoryHeading.style.textOverflow='ellipsis';categoryHeading.style.whiteSpace='nowrap';
+    const categoryHeading=el('strong',null,'flex:1;font-size:16px;line-height:1.4');categoryHeading.dataset.reviewCategory='';categoryHeading.style.flex='0 1 auto';categoryHeading.style.minWidth='0';categoryHeading.style.overflow='hidden';categoryHeading.style.textOverflow='ellipsis';categoryHeading.style.whiteSpace='nowrap';
     const groupButton=(name,icon,delta)=>{const b=iconButton(button(name,'',()=>changeCategory(delta)));b.replaceChildren(controlIcon(icon));return b;};
     const previousCategory=groupButton('Previous category','left',-1),nextCategory=groupButton('Next category','right',1);
     const close=ghostClose(button('Clear highlights','',()=>{clear();chrome.runtime.sendMessage({type:'openSpecterPanel'}).catch(()=>{});}));close.title='Close review and return to Specter';
-    header.append(previousCategory,categoryHeading,nextCategory,close);
+    header.append(previousCategory,categoryHeading,nextCategory,close);close.style.marginLeft='auto';
     const dragCard=(card,handle,save)=>{
       handle.style.cursor='grab';handle.style.touchAction='none';handle.style.pointerEvents='auto';
       handle.title='Drag to move';

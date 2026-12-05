@@ -330,3 +330,7 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .saved-reference-modal::backdrop{background:#0005}
 
 .finding-group>summary .issue-alert{transform:none!important;rotate:0deg!important;transition:none!important;color:#ea580c}
+
+.finding-group>summary>.issue-alert{margin-left:0!important;transform:none!important}
+.finding-group>summary>svg:last-child:not(.issue-alert){margin-left:auto}
+.reference-name{width:100%;box-sizing:border-box;padding:9px 10px;min-height:36px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:14px system-ui}
