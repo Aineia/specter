@@ -202,6 +202,24 @@ try{
   assert.equal(await fixture.locator('.heatchip').count(),0,'fractional text sizes must not produce false mismatches');
   const sampled=nearbyColors({getImageData:(x,y,w,h)=>{const data=new Uint8ClampedArray(w*h*4);for(let row=0;row<h;row++)for(let col=0;col<w;col++)data.set(x+col<10?[255,0,0,255]:[0,255,0,255],(row*w+col)*4);return {data};}},40,40,10,10,[0,255,0]);
   assert.equal(sampled.length,1);assert.equal(sampled[0].hex,'#ff0000');
+  const shutdownWarnings=[];fixture.on('console',message=>{if(message.text().includes('could not persist stop'))shutdownWarnings.push(message.text());});
+  // Old scripts still receive Escape after an extension reload: clean up without
+  // attempting dead storage, including invalidation between the guard and read.
+  const shutdown=await fixture.evaluate(async()=>{
+    const get=chrome.storage.local.get,set=chrome.storage.local.set;let calls=0;
+    chrome.runtime.id=undefined;chrome.storage.local.get=()=>{calls++;throw Error('Extension context invalidated.');};
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await new Promise(resolve=>setTimeout(resolve,30));
+    const deadCalls=calls;chrome.runtime.id='test';
+    chrome.storage.local.get=async()=>{throw Error('Extension context invalidated.');};
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await new Promise(resolve=>setTimeout(resolve,30));
+    chrome.storage.local.get=async()=>{chrome.runtime.id=undefined;return {settings:{}};};
+    chrome.storage.local.set=async()=>{calls++;};
+    document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape'}));await new Promise(resolve=>setTimeout(resolve,30));
+    chrome.runtime.id='test';chrome.storage.local.get=get;chrome.storage.local.set=set;
+    return {deadCalls,totalCalls:calls};
+  });
+  assert.deepEqual(shutdown,{deadCalls:0,totalCalls:0});assert.deepEqual(shutdownWarnings,[]);
+  console.log('PASS: invalidated-runtime Escape cleanup skips storage and handles reload races without warnings.');
   assert.deepEqual(errors,[]);
   console.log('PASS: real DOM consistency scan, stored/reopened results, pinned location, fix and resolved comparison, stale-document guard, Lucide actions, screenshot-based nearby colour selection and cleanup.');
 }finally{await browser.close();server.close();}

@@ -1438,11 +1438,18 @@ var content = (function() {
     async function stopInspect(extra = {}) {
       // Close immediately, then notify every frame through shared settings.
       ho();
+      // Reloading/updating the extension detaches scripts in already-open pages.
+      // Local cleanup must still run, but their old runtime can no longer persist.
+      if (!s()) return;
       try {
         const current = await hn();
+        if (!s()) return;
         d = { ...current, inspectEnabled: false, ...extra };
         await chrome.storage.local.set({ settings: d });
-      } catch (error) { console.warn("Specter: could not persist stop", error); }
+      } catch (error) {
+        if (!s() || /extension context invalidated/i.test(String(error?.message || error))) return;
+        console.warn("Specter: could not persist stop", error);
+      }
     }
     function mo() {
       cancelPicker();cancelSelection();

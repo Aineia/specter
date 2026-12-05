@@ -334,3 +334,7 @@ Full fixture suite, native Edge checks and showcase checks passed on the final
 reference persistence/deletion and actionable difference locations were covered.
 Firefox native startup still fails before loading the add-on; its runtime
 verification remains required before store submission.
+
+Reload shutdown regression: Escape after runtime invalidation skips storage;
+read/write invalidation races finish without the expected-context warning.
+Ordinary storage failures remain visible. `node qa/workflow.mjs` passed.
