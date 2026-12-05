@@ -42,6 +42,13 @@ try{
  assert.equal(await popup.getByRole('button',{name:'Compare with this page',exact:true}).count(),0);
  assert(await popup.getByRole('button',{name:'Compare again',exact:true}).isVisible());
  assert.equal(await popup.locator('.comparison-summary dd').count(),2);
+ await popup.getByRole('button',{name:'View differences in a modal',exact:true}).click();
+ const differenceDialog=popup.getByRole('dialog',{name:'Reference differences',exact:true});await differenceDialog.waitFor();
+ assert(await differenceDialog.getByRole('columnheader',{name:'Current page',exact:true}).first().isVisible());
+ assert(await differenceDialog.getByRole('columnheader',{name:'Reference values',exact:true}).first().isVisible());
+ await differenceDialog.getByRole('button',{name:'Close differences',exact:true}).click();
+ await differenceDialog.waitFor({state:'detached'});
+
  assert(await popup.locator('.token-results .value-category').count()>0);
  assert.equal(await popup.locator('.token-results details[open]').count(),0);
 

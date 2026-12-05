@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Put reference selection in the Design tokens header and add a grouped current-versus-reference differences modal with orange review metrics.
+
 - Ignore stale settings reads during rapid tool changes. Refresh regression journeys for the current single-action review and reference flows.
 
 - Limit saved references to four sites and 256 KB each. Manage reusable references in a compact selector with a saved-reference manager.
