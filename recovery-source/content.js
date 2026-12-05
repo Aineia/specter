@@ -27,8 +27,10 @@ var content = (function() {
     return { ...Pe, ...a ?? {} };
   }
   async function bn() {
-    const { tokens: a } = await chrome.storage.local.get("tokens");
-    const saved={...Ce,...a??{}};
+    const data = {...await chrome.storage.local.get("tokens"),...await chrome.storage.local.get("specter-site-references")};
+    const origin=location.origin, site=data['specter-site-references']?.[origin];
+    const legacy=data.tokens?.baseline?.approved&&data.tokens.baseline.origin===origin?data.tokens:null;
+    const saved={...Ce,...(site||legacy||{})};
     saved.colors=Object.fromEntries(Object.entries(saved.colors).map(([key,value])=>[key,opaqueColour(value)]).filter(([,value])=>value));
     return saved;
   }
@@ -866,9 +868,9 @@ var content = (function() {
     function bt() {
       qt();
       const cache=new Map(), norm=value=>{if(!cache.has(value))cache.set(value,opaqueColour(value));return cache.get(value);};
-      const e = new Set(Object.values(f.colors).map(norm).filter(Boolean)), t = new Set(f.fontSizes);
+      const e = new Set(Object.values(f.colors).map(norm).filter(Boolean)), t = new Set(f.fontSizes), spacing=f.spacing||[], radii=f.radii||[];
       O = [];
-      if (referenceStatus(f, location.href) !== "ready" || !(e.size || t.size)) { if(R) R.innerHTML=""; return; }
+      if (referenceStatus(f, location.href) !== "ready" || !(e.size || t.size || spacing.length || radii.length)) { if(R) R.innerHTML=""; return; }
       const n = document.querySelectorAll("body *"), i = Math.min(n.length, 2500);
       for (let c = 0; c < i && O.length < 400; c++) {
         const l = n[c];
@@ -877,7 +879,7 @@ var content = (function() {
         if (m.visibility === "hidden" || m.display === "none") continue;
         let M = false;
         const y = m.backgroundColor, w = y && !/rgba?\(0,\s*0,\s*0,\s*0\)|transparent/.test(y);
-        if (e.size && (w && norm(y) && !e.has(norm(y)) && (M = true), !M && _t(l) && norm(m.color) && !e.has(norm(m.color)) && (M = true)), !M && t.size && _t(l) && !dt(parseFloat(m.fontSize)||0,[...t]) && (M = true), M) {
+        if (e.size && (w && norm(y) && !e.has(norm(y)) && (M = true), !M && _t(l) && norm(m.color) && !e.has(norm(m.color)) && (M = true)), !M && t.size && _t(l) && !dt(parseFloat(m.fontSize)||0,[...t]) && (M = true), !M && spacing.length && ['paddingTop','paddingRight','paddingBottom','paddingLeft','marginTop','marginRight','marginBottom','marginLeft','rowGap','columnGap'].some(key=>/^\d*\.?\d+px$/.test(m[key]) && parseFloat(m[key])>0 && !dt(parseFloat(m[key]),spacing)) && (M=true), !M && radii.length && ['borderTopLeftRadius','borderTopRightRadius','borderBottomLeftRadius','borderBottomRightRadius'].some(key=>/^\d*\.?\d+px$/.test(m[key]) && parseFloat(m[key])>0 && !dt(parseFloat(m[key]),radii)) && (M=true), M) {
           const x = l.getBoundingClientRect();
           x.width > 0 && x.height > 0 && O.push(l);
         }
@@ -1461,11 +1463,11 @@ var content = (function() {
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTools();else pn(false);});
     async function pn(e = true) {
       if(document.hidden){suspendTools();return;}
-      s() && (d = await hn(), f = await bn(), f = referenceStatus(f, location.href) === "ready" ? f : { ...f, colors:{},spacing:[],fontSizes:[],radii:[] }, p && ft(), !!d.heatmap !== U ? (U = !!d.heatmap, Kt(U)) : U && e && bt(), !!d.a11y !== ne && (ne = !!d.a11y, Qt(ne)), d.inspectEnabled ? mo() : ho());
+      s() && (d = await hn(), d.heatmap = d.heatmap && (!d.heatmapOrigin || d.heatmapOrigin===location.origin), f = await bn(), f = referenceStatus(f, location.href) === "ready" ? f : { ...f, colors:{},spacing:[],fontSizes:[],radii:[] }, p && ft(), !!d.heatmap !== U ? (U = !!d.heatmap, Kt(U)) : U && e && bt(), !!d.a11y !== ne && (ne = !!d.a11y, Qt(ne)), d.inspectEnabled ? mo() : ho());
     }
     watchTheme(() => d?.theme, () => ft());
     chrome.storage.onChanged.addListener((e, t) => {
-      t === "local" && (e.settings || e.tokens) && pn(!!e.tokens);
+      t === "local" && (e.settings || e.tokens || e["specter-site-references"]) && pn(!!(e.tokens || e["specter-site-references"]));
     }), window.addEventListener("pagehide", () => {
       cancelPicker();cancelCapture(); for (const controller of frameCaptures.values()) controller.abort();
       U && Kt(false), ne && Qt(false);

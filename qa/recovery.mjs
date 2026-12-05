@@ -42,7 +42,7 @@ await context.addInitScript(() => {
       get: (key, cb) => { const result = typeof key === "string" ? { [key]: store[key] } : { ...store }; if (cb) cb(result); return Promise.resolve(result); },
       set: async (patch) => { const changes = {}; for (const [key, value] of Object.entries(patch)) { changes[key] = { oldValue: store[key], newValue: value }; store[key] = value; } for (const fn of listeners) fn(changes, "local"); }
     }, onChanged: { addListener(fn) { listeners.push(fn); }, removeListener(fn) { const i = listeners.indexOf(fn); if (i >= 0) listeners.splice(i, 1); } } },
-    tabs: { query: async () => [{ id: 1 }], sendMessage: async () => null, create() {} },
+    tabs: { query: async () => [{ id: 1, url:location.href }], sendMessage: async () => null, create() {} },
     scripting: { executeScript: async () => [] }
   };
 });
@@ -94,14 +94,14 @@ try {
   await page.getByText('No supported values found. Paste colours, spacing, text sizes or corner radii.',{exact:true}).waitFor();
   await tokensPanel.getByRole("textbox", { name: "Tokens" }).fill('{"colors":{"brand":"#5b4ddb"},"spacing":[8]}');
   await tokensPanel.getByRole("button", { name: /^(Check page|Re-check page)$/ }).click();
-  await page.waitForFunction(() => window.__store.tokens?.colors?.brand === "#5b4ddb");
+  await page.waitForFunction(() => window.__store["specter-site-references"]?.[location.origin]?.colors?.brand === "#5b4ddb");
   await tokensPanel.locator("textarea").fill('{"colors":{"brand":"#ffffff80","overlay":"rgba(255,0,0,0.5)"}}');
   await tokensPanel.getByRole("button",{name:/^(Check page|Re-check page)$/,exact:true}).click();
-  await page.waitForFunction(()=>window.__store.tokens?.colors?.brand==='#ffffff80'&&window.__store.tokens?.colors?.overlay==='rgba(255,0,0,0.5)');
+  await page.waitForFunction(()=>window.__store["specter-site-references"]?.[location.origin]?.colors?.brand==='#ffffff80'&&window.__store["specter-site-references"]?.[location.origin]?.colors?.overlay==='rgba(255,0,0,0.5)');
   await page.getByText('2 unsupported or translucent colours are skipped.',{exact:true}).waitFor();
   await tokensPanel.locator("textarea").fill('{"colors":{"brand":"#ffffff"}}');
   await tokensPanel.getByRole("button", { name: "Check page", exact: true }).click();
-  await page.waitForFunction(() => window.__store.tokens?.colors?.brand === "#ffffff");
+  await page.waitForFunction(() => window.__store["specter-site-references"]?.[location.origin]?.colors?.brand === "#ffffff");
   await tokensPanel.locator(".reference-manage > summary").click();await tokensPanel.getByRole("button",{name:"Remove saved tokens",exact:true}).click();
   await tokensPanel.getByRole("textbox", { name: "Tokens" }).waitFor();
   await page.evaluate(() => {

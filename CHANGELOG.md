@@ -8,6 +8,10 @@ The original Git history was not recovered. Earlier entries use available source
 backup version labels and the published 0.2.0 build. Gaps are marked rather than
 filled with guessed changes. Git history in this repository begins at 0.3.2.
 
+## Unreleased
+
+- Save a separate design reference for each site from imported tokens or a trusted page. Page checks now include positive pixel spacing and individual corner radii.
+
 ## 0.5.9 — Image exports, token checks and guided reviews · 5 December 2026
 
 - Added page-health and token-matching recordings to the public guide. Combined

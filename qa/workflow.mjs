@@ -24,9 +24,10 @@ const origin='http://127.0.0.1:'+server.address().port;
 const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',headless:true});
 const context=await browser.newContext({viewport:{width:900,height:700},permissions:['clipboard-read','clipboard-write']});
 const store={settings:{theme:'light',inspectEnabled:false,heatmap:true}};
+let activeUrl=origin+'/fixture';
 let fixture, popup; const errors=[];
 const api={
-  tabs:{query:async()=>[{id:1,url:origin+'/fixture'}],sendMessage:async(id,message)=>fixture.evaluate(message=>{
+  tabs:{query:async()=>[{id:1,url:activeUrl}],sendMessage:async(id,message)=>fixture.evaluate(message=>{
     let response;for(const fn of window.__messages)fn(message,{},value=>{response=value;});return response;
   },message)},
   scripting:{executeScript:async({func,args=[]})=>[{frameId:0,result:await fixture.evaluate(({source,args})=>(0,eval)('('+source+')')(...args),{source:func.toString(),args})}]},
@@ -103,12 +104,12 @@ try{
   assert.equal(await popup.getByRole('button',{name:'Use as reference',exact:true}).count(),0);
   assert.equal(await popup.locator('.value-category[open]').count(),0,'page categories start collapsed');
   await popup.getByRole('tab',{name:'Use your tokens',exact:true}).click();await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"brand":"#5b4ddb"},"fontSizes":[16]}');await popup.getByRole('button',{name:'Check page',exact:true}).click();
-  await popup.getByRole('button',{name:'Re-check page',exact:true}).waitFor();assert.equal(store.tokens.baseline.approved,true);assert.equal(store.settings.heatmap,true);assert(await popup.getByRole('textbox',{name:'Tokens',exact:true}).isVisible());
-  const savedReference=JSON.stringify(store.tokens);
+  await popup.getByRole('button',{name:'Re-check page',exact:true}).waitFor();assert.equal(store["specter-site-references"][origin].baseline.approved,true);assert.equal(store.settings.heatmap,true);assert(await popup.getByRole('textbox',{name:'Tokens',exact:true}).isVisible());
+  const savedReference=JSON.stringify(store["specter-site-references"][origin]);
   await popup.getByRole('tab',{name:'Explore this page',exact:true}).click();
   await popup.getByRole('button',{name:'Refresh page styles',exact:true}).click();
   await popup.getByRole('button',{name:'Refresh page styles',exact:true}).waitFor();
-  assert.equal(JSON.stringify(store.tokens),savedReference,'refreshing values must preserve an existing reference');
+  assert.equal(JSON.stringify(store["specter-site-references"][origin]),savedReference,'refreshing values must preserve an existing reference');
   await popup.locator('.value-category').first().locator('summary').click();
   const valueButton=popup.locator('.page-value').first();await valueButton.click();
   await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();
@@ -124,11 +125,11 @@ try{
   await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('--font-size-body: 1rem; --colour-text: #000;');
   await popup.getByRole('button',{name:/^(Check page|Re-check page)$/,exact:true}).click();
   await popup.waitForFunction(()=>document.querySelector('.token-input').value==='');
-  assert.deepEqual(store.tokens.fontSizes,[18],'CSS rem values must use the inspected page root');
+  assert.deepEqual(store["specter-site-references"][origin].fontSizes,[18],'CSS rem values must use the inspected page root');
   await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"text":"#000"},"fontSizes":["1.25rem"]}');
   await popup.getByRole('button',{name:/^(Check page|Re-check page)$/,exact:true}).click();
   await popup.waitForFunction(()=>document.querySelector('.token-input').value==='');
-  assert.deepEqual(store.tokens.fontSizes,[22.5],'JSON rem values must use the same inspected-page root');
+  assert.deepEqual(store["specter-site-references"][origin].fontSizes,[22.5],'JSON rem values must use the same inspected-page root');
   await fixture.evaluate(()=>document.documentElement.style.fontSize='');
 
 
@@ -288,11 +289,34 @@ try{
   // A saved fractional text-size reference must match the same rendered size.
   await fixture.reload();
   await fixture.evaluate(()=>{for(const el of document.querySelectorAll('body *'))el.style.fontSize='14.5px';});
-  store.tokens={colors:{},spacing:[],fontSizes:[14.5],radii:[],baseline:{approved:true,origin}};
+  store["specter-site-references"][origin]={colors:{},spacing:[],fontSizes:[14.5],radii:[],baseline:{approved:true,origin}};
   store.settings={theme:'light',inspectEnabled:false,heatmap:true};
   await fixture.addScriptTag({url:origin+'/content-scripts/content.js'});
   await fixture.waitForFunction(()=>document.querySelector('#specter-inspector'));
   assert.equal(await fixture.locator('.heatchip').count(),0,'fractional text sizes must not produce false mismatches');
+  await openPopup();
+  await popup.getByRole('tab',{name:'Use your tokens'}).click();
+  await popup.getByRole('textbox',{name:'Tokens'}).fill('--base: 8px; --space-sm: var(--base); --radius-sm: 4px;');
+  await fixture.locator('#outlier').evaluate(el=>el.style.borderRadius='9px');
+  await popup.getByRole('button',{name:'Check page',exact:true}).click();
+  await popup.getByRole('button',{name:/Corner radius · 9px/}).waitFor();
+  await popup.getByRole('button',{name:/Spacing · 16px/}).waitFor();
+  assert.deepEqual(store['specter-site-references'][origin].spacing,[8]);
+  activeUrl='https://other.example/page';
+  await openPopup();
+  await popup.getByRole('tab',{name:'Use your tokens'}).click();
+  assert.equal(await popup.locator('.reference-manage').count(),0);
+  await popup.getByRole('textbox',{name:'Tokens'}).fill('{"spacing":[8],"radii":[4]}');
+  await popup.getByRole('button',{name:'Check page',exact:true}).click();
+  await popup.locator('.reference-manage').waitFor();
+  assert.deepEqual(store['specter-site-references'][origin].spacing,[8]);
+  assert.deepEqual(store['specter-site-references']['https://other.example'].radii,[4]);
+  activeUrl=origin+'/fixture';
+  await openPopup();
+  await popup.getByRole('tab',{name:'Explore this page'}).click();
+  await popup.getByRole('button',{name:'Replace this site’s reference'}).click();
+  await popup.getByText('Reference saved for this site.').waitFor();
+  assert.equal(store['specter-site-references'][origin].baseline.kind,'page');
   const sampled=nearbyColors({getImageData:(x,y,w,h)=>{const data=new Uint8ClampedArray(w*h*4);for(let row=0;row<h;row++)for(let col=0;col<w;col++)data.set(x+col<10?[255,0,0,255]:[0,255,0,255],(row*w+col)*4);return {data};}},40,40,10,10,[0,255,0]);
   assert.equal(sampled.length,1);assert.equal(sampled[0].hex,'#ff0000');
   assert.deepEqual(errors,[]);

@@ -26,7 +26,8 @@
   frames. Never promise a universal ideal font size or treat discovered tokens
   as an approved reference without confirmation.
 - Keep exploration separate from the approved reference. Scanning page values
-  must never replace imported tokens. Colour comparisons need a known background
+  must never replace imported tokens automatically. A user can explicitly save observed
+  values as the reference for that origin. Keep each site’s reference separate. Colour comparisons need a known background
   and a readable candidate; images/layers are unknown, never an automatic pass.
   Schema 2 invalidates older unsafe saved colour comparisons.
 - Page tools share cleanup through `interaction.js`. Opening the popup ends
