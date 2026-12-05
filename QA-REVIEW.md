@@ -1,6 +1,6 @@
 # Specter review notes
 
-## Working build 0.5.9 — Image exports
+## Release 0.5.9 — Final checks · 5 December 2026
 
 A read-only native Edge reproduction on eneapapa.com/about confirmed that desktop
 header links disappear at a narrow viewport while their saved callouts remained.
@@ -11,7 +11,7 @@ Native CSS checks cover hover plus active, ancestor hover/focus-within, rapid st
 changes and cleanup. Active remains a CSS preview and does not run click handlers.
 The local recording fixture was verified with the approved JSON: one mismatched
 button, ~1.8s SVG and ~1.2s font, three font families, and no mismatches after its fix.
-Seven public recordings load/play; favicon pixels verify a white backing and logo.
+Nine public recordings load/play; favicon pixels verify a white backing and logo.
 
 Run audit is the main review action; the heading/accessibility overlay is secondary.
 Clean-scan tests verify the green scoped result, and suppress green success for
@@ -40,7 +40,7 @@ inside the toolbar popup. Browser fixture checks cover reference navigation,
 missing definitions, search/no results, close/Escape/backdrop, narrow screens,
 stale-document rejection and tool cleanup. The snapshot is read-only and search
 never triggers another page scan. Native Edge also checks the dialog and search.
-The showcase checks load/play all six supplied WebM recordings, confirm SVG
+The showcase checks load/play all nine supplied WebM recordings, confirm SVG
 pairing and single-video playback, and test sidebar selection during long scrolls.
 
 Popup, inspector and page-tool icons now share Lucide paths, including close,
@@ -57,9 +57,13 @@ including extensionless URLs, copy exact source markup and retain original/WebP 
 prior clipboard representations. Deliberate denial/encoder/tile failures are
 injected in the extension's isolated world; successful exports use native APIs.
 
-This is a local working build, not a new public release or store submission.
-Firefox builds are generated, but native Firefox verification remains pending on
-this machine. Existing v0.5.7 public download links stay unchanged.
+Final checks cover the full fixture/pixel suite, native Edge smoke and media/
+sidebar checks. Browser packages, matching source and SHA-256 checksums accompany
+the GitHub release. Store submission is separate. Firefox builds are generated,
+but native Firefox verification remains blocked on this machine: the test browser
+exits with “Could not find profile folder” before loading the add-on. Mozilla lint
+found 0 errors and 14 dynamic-HTML warnings (UNSAFE_VAR_ASSIGNMENT). These remain
+visible for manual/reviewer assessment; lint does not prove runtime safety.
 
 ## Working build 0.5.8 — One copy readout and swatch states
 

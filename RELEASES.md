@@ -6,11 +6,18 @@ This page groups the work into useful milestones. Small fixes stay in the
 [detailed changelog](CHANGELOG.md). Existing tags and published downloads remain
 available in the [complete release archive](https://github.com/Aineia/specter/releases).
 
-## Next feature release — in progress
+## 0.5.9 — Image exports, tokens and guided reviews
 
-Local test build 0.5.9 fixes image copying and original/WebP exports, alongside
-clear picker hover/press states and one copy readout at the active colour.
-These changes have not been published as another GitHub release.
+Copy images and SVG markup, keep original bytes or export WebP. Explore page styles
+in a larger viewer, paste your reference tokens and check the page against them.
+Reviews follow responsive layouts, Compare exports correctly, and the feature
+guide includes nine recordings.
+
+[Downloads and release notes](https://github.com/Aineia/specter/releases/tag/v0.5.9)
+
+Edge/Chromium passed native checks. The Firefox package is experimental: native
+runtime verification remains blocked by the test browser's startup error.
+These downloads do not update the extension stores automatically.
 
 ## 0.5 series — Guided reviews and colour tools
 
@@ -18,7 +25,7 @@ Review findings by category on the page, locate fonts and resources, explore CSS
 references and re-scan after fixes. Follow-up patches improved popup handoffs,
 screenshot progress, picker placement and isolation from page styles.
 
-[Latest published packages: 0.5.7](https://github.com/Aineia/specter/releases/tag/v0.5.7)
+[Earlier packages: 0.5.7](https://github.com/Aineia/specter/releases/tag/v0.5.7)
 
 ## 0.4 series — Safer checks and a clearer workflow
 

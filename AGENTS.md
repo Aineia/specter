@@ -14,6 +14,8 @@
 - Package: `node package-release.mjs`. Generated `Specter-publish/` contains
   browser ZIPs, unpacked folders, reviewer source and upload instructions.
   Packages are local artifacts, never committed. No store upload is automatic.
+  Before handoff, verify ZIP manifests/checksums and remove regenerable test outputs;
+  keep Specter-publish as the single current upload folder.
 - Use the shared `lucide-icons.js` paths for every UI icon; keep the Specter logo.
 - Keep the popup 362px wide. Use Lucide, 14px readable content/control text,
   12px supporting metadata, light default and accessible dark colours.

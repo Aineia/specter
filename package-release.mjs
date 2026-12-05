@@ -44,6 +44,9 @@ rmSync(source,{recursive:true,force:true});
 cpSync(resolve(root,'PRIVACY.md'),resolve(output,'specter-privacy-policy.md'));
 writeFileSync(resolve(output,'UPLOAD-GUIDE.txt'),`SPECTER ${VERSION} — UPLOAD GUIDE
 
+UPLOAD ONLY THESE FILES TO THEIR MATCHING EXISTING STORE LISTING.
+Unpacked folders are for local testing, not store upload.
+
 specter-${VERSION}-edge.zip
   Microsoft Edge Add-ons: https://partner.microsoft.com/dashboard/microsoftedge
 specter-${VERSION}-chrome.zip
@@ -64,10 +67,11 @@ Disable other Specter copies, reload the extension and refresh the test page.
 Version ${VERSION} is prepared locally; it has NOT been uploaded to any store.
 Chromium fixtures cover UI, scan workflows and screenshot pixels. The native
 Edge check also passes scripting, storage, highlights and a stitched download.
-Native Firefox
-launch testing is currently blocked by the test browser's profile startup error.
-Mozilla lint has no manifest errors; dynamic HTML warnings need reviewer/manual
-attention. Firefox runtime testing and store review remain outstanding.
+Native Firefox launch testing is blocked by the test browser's profile startup
+error before the add-on loads. Mozilla lint: 0 errors, 14 dynamic-HTML warnings
+(UNSAFE_VAR_ASSIGNMENT). These need reviewer/manual attention; lint is not runtime
+verification. Test the temporary Firefox add-on before submitting its store update.
+Firefox runtime testing and store review remain outstanding.
 
 Privacy policy: specter-privacy-policy.md. It now describes saved local reviews.
 Store screenshots from 0.1.0 are outdated and have not been copied as current.

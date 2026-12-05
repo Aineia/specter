@@ -8,7 +8,7 @@ The original Git history was not recovered. Earlier entries use available source
 backup version labels and the published 0.2.0 build. Gaps are marked rather than
 filled with guessed changes. Git history in this repository begins at 0.3.2.
 
-## Unreleased
+## 0.5.9 — Image exports, token checks and guided reviews · 5 December 2026
 
 - Added page-health and token-matching recordings to the public guide. Combined
   interface auditing and token checking in one section and retained its token deep link.
@@ -81,8 +81,9 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 - Reused one colour readout for the active main or nearby colour. Copy feedback
   replaces its hex text at the selected colour; separate duplicate toasts were
   removed. Older clipboard responses cannot replace a newer copy result.
-- Local test packages use 0.5.9. Future public GitHub releases will group meaningful
-  feature batches; detailed fixes remain here and in commits.
+- Published the verified Chromium batch as 0.5.9 with browser packages, matching
+  reviewer source and checksums. Firefox remains experimental: its native test
+  browser fails before loading the add-on. Store submission is separate.
 
 - Removed the sidebar selection border, added a subtle grey fill and shortened
   marker motion to 160ms. Clicked sections stay selected during smooth scrolling.

@@ -7,7 +7,7 @@ portfolio product, not accounts or subscriptions.
 ## Distribution
 
 - Edge and Firefox: direct normal users to their existing official store listings.
-- Chrome / Chromium: GitHub pre-release ZIP, with unpacked-install instructions.
+- Chrome / Chromium: native-tested GitHub release ZIP, with unpacked-install instructions.
 - Portfolio: link to https://specter.eneapapa.com/ for the feature guide and installation.
 - GitHub Releases: the version timeline and matching development downloads.
 
