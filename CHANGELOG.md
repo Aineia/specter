@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Name page-derived references after the current domain instead of carrying over the previously selected reference name. Custom imported names remain unchanged.
+
 - Clean up the inspector after an extension reload without writing through an invalidated runtime or logging an expected shutdown warning.
 
 - Make differences actionable with current values, reference comparisons, element context and Show on page. Collapse each category’s reference scale once and remove unused CSS search/layout gaps.

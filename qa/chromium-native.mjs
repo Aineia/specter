@@ -146,6 +146,7 @@ try{
  await fixture.reload();await fixture.bringToFront();
  await referencePopup.getByRole('button',{name:'Replace saved reference',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
+ assert.equal(await worker.evaluate(async origin=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references'][origin].baseline.name,origin),new URL(origin).host,'reading a new page names it after its domain, never the previously selected reference');
  await referencePopup.getByRole('button',{name:'Choose another token source',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Choose saved reference',exact:true}).evaluate(button=>button.click());
  await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use My app from reference.example',exact:true}).evaluate(button=>button.click());

@@ -6167,7 +6167,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const colors=Object.fromEntries((groups.colours||[]).map((item,i)=>['page-colour-'+(i+1),opaqueColour(item.value)]).filter(([,value])=>value));
       const reference={colors,fontSizes:numeric('typography'),spacing:numeric('spacing'),radii:numeric('corners')};
       const origin=new URL(activeSite).origin;
-      const saved={...reference,baseline:{kind:'page',origin,name:referenceName.trim()||new URL(origin).host,approved:true,savedAt:Date.now()}};
+      const saved={...reference,baseline:{kind:'page',origin,name:new URL(origin).host,approved:true,savedAt:Date.now()}};
       await Di(saved);setReferenceSetup(null);setTokenReport(null);L(saved);C(await bf({heatmap:false}));R('');chooseTokenMode('check');
     } catch(error) {R(error.message||'Could not save this page. Explore it again first.');}
   };
