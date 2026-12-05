@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Open reference differences in a large centred page dialog, refresh page values when saving, and move Paste tokens navigation into its heading.
+
 - Show a single saved reference directly. Multiple references use one custom menu with inline Use and Delete actions, replacing separate management navigation.
 
 - Add a non-destructive back action from saved tokens to all setup routes, including reading the current page.

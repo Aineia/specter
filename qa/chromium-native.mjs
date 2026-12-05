@@ -46,12 +46,14 @@ try{
  assert.equal(await popup.getByRole('button',{name:'Compare with this page',exact:true}).count(),0);
  assert(await popup.getByRole('button',{name:'Compare again',exact:true}).isVisible());
  assert.equal(await popup.locator('.comparison-summary dd').count(),2);
+ await popup.evaluate(()=>{window.__originalClose=window.close;window.close=()=>{};});
  await popup.getByRole('button',{name:'View differences in a modal',exact:true}).click();
- const differenceDialog=popup.getByRole('dialog',{name:'Reference differences',exact:true});await differenceDialog.waitFor();
+ const differenceDialog=fixture.getByRole('dialog',{name:'Reference differences',exact:true});await differenceDialog.waitFor();
  assert(await differenceDialog.getByRole('columnheader',{name:'Current page',exact:true}).first().isVisible());
  assert(await differenceDialog.getByRole('columnheader',{name:'Reference values',exact:true}).first().isVisible());
  await differenceDialog.getByRole('button',{name:'Close differences',exact:true}).click();
  await differenceDialog.waitFor({state:'detached'});
+ await popup.evaluate(()=>{window.close=window.__originalClose;});
  await fixture.bringToFront();await popup.reload();await popup.locator('.token-results').waitFor();
  console.log('PASS comparison report survives popup reload with matching document and reference.');
 
@@ -134,8 +136,12 @@ try{
  await referencePopup.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
  await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Read this page',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'View page styles in a modal',exact:true}).waitFor();
- await referencePopup.getByRole('button',{name:'Back',exact:true}).evaluate(button=>button.click());
- await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Use My app',exact:true}).evaluate(button=>button.click());
+ await fixture.reload();await fixture.bringToFront();
+ await referencePopup.getByRole('button',{name:'Replace saved reference',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
+ await referencePopup.getByRole('button',{name:'Choose another token source',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Choose saved reference',exact:true}).evaluate(button=>button.click());
+ await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use My app from reference.example',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Delete saved tokens',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
@@ -149,18 +155,18 @@ try{
  const menuTrigger=referencePopup.getByRole('button',{name:'Choose saved reference',exact:true});
  await menuTrigger.evaluate(button=>button.click());
  assert.equal(await referencePopup.getByRole('menuitem',{name:/^Use Limit/}).count(),4);
- await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use Limit 0 from limit0.example',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByText('4 saved site references reached. Remove an existing reference before adding another site.',{exact:true}).waitFor();
  await menuTrigger.evaluate(button=>button.click());
  await referencePopup.getByRole('menuitem',{name:'Delete Limit 3',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('menu',{name:'Saved references'}).waitFor({state:'detached'});
  await menuTrigger.evaluate(button=>button.click());
- await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ await fixture.bringToFront();await referencePopup.getByRole('menuitem',{name:'Use Limit 0 from limit0.example',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  await menuTrigger.press('ArrowDown');await referencePopup.getByRole('menu',{name:'Saved references'}).waitFor();
- assert.equal(await referencePopup.getByRole('menuitem',{name:'Use Limit 0',exact:true}).count(),1);
+ assert.equal(await referencePopup.getByRole('menuitem',{name:'Use Limit 0 from limit0.example',exact:true}).count(),1);
  await referencePopup.waitForFunction(()=>document.activeElement?.getAttribute('role')==='menuitem');
- await referencePopup.getByRole('menuitem',{name:'Use Limit 0',exact:true}).press('Escape');
+ await referencePopup.getByRole('menuitem',{name:'Use Limit 0 from limit0.example',exact:true}).press('Escape');
  assert.equal(await menuTrigger.getAttribute('aria-expanded'),'false');
  console.log('PASS multi-reference menu, inline deletion, four-site limit and keyboard navigation.');
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}

@@ -21,6 +21,27 @@ export function installTokenViewer(onOpen,getTheme,onLocate){
     const layout=el('div',null,'layout'),aside=el('aside'),search=el('input',null,'search');search.type='search';search.placeholder='Search names or values';search.setAttribute('aria-label','Search CSS variables');search.autofocus=true;
     const count=el('p',null,'count');count.setAttribute('role','status');const list=el('nav');list.setAttribute('aria-label','CSS variables');const detail=el('section',null,'detail');detail.setAttribute('aria-label','Variable details');
     aside.append(search,count,list);layout.append(aside,detail);dialog.append(header,layout);root.append(style,dialog);document.documentElement.append(host);
+    if(message.mode==='differences'){
+      title.textContent='Reference differences';close.setAttribute('aria-label','Close differences');
+      aside.hidden=true;layout.classList.add('styles-layout');
+      style.textContent+=' .styles-layout{display:block}.styles-layout .detail{height:100%}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0 24px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:var(--soft);font-weight:600}h3{font:600 16px system-ui!important;margin:20px 0 8px!important}.diff-value{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0}.diff-value i{display:inline-block;width:16px;height:16px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}';
+      const valueNode=(value,colour)=>{const span=el('span',null,'diff-value');if(colour&&CSS.supports('color',String(value))){const swatch=el('i');swatch.style.background=value;span.append(swatch);}span.append(document.createTextNode(String(value)));return span;};
+      detail.append(el('p','Current page values outside the saved reference. Reference values are allowed options.','note'));
+      for(const category of ['Colour','Text size','Spacing','Corner radius']){
+        const entries=(message.differences||[]).filter(entry=>entry.label===category);if(!entries.length)continue;
+        detail.append(el('h3',category));const table=el('table'),head=el('thead'),row=el('tr');
+        for(const label of ['Current page','Reference values']){const th=el('th',label);th.scope='col';row.append(th);}head.append(row);table.append(head);
+        const body=el('tbody');
+        for(const {item} of entries){const tr=el('tr'),actual=el('td'),expected=el('td');actual.append(valueNode(item.value,category==='Colour'));
+          for(const value of message.referenceScales?.[category]||[])expected.append(valueNode(typeof value==='number'?value+'px':value,category==='Colour'));
+          tr.append(actual,expected);body.append(tr);
+        }
+        table.append(body);detail.append(table);
+      }
+      dialog.addEventListener('cancel',event=>{event.preventDefault();clear();});
+      dialog.addEventListener('click',event=>{const r=dialog.getBoundingClientRect();if(event.target===dialog&&(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom))clear();});
+      unwatch=watchTheme(getTheme,theme=>dialog?.setAttribute('data-theme',theme));dialog.showModal();close.focus();return {opened:true};
+    }
     const tokens=graph.tokens.slice(0,600),byName=new Map(tokens.map(token=>[token.name,token]));let selected;
     const select=name=>{const token=byName.get(name);if(!token)return;selected=name;detail.replaceChildren();detail.append(el('h3',name));
       const links=(label,names)=>{detail.append(el('h4',label));if(!names.length){detail.append(el('p',label==='Uses'?'No variable references.':'No readable references in this scan.','note'));return;}const group=el('div',null,'links');for(const ref of names){const b=el('button',ref,'link');b.type='button';b.disabled=!byName.has(ref);b.title=b.disabled?'Definition not available in this scan':'Open '+ref;b.onclick=()=>{search.value='';paintList();select(ref);[...list.children].find(node=>node.dataset.name===ref)?.focus({preventScroll:true});[...list.children].find(node=>node.dataset.name===ref)?.scrollIntoView({block:'nearest'});};group.append(b);}detail.append(group);};
