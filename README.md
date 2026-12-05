@@ -20,7 +20,7 @@ to see what changed.
 - Highlights text using a selected font family.
 - Explores page colours, text sizes, spacing and corners; select a value to locate it.
 - Shows readable CSS property names and their declared variable references.
-- Checks solid colours, text sizes, positive pixel spacing and corner radii against a reference saved for the current site. Save up to four site references, reuse one explicitly on another site, or delete one from the reference manager. Import CSS or JSON, or explore a trusted page and choose **Save as this site’s reference**. A value match alone does not establish which semantic CSS variable supplied it.
+- Checks solid colours, text sizes, positive pixel spacing and corner radii against a reference saved for the current site. Save up to four site references, reuse one explicitly on another site, or delete one using its trash action. Import CSS or JSON, or explore a trusted page and choose **Save as this site’s reference**. A value match alone does not establish which semantic CSS variable supplied it.
 - Picks colours, including nearby swatches, and takes page or preview screenshots.
 - Downloads findings as Markdown or JSON.
 

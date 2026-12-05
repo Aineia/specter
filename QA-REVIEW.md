@@ -13,7 +13,7 @@ the unused stylesheet graph to reduce duplicated local data.
 Removed clean success banners for partial/skipped checks and distinguished absent
 check targets. Supported SVG-title control names and accessible/decorative images
 no longer trigger missing-name/alt findings. Reference editing preloads its values
-and offers Cancel. Page-derived references reject snapshots from a reloaded page.
+and offers Cancel. Saving a page-derived reference reads fresh values and validates the document identity.
 Automatic review-panel collision relocation now occurs during selection changes,
 rather than repeatedly during animation tracking.
 
@@ -102,7 +102,7 @@ sidebar checks. Browser packages, matching source and SHA-256 checksums accompan
 the GitHub release. Store submission is separate. Firefox builds are generated,
 but native Firefox verification remains blocked on this machine: the test browser
 exits with “Could not find profile folder” before loading the add-on. Mozilla lint
-found 0 errors and 14 dynamic-HTML warnings (UNSAFE_VAR_ASSIGNMENT). These remain
+found 0 errors and 16 dynamic-HTML warnings (UNSAFE_VAR_ASSIGNMENT). These remain
 visible for manual/reviewer assessment; lint does not prove runtime safety.
 
 ## Working build 0.5.8 — One copy readout and swatch states
@@ -310,13 +310,12 @@ Run `npm test --prefix qa` and `node qa/chromium-native.mjs` after building.
    solid-colour checks do not replace keyboard, focus-order, semantics, screen
    reader or full WCAG testing. Layered backgrounds need visual investigation.
 3. **Token membership is not token usage:** current reference checking compares
-   supported colour values and text sizes. It does not prove that code uses
-   `var(--correct-token)`, enforce semantic roles, or check spacing/corners against
-   the reference. The UI states that coverage. Exploration inventories active
+   solid colours, text sizes, positive pixel spacing and corner radii. It does not
+   prove that code uses `var(--correct-token)` or enforce semantic roles. The UI states that coverage. Exploration inventories active
    rendered values, not unused tokens, all breakpoints or hidden component states.
-4. **One approved reference:** the current model is not a multi-project library
-   manager. Cross-site use requires confirmation. Add a deliberate project model
-   before promising team-wide governance.
+4. **Bounded local references:** save up to four site reference records. Cross-site
+   use is explicit; identical copies appear once in the chooser. This is not a
+   shared team library or automatic cross-site governance.
 5. **Review history is tab-local:** closing the popup preserves results; closing
    the tab removes its review/health/inventory records. A durable project baseline
    and multi-page comparison are still needed for future regression workflows.
@@ -327,3 +326,11 @@ Run `npm test --prefix qa` and `node qa/chromium-native.mjs` after building.
 
 The next priorities are reliable project baselines and verified token bindings.
 More summary scores or additional audit buttons would not resolve these gaps.
+
+## Final upload regression — 5 December 2026
+
+Full fixture suite, native Edge checks and showcase checks passed on the final
+0.6.0 source. Image exports, clipboard failures, capture pixels/cancellation,
+reference persistence/deletion and actionable difference locations were covered.
+Firefox native startup still fails before loading the add-on; its runtime
+verification remains required before store submission.

@@ -68,7 +68,7 @@ Version ${VERSION} is prepared locally; it has NOT been uploaded to any store.
 Chromium fixtures cover UI, scan workflows and screenshot pixels. The native
 Edge check also passes scripting, storage, highlights and a stitched download.
 Native Firefox launch testing is blocked by the test browser's profile startup
-error before the add-on loads. Mozilla lint: 0 errors, 14 dynamic-HTML warnings
+error before the add-on loads. Mozilla lint: 0 errors, 16 dynamic-HTML warnings
 (UNSAFE_VAR_ASSIGNMENT). These need reviewer/manual attention; lint is not runtime
 verification. Test the temporary Firefox add-on before submitting its store update.
 Firefox runtime testing and store review remain outstanding.
