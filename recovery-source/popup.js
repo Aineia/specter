@@ -6142,17 +6142,6 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const referenceReady=baselineState==='ready';
   const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
   const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:[c.jsx(Icon,{name}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:label})]});
-  const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[c.jsx('strong',{children:referenceReady?d.baseline?.name||'Your reference':'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
-    c.jsxs('div',{className:'reference-tools',children:[
-      tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
-      tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
-      tokenMode==='explore'&&pageValues?tokenIcon('save',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
-      referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference(value=>!value)):null,
-      referenceReady?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
-      referenceReady?tokenIcon('trash-2','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
-    ]})
-  ]});
   const panel=legacyTokenContent.props.children[1];
   const cleanPanel=clone(panel,{children:panel.props.children.filter(child=>{
     if(!child)return false;
@@ -6183,20 +6172,26 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const legacy=await chrome.storage.local.get('tokens');
       if(legacy.tokens?.baseline?.origin===origin)await chrome.storage.local.set({tokens:Ii});
       setSavedReferences(values=>values.filter(value=>value.baseline.origin!==origin));
+      if(origin===await currentOrigin()){L(Ii);setTokenReport(null);setReferenceSetup(null);setShowReference(false);C(await bf({heatmap:false}));}
     }catch{R('Could not delete this reference. Try again.');}
   };
-  const savedReferencePicker=availableReferences.length?c.jsxs('details',{className:'value-category',children:[
-    c.jsx('summary',{children:referenceReady?'Switch reference':'Use saved reference'}),
-    c.jsxs('table',{className:'saved-reference-table',children:[
-      c.jsx('caption',{children:'Saved references · maximum 4 sites'}),
-      c.jsx('thead',{children:c.jsxs('tr',{children:['Reference','Site','Actions'].map(label=>c.jsx('th',{scope:'col',children:label},label))})}),
-      c.jsx('tbody',{children:availableReferences.map(reference=>c.jsxs('tr',{children:[
-        c.jsx('td',{children:reference.baseline.name||new URL(reference.baseline.origin).host}),
-        c.jsx('td',{children:new URL(reference.baseline.origin).host}),
-        c.jsxs('td',{children:[c.jsx('button',{className:'text-action',onClick:()=>applySavedReference(reference),'aria-label':'Use '+(reference.baseline.name||reference.baseline.origin),children:'Use'}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]})
-      ]},reference.baseline.origin))})
+  const referenceSelector=c.jsx('select',{
+    className:'reference-selector','aria-label':'Choose saved reference',value:referenceReady?'current':'',
+    onChange:event=>{const reference=availableReferences.find(item=>item.baseline.origin===event.target.value);if(reference)applySavedReference(reference);},
+    children:[c.jsx('option',{value:referenceReady?'current':'',children:referenceReady?d.baseline.name||new URL(activeSite).host:'Choose saved reference'}),...availableReferences.map(reference=>c.jsx('option',{value:reference.baseline.origin,children:(reference.baseline.name||new URL(reference.baseline.origin).host)+' · '+new URL(reference.baseline.origin).host},reference.baseline.origin))]
+  });
+  const savedReferencePicker=!referenceReady&&availableReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference(true))]}):null;
+  const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
+    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[referenceReady?referenceSelector:c.jsx('strong',{children:'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
+    c.jsxs('div',{className:'reference-tools',children:[
+      tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
+      tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
+      tokenMode==='explore'&&pageValues?tokenIcon('save',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
+      referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference(value=>!value)):null,
+      referenceReady?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
+      referenceReady?tokenIcon('trash-2','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
     ]})
-  ]}):null;
+  ]});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
 
 
@@ -6219,11 +6214,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
         tokenReport?referenceActions:null,
         savedReferencePicker,
-        showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:'Saved tokens'}),tokenIcon('x','Close saved tokens',()=>setShowReference(false))]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
+
 
         v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null
       ]}):cleanPanel
-    ]})
+    ]}),
+    showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:'Saved tokens'}),tokenIcon('x','Close saved tokens',()=>setShowReference(false))]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),...savedReferences.map(reference=>c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('span',{children:reference.baseline.name||reference.baseline.origin}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]},reference.baseline.origin)),...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]})
   ]});
   const locateHealth=async(nodes,title,options={})=>{
     const source=options.source||k||reviewResult;

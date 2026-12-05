@@ -12,7 +12,7 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 - Ignore stale settings reads during rapid tool changes. Refresh regression journeys for the current single-action review and reference flows.
 
-- Limit saved references to four sites and 256 KB each. Manage reusable references in a compact table with explicit Use and Delete actions.
+- Limit saved references to four sites and 256 KB each. Manage reusable references in a compact selector with a saved-reference manager.
 
 - Name saved token references and explicitly reuse them on another site. Keep source references intact and disclose local reference metadata in the privacy policy.
 

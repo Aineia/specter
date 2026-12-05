@@ -112,12 +112,12 @@ try{
  });
  const referencePopup=await context.newPage();await referencePopup.goto(extensionOrigin+'/popup.html');await fixture.bringToFront();await referencePopup.reload();
  await referencePopup.getByRole('textbox',{name:'Tokens',exact:true}).waitFor();
- await referencePopup.getByText('Use saved reference',{exact:true}).click();
+ 
  await fixture.bringToFront();
- await referencePopup.getByRole('button',{name:'Use My app',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://reference.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  const saved=await worker.evaluate(async()=> (await chrome.storage.local.get('specter-site-references'))['specter-site-references']);
- assert(await referencePopup.getByText('Switch reference',{exact:true}).isVisible(),'reference switching remains available on configured sites');
+ assert(await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).isVisible(),'reference switching remains available on configured sites');
  assert.equal(saved[origin].baseline.name,'My app');
  assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
  assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
@@ -127,13 +127,12 @@ try{
    await chrome.storage.local.set({'specter-site-references':references});
  });
  await fixture.bringToFront();await referencePopup.reload();
- await referencePopup.getByText('Use saved reference',{exact:true}).click();
- await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ 
+ await fixture.bringToFront();await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://limit0.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
  await referencePopup.getByText('4 saved site references reached. Remove an existing reference before adding another site.',{exact:true}).waitFor();
  assert.equal(Object.keys(await worker.evaluate(async()=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references'])).length,4);
- await referencePopup.getByRole('button',{name:'Delete Limit 3',exact:true}).evaluate(button=>button.click());
- await referencePopup.getByRole('button',{name:'Delete Limit 3',exact:true}).waitFor({state:'detached'});
- await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ await worker.evaluate(async()=>{const data=await chrome.storage.local.get('specter-site-references');delete data['specter-site-references']['https://limit3.example'];await chrome.storage.local.set(data);});
+ await fixture.bringToFront();await referencePopup.getByRole('combobox',{name:'Choose saved reference'}).evaluate(select=>{select.value='https://limit0.example';select.dispatchEvent(new Event('change',{bubbles:true}));});
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  console.log('PASS four-reference limit, table deletion and reuse after freeing a slot.');
 

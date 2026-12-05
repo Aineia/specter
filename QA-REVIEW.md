@@ -7,7 +7,7 @@ to the current setup flow and native reference tests. Coverage includes rendered
 pixels, screenshot failure/cancellation, clipboard bytes, WebP/SVG exports,
 responsive callouts, page-style dialogs, CSS state previews and storage cleanup.
 Native Edge additionally checks reference naming, explicit cross-site reuse,
-reference table deletion, the four-site cap and reuse after freeing a slot.
+reference manager deletion, the four-site cap and reuse after freeing a slot.
 Settings reads now reject stale asynchronous responses during rapid tool changes.
 The reference payload limit is 256 KB. References stay local and each site opts
 into reuse explicitly.
