@@ -6133,17 +6133,19 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
     c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[c.jsx('strong',{children:referenceReady?'Your reference':'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
     c.jsxs('div',{className:'reference-tools',children:[
+      tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
-      tokenMode==='explore'&&pageValues?tokenIcon('check',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
+      tokenMode==='explore'&&pageValues?tokenIcon('save',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
       referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference(value=>!value)):null,
-      referenceReady?tokenIcon('file-input','Edit reference',()=>selectReference('check')):null,
-      referenceReady?tokenIcon('x','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
+      referenceReady?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
+      referenceReady?tokenIcon('trash-2','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
     ]})
   ]});
   const panel=legacyTokenContent.props.children[1];
   const cleanPanel=clone(panel,{children:panel.props.children.filter(child=>{
     if(!child)return false;
     if(child.props?.className==='reference-manage')return false;
+    if(child.props?.onClick===openPageStyles)return false;
     if(child.props?.children==='Checks solid colours, text sizes, spacing and corners against this site’s reference. Computed values can differ from their source tokens.')return false;
     return true;
   }).map(child=>{
@@ -6169,7 +6171,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
 
         !tokenReport?c.jsxs('button',{className:'action action-secondary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}):null,
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
-        showReference&&c.jsxs('details',{open:true,className:'value-category',children:[c.jsxs('summary',{children:['Saved tokens',c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),tokenReport?referenceActions:null,...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
+        tokenReport?referenceActions:null,
+        showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:'Saved tokens'}),tokenIcon('x','Close saved tokens',()=>setShowReference(false))]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
 
         v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null
       ]}):cleanPanel
@@ -6220,7 +6223,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     reviewResult.limited && c.jsx("p",{className:"review-note",children:"Scan limit reached. Results cover part of this page."}),
 
     c.jsx("div",{className:"finding-groups",children:groupedFindings.filter(([,items])=>items.length>0).map(([group,items,count],groupIndex)=>!count?c.jsxs("section",{className:"check-category-clear",children:[c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check'}),c.jsx("strong",{children:group}),c.jsx("small",{children:reviewResult.stale?"Re-check needed":!reviewResult.inspected?"Not checked":group==="Image descriptions"&&reviewResult.coverage?.images===0?"No images to check":group==="Control labels"&&reviewResult.coverage?.controls===0?"No controls to check":group==="Readability"&&reviewResult.coverage?.textElements===0?"No text to check":reviewResult.limited?"No findings in scanned portion":group==='Contrast'&&reviewResult.coverage?.contrastSkipped?"Some backgrounds need review":"No issues detected"})]},group):c.jsxs(count>1?"details":"section",{className:"finding-group",...(count>1?{open:groupIndex===firstExpandable}:{}),children:[
-      c.jsxs(count>1?"summary":"h3",{children:[c.jsx("strong",{children:group}),c.jsx("span",{className:"group-count",children:count}),count>1&&c.jsx(Icon,{name:"chevron-down",size:16})]}),
+      c.jsxs(count>1?"summary":"h3",{children:[c.jsx(Icon,{name:"triangle-alert",className:"issue-alert"}),c.jsx("strong",{children:group}),c.jsx("span",{className:"group-count",children:count}),count>1&&c.jsx(Icon,{name:"chevron-down",size:16})]}),
       c.jsx("div",{className:"finding-timeline",children:items.map((f,itemIndex)=>c.jsxs("button",{className:"finding-row","aria-describedby":"locate-"+groupIndex+"-"+itemIndex,"aria-label":"Show "+(propertyLabel[f.property]||f.title||f.property)+" on page",onClick:()=>locateReview(f.nodes,propertyLabel[f.property]||f.title||f.property,f),children:[
         c.jsx("span",{className:"finding-dot","aria-hidden":true}),c.jsxs("span",{children:[
           c.jsxs("strong",{children:[propertyLabel[f.property]||f.title||f.property,f.nodes.length>1&&c.jsx("em",{children:f.nodes.length+" elements"}),false]}),
