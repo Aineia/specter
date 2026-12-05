@@ -34,3 +34,6 @@ section{scroll-margin-top:24px}.feature{padding:46px 0 42px;border-top:1px solid
 main{padding-top:56px}.hero{max-width:960px}.hero-install{display:flex;flex-wrap:wrap;gap:12px;scroll-margin-top:24px}.hero-install .button{min-height:46px;font-size:14px;padding:10px 18px;gap:12px}
 .chromium-help{font-size:14px;color:var(--muted);margin:14px 0 24px;max-width:600px}.hero-links{display:flex;align-items:center;flex-wrap:wrap;gap:24px}.hero-links a{font-size:14px;text-decoration:none}.hero-links a:hover{text-decoration:underline}.community{padding-bottom:44px}
 @media(max-width:760px){:root{--header:64px}html{scroll-padding-top:88px}.site-header{display:flex}.sidebar{top:64px;height:calc(100dvh - 64px)}.sidebar-brand{display:none}.nav-scroll{padding-top:24px}main{padding-top:38px}.hero-install{flex-direction:column;align-items:stretch}.hero-install .button{width:100%;justify-content:space-between}.hero-links{gap:20px}.hero-copy{font-size:16px}.header-links .github-link{font-size:14px}}
+
+/* Introduction belongs with the brand; only Tools uses the rail. */
+.sidebar-brand{padding-bottom:8px}.nav-introduction::before,.nav-introduction .nav-links a:hover::before{display:none}.nav-introduction .nav-links a{padding-left:10px}.nav-content[data-active="overview"] .nav-marker{opacity:0}

@@ -40,7 +40,7 @@ function activate(id){
   content.style.setProperty('--active-y',y+'px');
   content.style.setProperty('--marker-offset',(active.offsetHeight-19)/2+'px');
   document.querySelector('.nav-frame').style.height=active.offsetHeight+'px';
-  content.dataset.ready='true';
+  content.dataset.ready='true';content.dataset.active=id;
 }
 function updateSection(){
   pending=0;if(navigationTarget){activate(navigationTarget);return;}let current=sections[0];
