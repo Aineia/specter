@@ -6,7 +6,7 @@ body:
     id: version
     attributes:
       label: Specter version and browser
-      placeholder: "0.4.1 beta · Edge · macOS"
+      placeholder: "0.5.9 · Edge · macOS"
     validations:
       required: true
   - type: textarea

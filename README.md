@@ -104,8 +104,12 @@ from the repository root for the current build.
 | `qa/` | UI, workflow and screenshot tests |
 | `CHANGELOG.md` | Changes from the earliest recovered version onward |
 
-Read [CONTRIBUTING.md](CONTRIBUTING.md) before opening a pull request.
-Small fixes, reproducible bug reports and browser testing are welcome.
+Have an idea or found a bug? [Email Enea](mailto:revonatio@gmail.com?subject=Specter%20feedback)
+or [open a GitHub issue](https://github.com/Aineia/specter/issues/new/choose).
+Email doesn’t require a GitHub account. **Settings → Send feedback** in Specter
+opens the same email address.
+
+Want to help with code or testing? Read the [contribution guide](CONTRIBUTING.md).
 
 ## Run the tests
 
