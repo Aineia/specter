@@ -117,6 +117,7 @@ try{
  await referencePopup.getByRole('button',{name:'My app · reference.example',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  const saved=await worker.evaluate(async()=> (await chrome.storage.local.get('specter-site-references'))['specter-site-references']);
+ assert(await referencePopup.getByText('Use saved reference',{exact:true}).isVisible(),'reference switching remains available on configured sites');
  assert.equal(saved[origin].baseline.name,'My app');
  assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
  assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
