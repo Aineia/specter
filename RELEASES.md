@@ -6,6 +6,20 @@ This page groups the work into useful milestones. Small fixes stay in the
 [detailed changelog](CHANGELOG.md). Existing tags and published downloads remain
 available in the [complete release archive](https://github.com/Aineia/specter/releases).
 
+## 0.6.0 — Saved references and actionable differences
+
+Paste tokens or save a trusted page as a reference, then compare another page.
+Keep up to four site references, locate differences on the page and review them
+in a larger dialog. Includes clearer accessibility categories, fresh page saves,
+domain-based reference names and extension-reload cleanup.
+
+[Downloads and release notes](https://github.com/Aineia/specter/releases/tag/v0.6.0)
+
+Native Edge and fixture checks passed. Chrome manual-install and Firefox packages
+are supplied for testing: the isolated Chrome reload test did not start an extension
+worker, and Firefox native startup remains blocked. Firefox lint has 0 errors and
+16 innerHTML warnings requiring review. Store releases are separate.
+
 ## 0.5.9 — Image exports, tokens and guided reviews
 
 Copy images and SVG markup, keep original bytes or export WebP. Explore page styles

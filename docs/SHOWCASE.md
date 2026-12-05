@@ -45,10 +45,9 @@ use an externally hosted direct video URL in `src`.
 For repeatable performance and token recordings, see [the local recording guide](../qa/RECORDING.md).
 It is a local QA fixture, not a public interactive demo.
 
-Interface review and token checking share one section without an empty audit-video placeholder, with the original `#tokens`
-deep link retained. The new tokens.mov recording shows page references alongside the imported-token
-recording in a two-column grid. The token and page-health recordings are configured
-through the existing `tokens` and `health` media slots.
+Design tokens is section 02, directly after Inspect elements, with its own sidebar
+link. Page references and imported tokens share a two-column video grid. Interface
+review remains a separate section. The `#tokens` deep link is preserved.
 
 ## Maintain the page
 
