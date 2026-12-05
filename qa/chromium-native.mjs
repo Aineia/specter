@@ -47,10 +47,14 @@ try{
  assert(await popup.getByRole('button',{name:'Compare again',exact:true}).isVisible());
  assert.equal(await popup.locator('.comparison-summary dd').count(),2);
  await popup.evaluate(()=>{window.__originalClose=window.close;window.close=()=>{};});
+ await worker.evaluate(async tabId=>{await chrome.scripting.executeScript({target:{tabId},func:()=>{chrome.runtime.onMessage.addListener((message,sender,reply)=>{if(message?.type==='showTokenVariables'&&message.mode==='differences')reply({error:'Legacy CSS viewer must not receive differences'});});}});},await worker.evaluate(async origin=>(await chrome.tabs.query({})).find(tab=>tab.url?.startsWith(origin)).id,new URL(fixture.url()).origin));
  await popup.getByRole('button',{name:'View differences in a modal',exact:true}).click();
  const differenceDialog=fixture.getByRole('dialog',{name:'Reference differences',exact:true});await differenceDialog.waitFor();
  assert(await differenceDialog.getByRole('columnheader',{name:'Current page',exact:true}).first().isVisible());
  assert(await differenceDialog.getByRole('columnheader',{name:'Reference values',exact:true}).first().isVisible());
+ assert(await differenceDialog.locator('tbody tr').count()>0,'actual differences render in the page modal');
+ assert.equal(await fixture.getByRole('dialog',{name:'CSS variables',exact:true}).count(),0);
+ const modalBox=await differenceDialog.boundingBox();const viewport=await fixture.evaluate(()=>({width:innerWidth,height:innerHeight}));assert(modalBox.width>Math.min(600,viewport.width-40));assert(Math.abs(modalBox.x+modalBox.width/2-viewport.width/2)<3);
  await differenceDialog.getByRole('button',{name:'Close differences',exact:true}).click();
  await differenceDialog.waitFor({state:'detached'});
  await popup.evaluate(()=>{window.close=window.__originalClose;});

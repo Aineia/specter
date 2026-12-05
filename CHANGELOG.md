@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Load a dedicated differences viewer on demand so existing page scripts cannot open an empty CSS-variable browser instead. Verify rendered rows and centred page-modal dimensions.
+
 - Open reference differences in a large centred page dialog, refresh page values when saving, and move Paste tokens navigation into its heading.
 
 - Show a single saved reference directly. Multiple references use one custom menu with inline Use and Delete actions, replacing separate management navigation.
