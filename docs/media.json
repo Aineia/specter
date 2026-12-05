@@ -26,19 +26,14 @@
     "width": 1920,
     "height": 1070
   },
-  "review": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Finding and reviewing an inconsistency",
-    "caption": ""
-  },
   "tokens": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Exploring and comparing design tokens",
-    "caption": ""
+    "src": "assets/media/match-tokens.webm",
+    "type": "video",
+    "poster": "assets/media/match-tokens-poster.jpg",
+    "alt": "Checking a page against approved design tokens",
+    "caption": "Using imported tokens as the reference.",
+    "width": 1920,
+    "height": 1068
   },
   "screenshots": {
     "src": "assets/media/full-page-screenshot.webm",
@@ -50,11 +45,13 @@
     "height": 1066
   },
   "health": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Page health and slow resources",
-    "caption": ""
+    "src": "assets/media/page-health.webm",
+    "type": "video",
+    "poster": "assets/media/page-health-poster.jpg",
+    "alt": "Scanning page timings and finding slow resources",
+    "caption": "",
+    "width": 1920,
+    "height": 1068
   },
   "image-palette": {
     "src": "assets/media/image-colours.webm",

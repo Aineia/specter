@@ -10,6 +10,9 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Added page-health and token-matching recordings to the public guide. Combined
+  interface auditing and token checking in one section and retained its token deep link.
+
 - Fixed review callouts remaining visible after responsive layouts hide their
   targets. Added off-screen/removed status, a reveal action and automatic timeline
   scrolling. Review panels avoid the selected element; resized audits are stale.

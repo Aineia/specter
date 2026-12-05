@@ -98,6 +98,8 @@
   Keep that example separate from the public feature guide.
 - Page review follows selected-element resize, mutations and related animations.
   Throttle redraws, disconnect observers on close, and keep callouts dismissible.
+- Interface review and token matching share one showcase section (#review);
+  keep the #tokens deep link without a duplicate section.
 - Showcase sections live in docs/index.html; docs/SHOWCASE.md explains image slots.
   Use the Base UI neutral palette, a rail/sidebar scroll marker, and empty media
   slots configured in docs/media.json. No interactive inconsistency demo.
