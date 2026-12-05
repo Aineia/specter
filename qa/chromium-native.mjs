@@ -17,6 +17,13 @@ try{
  await worker.evaluate(async headed=>{const windows=await chrome.windows.getAll();await chrome.windows.update(windows[0].id,{left:0,top:0,width:headed?1000:800,height:headed?900:600});},process.env.SPECTER_HEADED==='1');
  const fixture=await context.newPage();await fixture.goto('http://127.0.0.1:'+server.address().port+'/fixture');
  const popup=await context.newPage();await popup.goto(extensionOrigin+'/popup.html');await popup.getByRole('button',{name:'Inspect page',exact:true}).waitFor();
+ const popupChecks=await popup.evaluate(()=>({
+  unnamed:[...document.querySelectorAll('button')].filter(el=>el.getClientRects().length&&!el.textContent.trim()&&!el.getAttribute('aria-label')&&!el.title).length,
+  tiny:[...document.querySelectorAll('button,textarea')].filter(el=>el.getClientRects().length&&parseFloat(getComputedStyle(el).fontSize)<12).length,
+  overflow:document.documentElement.scrollWidth>innerWidth
+ }));
+ assert.equal(popupChecks.unnamed,0);assert.equal(popupChecks.tiny,0);assert.equal(popupChecks.overflow,false);
+
  await fixture.bringToFront();
  await popup.getByRole('button',{name:'Read this page',exact:true}).click();
  assert.equal(await popup.getByRole('tab').count(),0);

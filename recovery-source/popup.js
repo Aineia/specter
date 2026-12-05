@@ -5798,7 +5798,7 @@ function TimingDots({value,kind="load"}) {
 function cd() {
   var me, Be;
   const [tokenMode,setTokenMode]=De.useState("explore"), [pageValues,setPageValues]=De.useState(null);
-  const [referenceSetup,setReferenceSetup]=De.useState(null);
+  const [referenceSetup,setReferenceSetup]=De.useState(null), [showReference,setShowReference]=De.useState(false);
   const [tokenChecking,setTokenChecking]=De.useState(false), [tokenReport,setTokenReport]=De.useState(null);
   const chooseTokenMode=mode=>{setTokenMode(mode);chrome.storage.local.set({'specter-token-mode':mode}).catch(()=>{});};
   De.useEffect(()=>{chrome.storage.local.get('specter-token-mode').then(saved=>{if(['explore','check'].includes(saved['specter-token-mode']))setTokenMode(saved['specter-token-mode']);}).catch(()=>{});},[]);
@@ -6076,12 +6076,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const reference={colors,fontSizes:numeric('typography'),spacing:numeric('spacing'),radii:numeric('corners')};
       const origin=new URL(activeSite).origin;
       const saved={...reference,baseline:{kind:'page',origin,approved:true,savedAt:Date.now()}};
-      await Di(saved);setReferenceSetup(null);setTokenReport(null);L(saved);C(await bf({heatmap:false}));R('Reference saved for this site.');chooseTokenMode('check');
+      await Di(saved);setReferenceSetup(null);setTokenReport(null);L(saved);C(await bf({heatmap:false}));R('');chooseTokenMode('check');
     } catch {R('Could not save this page. Explore it again first.');}
   };
   const legacyTokenContent=c.jsxs('div',{className:'token-tool',children:[tokenTabs,
     tokenMode==='explore'?c.jsxs('div',{id:'token-panel-explore',role:'tabpanel','aria-labelledby':'token-tab-explore',className:'token-explore',children:[
-      c.jsx('p',{className:'review-note',children:'See the colours, type sizes and spacing used here.'}),
+
       c.jsxs('button',{className:'action action-secondary token-primary',onClick:pageValues?openPageStyles:Z,disabled:f,'aria-busy':f,children:[c.jsx(Icon,{name:pageValues?'columns-2':'scan-line'}),f?'Reading…':pageValues?'View page styles':'Explore page styles']}),
       j&&c.jsx('p',{role:'alert',className:'review-error',children:j}),
       pageValues&&c.jsxs('div',{className:'page-values',children:[
@@ -6131,10 +6131,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
   const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:[c.jsx(Icon,{name}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:label})]});
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsx('strong',{children:referenceReady?'Your reference':tokenMode==='explore'?'Review page values':'Import your tokens'}),
+    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[c.jsx('strong',{children:referenceReady?'Your reference':'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
       tokenMode==='explore'&&pageValues?tokenIcon('check',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
+      referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference(value=>!value)):null,
       referenceReady?tokenIcon('file-input','Edit reference',()=>selectReference('check')):null,
       referenceReady?tokenIcon('x','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
     ]})
@@ -6162,13 +6163,13 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
 
     ]}):c.jsxs('div',{children:[
       tokenReport&&!referenceSetup?null:referenceActions,
-      !referenceReady?c.jsx('button',{className:'text-action',onClick:()=>setReferenceSetup(null),children:'Back'}):null,
+
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
-        !tokenReport?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null,
+
 
         !tokenReport?c.jsxs('button',{className:'action action-secondary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}):null,
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
-        c.jsxs('details',{className:'value-category',children:[c.jsxs('summary',{children:['Your reference',c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),tokenReport?referenceActions:null,...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
+        showReference&&c.jsxs('details',{open:true,className:'value-category',children:[c.jsxs('summary',{children:['Saved tokens',c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),tokenReport?referenceActions:null,...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
 
         v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null
       ]}):cleanPanel
@@ -6179,7 +6180,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     try{C(await bf({heatmap:false}));const result=await chrome.tabs.sendMessage(source.tabId,{type:"showReviewFinding",nodes,title,kind:options.kind,total:options.total,url:source.url,documentId:source.documentId},{frameId:source.frameId||0});if(result?.error)U(result.error);else if(!result?.matched)U("Refresh the page and re-scan before locating elements.");else window.close();}catch{U("Refresh the page and re-scan before locating elements.");}
   };
   const healthBody=k&&!k.error?c.jsxs("div",{className:"health-results",children:[
-    c.jsxs("dl",{className:"health-metrics",children:[{name:"Load",value:k.loadMs,kind:"load"},{name:"LCP",value:k.lcpMs,kind:"lcp"},{name:"CLS",value:k.cls},{name:"Requests",value:k.requests},{name:k.weightPartial?"Measured transfer (partial)":"Measured transfer",text:k.weightKb+" KB"}].map(metric=>c.jsxs("div",{children:[c.jsx("dt",{children:metric.name}),c.jsxs("dd",{children:[metric.kind&&c.jsx(TimingDots,{value:metric.value,kind:metric.kind}),metric.text||(metric.value==null?"Not measured":metric.value+(metric.kind?" ms":""))]})]},metric.name))}),
+    c.jsxs("dl",{className:"health-metrics",children:[{name:"Load",value:k.loadMs,kind:"load"},{name:"LCP",value:k.lcpMs,kind:"lcp"},{name:"CLS",value:k.cls},{name:"Requests",value:k.requests},{name:k.weightPartial?"Measured transfer (partial)":"Measured transfer",text:k.weightKb+" KB"}].map(metric=>c.jsxs("div",{children:[c.jsxs("dt",{children:[metric.name,c.jsx("small",{className:"metric-target",children:metric.name==="LCP"?"Good ≤ 2,500 ms":metric.name==="CLS"?"Good ≤ 0.1":metric.name==="Load"?"Lower is faster":null})]}),c.jsxs("dd",{children:[metric.kind&&c.jsx(TimingDots,{value:metric.value,kind:metric.kind}),metric.text||(metric.value==null?"Not measured":metric.value+(metric.kind?" ms":""))]})]},metric.name))}),
     c.jsxs("section",{className:"resource-list","aria-label":"Slowest resources",children:[c.jsx("h3",{children:"Slowest resources"}),(k.slowest||[]).map((resource,index)=>c.jsxs("div",{className:"resource-row",children:[
       c.jsxs("a",{href:/^https?:/.test(resource.url||"")?resource.url:undefined,target:"_blank",rel:"noopener noreferrer",title:resource.url||resource.name,children:[c.jsx("span",{children:resource.name}),c.jsx("small",{children:resource.kind||"Resource"})]}),
       c.jsxs("span",{className:"resource-duration",children:[c.jsx(TimingDots,{value:resource.ms,kind:"request"}),resource.ms+" ms"]}),
@@ -6207,9 +6208,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     const items=reviewResult.findings.filter(f=>groupFor(f)===group);
     return [group,items,items.reduce((sum,item)=>sum+Math.max(1,item.nodes.length),0)];
   }):[];
-  const firstExpandable=groupedFindings.findIndex(([,items,count])=>count>1);
+  const firstExpandable=groupedFindings.filter(([,items])=>items.length>0).findIndex(([,items,count])=>count>1);
   const reviewBody = reviewResult ? c.jsxs("div", { id:"interface-results", className:"interface-results", children:[
-    c.jsxs("div", { className:"review-meta", children:[c.jsx("span",{children:reviewResult.scope}),c.jsx("time",{dateTime:new Date(reviewResult.scannedAt).toISOString(),children:"Scanned "+new Date(reviewResult.scannedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})})] }),
+
     !reviewResult.findings.length&&!reviewResult.stale&&reviewResult.inspected>0&&c.jsxs("div",{className:"scan-clear",role:"status",children:[c.jsx(Icon,{name:"check"}),c.jsx("strong",{children:"No issues detected by these checks."}),c.jsx("span",{children:"Checks cover supported accessibility issues and differences between similar components."})]}),
     !reviewResult.inspected&&c.jsx("p",{className:"review-note",role:"status",children:"No elements were checked. Try the app preview or a different page."}),
     c.jsxs("div",{role:"status",className:"scan-totals",children:[c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.findings.reduce((sum,item)=>sum+Math.max(1,item.nodes.length),0)}),c.jsx("span",{children:"Finding occurrences"})]}),c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.inspected}),c.jsx("span",{children:"Elements checked"})]})]}),
@@ -6217,17 +6218,18 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     reviewResult.stale && c.jsx("p",{role:"status",className:"review-note",children:"The page or window size changed. Re-run the audit before relying on these results."}),
     reviewResult.scopeNote && c.jsx("p",{className:"review-note",children:reviewResult.scopeNote}),
     reviewResult.limited && c.jsx("p",{className:"review-note",children:"Scan limit reached. Results cover part of this page."}),
-    reviewResult.comparison ? c.jsxs("div",{className:"comparison-counts",children:[c.jsxs("span",{children:[reviewResult.comparison.resolved.length," resolved"]}),c.jsxs("span",{children:[reviewResult.comparison.still," to check again"]}),c.jsxs("span",{children:[reviewResult.comparison.added," new"]})]}) : reviewResult.findings.length?c.jsx("p",{className:"review-note",children:"Select an item to review it on the page. After a fix, re-scan to check the change."}):null,
-    c.jsx("div",{className:"finding-groups",children:groupedFindings.map(([group,items,count],groupIndex)=>!count?c.jsxs("section",{className:"check-category-clear",children:[c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check'}),c.jsx("strong",{children:group}),c.jsx("small",{children:reviewResult.stale?"Re-check needed":!reviewResult.inspected?"Not checked":group==="Image descriptions"&&reviewResult.coverage?.images===0?"No images to check":group==="Names and labels"&&reviewResult.coverage?.controls===0?"No controls to check":group==="Readability"&&reviewResult.coverage?.textElements===0?"No text to check":reviewResult.limited?"No findings in scanned portion":group==='Contrast'&&reviewResult.coverage?.contrastSkipped?"Some backgrounds need review":"No issues detected"})]},group):c.jsxs(count>1?"details":"section",{className:"finding-group",...(count>1?{open:groupIndex===firstExpandable}:{}),children:[
+
+    c.jsx("div",{className:"finding-groups",children:groupedFindings.filter(([,items])=>items.length>0).map(([group,items,count],groupIndex)=>!count?c.jsxs("section",{className:"check-category-clear",children:[c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check'}),c.jsx("strong",{children:group}),c.jsx("small",{children:reviewResult.stale?"Re-check needed":!reviewResult.inspected?"Not checked":group==="Image descriptions"&&reviewResult.coverage?.images===0?"No images to check":group==="Names and labels"&&reviewResult.coverage?.controls===0?"No controls to check":group==="Readability"&&reviewResult.coverage?.textElements===0?"No text to check":reviewResult.limited?"No findings in scanned portion":group==='Contrast'&&reviewResult.coverage?.contrastSkipped?"Some backgrounds need review":"No issues detected"})]},group):c.jsxs(count>1?"details":"section",{className:"finding-group",...(count>1?{open:groupIndex===firstExpandable}:{}),children:[
       c.jsxs(count>1?"summary":"h3",{children:[c.jsx("strong",{children:group}),c.jsx("span",{className:"group-count",children:count}),count>1&&c.jsx(Icon,{name:"chevron-down",size:16})]}),
       c.jsx("div",{className:"finding-timeline",children:items.map((f,itemIndex)=>c.jsxs("button",{className:"finding-row","aria-describedby":"locate-"+groupIndex+"-"+itemIndex,"aria-label":"Show "+(propertyLabel[f.property]||f.title||f.property)+" on page",onClick:()=>locateReview(f.nodes,propertyLabel[f.property]||f.title||f.property,f),children:[
         c.jsx("span",{className:"finding-dot","aria-hidden":true}),c.jsxs("span",{children:[
-          c.jsxs("strong",{children:[propertyLabel[f.property]||f.title||f.property,f.nodes.length>1&&c.jsx("em",{children:f.nodes.length+" elements"}),f.status&&c.jsx("em",{children:f.status})]}),
+          c.jsxs("strong",{children:[propertyLabel[f.property]||f.title||f.property,f.nodes.length>1&&c.jsx("em",{children:f.nodes.length+" elements"}),false]}),
           c.jsxs("span",{className:"finding-values",children:[c.jsxs("span",{children:[c.jsx("small",{children:"On this element"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.actual}}),c.jsx("code",{title:f.actual,children:["color","background"].includes(f.property)?opaqueColour(f.actual)||f.actual:displayFindingValue(f.property,f.actual)})]})]}),c.jsxs("span",{children:[c.jsx("small",{children:f.type==="accessibility"?"What to check":"Most others use"}),c.jsxs("span",{className:"value-swatch",children:[["color","background"].includes(f.property)&&c.jsx("i",{"aria-hidden":true,style:{background:f.expected}}),c.jsx("code",{title:f.expected,children:["color","background"].includes(f.property)?opaqueColour(f.expected)||f.expected:displayFindingValue(f.property,f.expected)})]})]})]}),
-          c.jsx("p",{className:"finding-advice",children:findingAdvice(f)}),
+
           c.jsx("span",{id:"locate-"+groupIndex+"-"+itemIndex,role:"tooltip",className:"locate-tooltip",children:"Show on page"})
         ]})]},f.id))})
     ]},group))}),
+    c.jsx('div',{className:'clear-checks',children:groupedFindings.filter(([,items])=>!items.length).map(([group])=>c.jsxs('div',{className:'clear-check-row',children:[c.jsx('span',{children:group}),c.jsx('span',{className:'clear-check-icon',title:reviewResult.stale?'Re-check needed':reviewResult.limited?'Partial scan':group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Some backgrounds need review':'No issues detected in these checks','aria-label':reviewResult.stale||reviewResult.limited||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Needs review':'No issues detected',children:c.jsx(Icon,{name:reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'info':'check',size:14})})]},group))}),
     reviewResult.comparison?.resolved.length > 0 && c.jsxs("details",{children:[c.jsx("summary",{children:"Resolved findings"}),reviewResult.comparison.resolved.map(f=>c.jsx("p",{className:"review-note",children:f.title},f.id))]}),
     c.jsxs("div",{className:"report-actions",children:[c.jsxs("button",{className:"action action-secondary",onClick:()=>downloadReview("markdown"),"aria-label":"Download Markdown report",children:[c.jsx(Icon,{name:"download"}),".md"]}),c.jsxs("button",{className:"action action-secondary",onClick:()=>downloadReview("json"),"aria-label":"Download JSON report",children:[c.jsx(Icon,{name:"download"}),".json"]})]})
   ]}) : null;
@@ -6247,7 +6249,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     ] }),
     card("Page health", healthAction, healthBody),
     c.jsxs("section", { className: "tool-card review-section", "aria-label": "Design review", children: [
-      c.jsx("h2", { children: "Design review" }),
+      c.jsxs("div",{className:"review-card-heading",children:[c.jsx("h2",{children:"Design review"}),reviewResult?c.jsxs("div", { className:"review-meta", children:[c.jsx("span",{children:reviewResult.scope}),c.jsx("time",{dateTime:new Date(reviewResult.scannedAt).toISOString(),children:"Scanned "+new Date(reviewResult.scannedAt).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})})] }):null]}),
       c.jsxs("button",{className:"action action-primary review-scan",onClick:reviewScan,disabled:reviewBusy,"aria-busy":reviewBusy,children:[c.jsx(Icon,{name:"scan-line"}),reviewBusy?"Scanning…":reviewResult?"Check again":"Check this page"]}),
 
       reviewError && c.jsx("p",{role:"alert",className:"review-error",children:reviewError}), reviewBody
