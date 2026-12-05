@@ -51,12 +51,15 @@ try{
  await popup.getByRole('button',{name:'View differences in a modal',exact:true}).click();
  const differenceDialog=fixture.getByRole('dialog',{name:'Reference differences',exact:true});await differenceDialog.waitFor();
  assert(await differenceDialog.getByRole('columnheader',{name:'Current page',exact:true}).first().isVisible());
- assert(await differenceDialog.getByRole('columnheader',{name:'Reference values',exact:true}).first().isVisible());
+ assert(await differenceDialog.getByRole('columnheader',{name:'Reference comparison',exact:true}).first().isVisible());
  assert(await differenceDialog.locator('tbody tr').count()>0,'actual differences render in the page modal');
+ assert.equal(await differenceDialog.getByRole('searchbox').count(),0,'unused CSS search does not appear');
+ assert(await differenceDialog.getByRole('button',{name:'Show on page',exact:true}).first().isVisible());
  assert.equal(await fixture.getByRole('dialog',{name:'CSS variables',exact:true}).count(),0);
  const modalBox=await differenceDialog.boundingBox();const viewport=await fixture.evaluate(()=>({width:innerWidth,height:innerHeight}));assert(modalBox.width>Math.min(600,viewport.width-40));assert(Math.abs(modalBox.x+modalBox.width/2-viewport.width/2)<3);
- await differenceDialog.getByRole('button',{name:'Close differences',exact:true}).click();
+ await differenceDialog.getByRole('button',{name:'Show on page',exact:true}).first().click();
  await differenceDialog.waitFor({state:'detached'});
+ await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();assert(await fixture.locator('[data-selection-marker]').count()>0);await fixture.keyboard.press('Escape');
  await popup.evaluate(()=>{window.close=window.__originalClose;});
  await fixture.bringToFront();await popup.reload();await popup.locator('.token-results').waitFor();
  console.log('PASS comparison report survives popup reload with matching document and reference.');

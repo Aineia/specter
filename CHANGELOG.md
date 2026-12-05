@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Make differences actionable with current values, reference comparisons, element context and Show on page. Collapse each category’s reference scale once and remove unused CSS search/layout gaps.
+
 - Load a dedicated differences viewer on demand so existing page scripts cannot open an empty CSS-variable browser instead. Verify rendered rows and centred page-modal dimensions.
 
 - Open reference differences in a large centred page dialog, refresh page values when saving, and move Paste tokens navigation into its heading.

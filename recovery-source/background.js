@@ -226,3 +226,10 @@ chrome.runtime.onMessage.addListener((message,sender,reply)=>{
   })();
   return true;
 });
+
+chrome.runtime.onMessage.addListener((message,sender,reply)=>{
+  if(message?.type!=='locateReferenceDifference')return;
+  if(!sender.tab?.id){reply({error:'Open the comparison on a webpage.'});return;}
+  chrome.tabs.sendMessage(sender.tab.id,{...message.finding,type:'showReviewFinding'},{frameId:sender.frameId||0}).then(reply).catch(()=>reply({error:'Refresh the page and compare again.'}));
+  return true;
+});

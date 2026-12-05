@@ -6151,7 +6151,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const source=tokenReport.source;
       await chrome.tabs.sendMessage(source.tabId,{type:'popupOpened'}).catch(()=>{});
       await chrome.scripting.executeScript({target:{tabId:source.tabId,frameIds:[source.frameId||0]},files:['reference-differences.js']});
-      const result=await chrome.tabs.sendMessage(source.tabId,{type:'showReferenceDifferences',mode:'differences',graph:{tokens:[]},url:source.url,documentId:source.documentId,differences:tokenReport.differences,referenceScales:tokenReport.referenceScales||{Colour:Object.values(d.colors).map(opaqueColour).filter(Boolean),'Text size':d.fontSizes,Spacing:d.spacing,'Corner radius':d.radii}},{frameId:source.frameId||0});
+      const result=await chrome.tabs.sendMessage(source.tabId,{type:'showReferenceDifferencesV2',mode:'differences',graph:{tokens:[]},url:source.url,documentId:source.documentId,differences:tokenReport.differences,referenceScales:tokenReport.referenceScales||{Colour:Object.values(d.colors).map(opaqueColour).filter(Boolean),'Text size':d.fontSizes,Spacing:d.spacing,'Corner radius':d.radii}},{frameId:source.frameId||0});
       if(!result?.opened)throw new Error(result?.error||'Could not open differences. Compare again.');
       window.close();
     }catch(error){R(error.message||'Refresh this page and compare again.');}

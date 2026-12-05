@@ -24,17 +24,34 @@ export function installTokenViewer(onOpen,getTheme,onLocate){
     if(message.mode==='differences'){
       title.textContent='Reference differences';close.setAttribute('aria-label','Close differences');
       aside.hidden=true;layout.classList.add('styles-layout');
-      style.textContent+=' .styles-layout{display:block}.styles-layout .detail{height:100%}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0 24px}th,td{text-align:left;padding:12px;border-bottom:1px solid var(--line);vertical-align:top;overflow-wrap:anywhere}th{background:var(--soft);font-weight:600}h3{font:600 16px system-ui!important;margin:20px 0 8px!important}.diff-value{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0}.diff-value i{display:inline-block;width:16px;height:16px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}';
+      style.textContent+=' [hidden]{display:none!important}.styles-layout{display:block;height:calc(100% - 65px)}.styles-layout .detail{height:100%;padding:0 20px 20px}header{padding:14px 20px;min-height:64px}table{width:100%;border-collapse:collapse;table-layout:fixed;margin:8px 0 20px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:middle;overflow-wrap:anywhere}th{background:var(--soft);font-size:12px;font-weight:600}th:nth-child(1){width:23%}th:nth-child(2){width:25%}th:nth-child(3){width:34%}th:nth-child(4){width:18%}h3{font:600 16px system-ui!important;margin:18px 0 6px!important}.diff-value{display:inline-flex;align-items:center;gap:6px;margin:2px 6px 2px 0}.diff-value i{display:inline-block;width:16px;height:16px;flex-shrink:0;border:1px solid var(--line);border-radius:3px}.reference-scale{margin:8px 0 12px;font-size:12px}.reference-scale>div{padding:8px 0;display:flex;flex-wrap:wrap;gap:6px}.location-caption{display:block;color:var(--muted);font-size:12px;margin-top:3px}.locate-action{background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:7px 10px;white-space:normal}.locate-action:hover{border-color:var(--accent)}.modal-status{margin:8px 0;color:var(--muted);font-size:12px}';
       const valueNode=(value,colour)=>{const span=el('span',null,'diff-value');if(colour&&CSS.supports('color',String(value))){const swatch=el('i');swatch.style.background=value;span.append(swatch);}span.append(document.createTextNode(String(value)));return span;};
-      detail.append(el('p','Current page values outside the saved reference. Reference values are allowed options.','note'));
+      const status=el('p',null,'modal-status');status.setAttribute('role','status');detail.append(status);
       for(const category of ['Colour','Text size','Spacing','Corner radius']){
         const entries=(message.differences||[]).filter(entry=>entry.label===category);if(!entries.length)continue;
-        detail.append(el('h3',category));const table=el('table'),head=el('thead'),row=el('tr');
-        for(const label of ['Current page','Reference values']){const th=el('th',label);th.scope='col';row.append(th);}head.append(row);table.append(head);
+        detail.append(el('h3',category));
+        const scale=message.referenceScales?.[category]||[];
+        const reference=el('details',null,'reference-scale'),summary=el('summary','Saved '+category.toLowerCase()+' values'),palette=el('div');
+        for(const value of scale)palette.append(valueNode(typeof value==='number'?value+'px':value,category==='Colour'));
+        reference.append(summary,palette);detail.append(reference);
+        const table=el('table'),head=el('thead'),row=el('tr');
+        for(const label of ['Current page','Reference comparison','Where','Locate']){const th=el('th',label);th.scope='col';row.append(th);}head.append(row);table.append(head);
         const body=el('tbody');
-        for(const {item} of entries){const tr=el('tr'),actual=el('td'),expected=el('td');actual.append(valueNode(item.value,category==='Colour'));
-          for(const value of message.referenceScales?.[category]||[])expected.append(valueNode(typeof value==='number'?value+'px':value,category==='Colour'));
-          tr.append(actual,expected);body.append(tr);
+        for(const {item} of entries){
+          const tr=el('tr'),actual=el('td'),expected=el('td'),location=el('td'),action=el('td');actual.append(valueNode(item.value,category==='Colour'));
+          expected.append(el('span','Not in saved values'));
+          if(category!=='Colour'&&scale.length){const value=parseFloat(item.value),nearest=scale.reduce((best,candidate)=>Math.abs(candidate-value)<Math.abs(best-value)?candidate:best,scale[0]);expected.append(el('small','Nearest scale value '+nearest+'px','location-caption'));}
+          const sample=item.nodes?.[0];location.title=sample?.selector||'';location.append(el('span',sample?.text||sample?.tag||'Page element'),el('small',item.count+' element'+(item.count===1?'':'s')+(item.count>(item.nodes?.length||0)?' · first '+item.nodes.length+' available':''),'location-caption'));
+          const locate=el('button','Show on page','locate-action');locate.type='button';locate.disabled=!item.nodes?.length;locate.title='Highlight matching elements';
+          locate.onclick=async()=>{
+            locate.disabled=true;
+            try{
+              const result=await onLocate({type:'showReviewFinding',url:message.url,documentId:message.documentId,nodes:item.nodes,title:category+' · '+item.value,actual:item.value,expected:'Value from the saved '+category.toLowerCase()+' set',advice:'This value is outside the saved reference. Check the element’s role before changing it.'});
+              if(result?.matched)clear();else status.textContent=result?.error||'Element unavailable. Compare the page again.';
+            }catch{status.textContent='Could not locate the element. Refresh and compare again.';}
+            finally{locate.disabled=false;}
+          };
+          action.append(locate);tr.append(actual,expected,location,action);body.append(tr);
         }
         table.append(body);detail.append(table);
       }
