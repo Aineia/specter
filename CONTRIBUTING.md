@@ -41,8 +41,8 @@ credentials or test screenshots.
 
 ## Credit and licence
 
-You keep copyright in your contributions. Code submitted for inclusion in the
-core is covered by Apache 2.0 unless you explicitly state otherwise. There’s no
+You keep copyright in your contributions. Code submitted to the
+project is covered by Apache 2.0 unless you explicitly state otherwise. There’s no
 separate contributor agreement or copyright assignment.
 
 Only submit work you have the right to share, and preserve third-party notices.

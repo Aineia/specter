@@ -8,6 +8,10 @@ The original Git history was not recovered. Earlier entries use available source
 backup version labels and the published 0.2.0 build. Gaps are marked rather than
 filled with guessed changes. Git history in this repository begins at 0.3.2.
 
+## Unreleased
+
+- Simplified the project’s licensing message: free and open source under Apache 2.0. Removed the future paid-feature roadmap; creator credits and branding reservations remain.
+
 ## 0.6.0 — 5 December 2026
 
 - Name page-derived references after the current domain instead of carrying over the previously selected reference name. Custom imported names remain unchanged.

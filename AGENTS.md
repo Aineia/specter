@@ -114,5 +114,5 @@
   to ignored Specter-archive/; preserve source and required recovered build assets.
 - CI checks PRs or explicit dispatches, not every push. Fix failures; do not
   manually dispatch for each cosmetic tweak. UI assertions must wait for transitions.
-- Core: Apache 2.0. Branding reserved; future paid modules separately licensed.
+- Specter is free and open source under Apache 2.0. Branding reserved. Focus on adoption and community contributions.
   Preserve third-party notices and don't rewrite earlier release history.

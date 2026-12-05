@@ -1,6 +1,6 @@
 # Licensing
 
-## Core code
+## Open-source code
 
 Specter was created by Enea Papa, who maintains the official project. Original
 first-party ownership and attribution are recorded in NOTICE. Contributors and
@@ -34,17 +34,6 @@ Apache-licensed code itself.
 Third-party code, icons and fonts retain their own licence terms. See
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and the supplied licence copies.
 Lucide icons are third-party assets, not reserved Specter branding.
-
-## Future paid features
-
-Future paid features or hosted services may be offered separately under their
-own terms. No paid module is included in this repository today. A paid module
-must have a clear boundary and licence; it must not silently change the terms
-of existing Apache-licensed code or third-party contributions.
-
-Licensing a future module separately does not withdraw the rights already
-granted to code released under Apache 2.0. Commercial forks of that code are
-permitted under the licence conditions.
 
 Questions: revonatio@gmail.com
 

@@ -2,7 +2,7 @@
 
 Copyright © 2026 Enea Papa (eneapapa.com). All rights reserved in the Specter artwork.
 
-The Apache licence for the core code does not include the Specter name, logos,
+The Apache licence for the code does not include the Specter name, logos,
 or extension icons. Reserved artwork is located at:
 
 - `docs/assets/logo-mark.svg`

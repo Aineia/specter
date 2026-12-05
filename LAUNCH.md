@@ -1,8 +1,7 @@
 # Specter release and growth focus
 
-Creator and maintainer: Enea Papa. Keep the core free and open source; future paid
-services remain an option. The immediate goal is repeat use and a credible public
-portfolio product, not accounts or subscriptions.
+Creator and maintainer: Enea Papa. Specter is free and open source. Focus on
+helping people use it, welcoming contributors and making it reliable.
 
 ## Distribution
 

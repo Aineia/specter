@@ -153,15 +153,11 @@ are kept per tab and cleared when the tab closes. Reports download only when
 you request them; their main page URL omits query strings and fragments. See
 [the privacy policy](PRIVACY.md) for details.
 
-## Licence and future paid features
+## Free and open source
 
-Specter's core code is licensed under **[Apache 2.0](LICENSE.txt)**. You can use
+Specter is free and open source, licensed under **[Apache 2.0](LICENSE.txt)**. You can use
 it, contribute changes and build on it under those terms. Contributors keep
 copyright in their contributions.
-
-We may offer separately licensed paid features or services later. There are no
-subscription features in this repository today. Code already released under
-Apache 2.0 stays available under that licence.
 
 The Specter name, logos and extension icons are reserved. See
 [LICENSING.md](LICENSING.md), [BRANDING.md](BRANDING.md), and the
