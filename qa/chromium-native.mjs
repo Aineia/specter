@@ -99,11 +99,11 @@ try{
  assert(Math.abs(png.readUInt32BE(16)-dimensions.width*dimensions.dpr)<=1);assert(png.readUInt32BE(20)>dimensions.viewport*dimensions.dpr);
  console.log('PASS native Edge: background capture API, stitched PNG download ('+png.readUInt32BE(16)+' × '+png.readUInt32BE(20)+').');
  await fixture.evaluate(()=>{document.querySelector('div').style.height='6000px';});
- await fixture.bringToFront();const cancelProgressPromise=context.waitForEvent('page');
+ await fixture.bringToFront();const cancelScroll=await fixture.evaluate(()=>document.scrollingElement.scrollTop);const cancelProgressPromise=context.waitForEvent('page');
  await worker.evaluate(async()=>{const [tab]=await chrome.tabs.query({active:true,currentWindow:true});await chrome.tabs.sendMessage(tab.id,{type:'fullPageShot'});});
  const cancelPage=await cancelProgressPromise;await cancelPage.waitForURL('**/capture-progress.html?id=*');await cancelPage.getByRole('button',{name:'Cancel screenshot'}).waitFor();
  const closed=cancelPage.waitForEvent('close');await cancelPage.keyboard.press('Escape');await closed;
- await fixture.waitForFunction(()=>document.scrollingElement.scrollTop===0);
+ await fixture.waitForFunction(expected=>document.scrollingElement.scrollTop===expected,cancelScroll);
  console.log('PASS native Edge: stable progress window, Escape cancellation and scroll restoration.');
 
  // Test the actual picker and clipboard in this temporary profile.
@@ -144,6 +144,16 @@ try{
  assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
  assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
  console.log('PASS explicit named reference reuse across sites preserves the original.');
+ await fixture.bringToFront();await referenceTrigger.evaluate(button=>button.click());
+ await referencePopup.getByRole('option',{name:'Manage saved references',exact:true}).evaluate(button=>button.click());
+ const manager=referencePopup.getByRole('dialog',{name:'Saved references',exact:true});await manager.waitFor();
+ assert.equal(await manager.getByText('My app',{exact:true}).count(),1,'manager uses the same deduplicated reference list');
+ await manager.getByRole('button',{name:'Close saved references'}).click();
+ await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Delete saved tokens',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
+ assert.equal(Object.keys(await worker.evaluate(async()=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references'])).length,0,'deleting a reference removes all matching site copies');
+ console.log('PASS deduplicated manager and complete deletion of shared tokens.');
+
  await worker.evaluate(async()=>{
    const references=Object.fromEntries(Array.from({length:4},(_,i)=>['https://limit'+i+'.example',{colors:{brand:'#123456'},fontSizes:[16],spacing:[],radii:[],baseline:{approved:true,name:'Limit '+i,origin:'https://limit'+i+'.example'}}]));
    await chrome.storage.local.set({'specter-site-references':references});

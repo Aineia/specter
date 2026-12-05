@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Use one Saved tokens group and one reference list for choosing and management. Delete removes matching copies across sites and their saved comparison reports.
+
 - Add direct custom saved-reference selection with keyboard navigation, deduplicate identical site copies in the chooser, and show token source sites in the section title.
 
 - Split reference setup into Paste, Read page and Use saved reference routes. Separate reference deletion from token viewing and share Scan button hover styling across page actions.

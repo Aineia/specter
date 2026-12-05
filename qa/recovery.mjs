@@ -80,7 +80,7 @@ try {
   await tokensPanel.getByRole('button',{name:'Continue',exact:true}).click();
   await tokensPanel.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
   await page.waitForFunction(()=>window.__store['specter-site-references']?.[location.origin]?.colors.brand==='#5b4ddb');
-  await tokensPanel.getByRole('button',{name:'Remove this site’s reference'}).click();
+  await tokensPanel.getByRole('button',{name:'Delete saved tokens'}).click();
   await tokensPanel.getByRole('button',{name:'Paste tokens',exact:true}).waitFor();
   await page.evaluate(() => {
     window.__healthGate = new Promise(resolve => { window.__finishScan = resolve; });

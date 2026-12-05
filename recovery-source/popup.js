@@ -5491,7 +5491,7 @@ function referenceFingerprint(reference){
   return JSON.stringify([Object.entries(reference.colors||{}).sort(([a],[b])=>a.localeCompare(b)),reference.fontSizes,reference.spacing,reference.radii,Object.entries(reference.baseline||{}).sort(([a],[b])=>a.localeCompare(b))]);
 }
 function referenceChoiceKey(reference){
-  return JSON.stringify([reference.baseline?.sourceOrigin||reference.baseline?.origin,reference.baseline?.name,Object.entries(reference.colors||{}).sort(),reference.fontSizes,reference.spacing,reference.radii]);
+  return JSON.stringify([reference.baseline?.name,Object.entries(reference.colors||{}).sort(),reference.fontSizes,reference.spacing,reference.radii]);
 }
 function ReferenceMenu({references,current,onSelect,disabled=false,initial=false,onManage}){
   const [open,setOpen]=De.useState(false),root=De.useRef(null),trigger=De.useRef(null);
@@ -5528,6 +5528,8 @@ async function Di(v) {
   if(v.baseline && v.baseline.origin!==origin)throw new Error('Site changed. Reopen Specter.');
   const data={...await chrome.storage.local.get('specter-site-references'),...await chrome.storage.local.get('tokens')};
   const all={...(data['specter-site-references']||{})};
+  const oldReference=data.tokens;
+  if(oldReference?.baseline?.approved&&oldReference.baseline.origin!==origin&&!all[oldReference.baseline.origin])all[oldReference.baseline.origin]=oldReference;
   if(v.baseline?.approved&&v.baseline.origin===origin){
     if(new TextEncoder().encode(JSON.stringify(v)).length>262144)throw new Error('Reference is too large. Keep it below 256 KB.');
     if(!all[origin]&&Object.keys(all).length>=4)throw new Error('4 saved site references reached. Remove an existing reference before adding another site.');
@@ -5897,6 +5899,7 @@ function cd() {
       const references={...data['specter-site-references']};
       if(legacy.tokens?.baseline?.approved&&!references[legacy.tokens.baseline.origin])references[legacy.tokens.baseline.origin]=legacy.tokens;
       setSavedReferences(Object.values(references).filter(reference=>reference.baseline?.approved));
+      L(await Fi());
     };
     const changed=(changes,area)=>{if(area==='local'&&(changes['specter-site-references']||changes.tokens))refresh().catch(()=>{});};
     chrome.storage.onChanged.addListener(changed);
@@ -6126,7 +6129,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
             differences.push({label,item});
           }
         }
-        const report={differences,source:{url:source.url,documentId:source.documentId,tabId:source.tabId,frameId:source.frameId,checked:source.checked,limited:source.limited},referenceScales:{Colour:Object.values(tokens.colors).map(opaqueColour).filter(Boolean),'Text size':tokens.fontSizes,Spacing:tokens.spacing,'Corner radius':tokens.radii},signature:referenceFingerprint(tokens)};
+        const report={differences,referenceKey:referenceChoiceKey(tokens),source:{url:source.url,documentId:source.documentId,tabId:source.tabId,frameId:source.frameId,checked:source.checked,limited:source.limited},referenceScales:{Colour:Object.values(tokens.colors).map(opaqueColour).filter(Boolean),'Text size':tokens.fontSizes,Spacing:tokens.spacing,'Corner radius':tokens.radii},signature:referenceFingerprint(tokens)};
         setTokenReport(report);
         await chrome.storage.local.set({['specter-token-report:'+tab.id]:report}).catch(()=>R('Results are ready but could not be saved.'));
       }
@@ -6230,12 +6233,24 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     const origin=reference.baseline.origin;
     try{
       const data=await chrome.storage.local.get('specter-site-references');
-      const references={...data['specter-site-references']};delete references[origin];
+      const references=Object.fromEntries(Object.entries(data['specter-site-references']||{}).filter(([,saved])=>referenceChoiceKey(saved)!==referenceChoiceKey(reference)));
       await chrome.storage.local.set({'specter-site-references':references});
+      const stored=await chrome.storage.local.get(null);
+      const reports=Object.keys(stored).filter(key=>{
+        if(!key.startsWith('specter-token-report:'))return false;
+        const report=stored[key];
+        if(report.referenceKey)return report.referenceKey===referenceChoiceKey(reference);
+        try{
+          const [colors,fontSizes,spacing,radii,baseline]=JSON.parse(report.signature);
+          const previous={colors:Array.isArray(colors)?Object.fromEntries(colors):colors,fontSizes,spacing,radii,baseline:Array.isArray(baseline)?Object.fromEntries(baseline):baseline};
+          return referenceChoiceKey(previous)===referenceChoiceKey(reference);
+        }catch{return false;}
+      });
+      if(reports.length)await chrome.storage.local.remove(reports);
       const legacy=await chrome.storage.local.get('tokens');
-      if(legacy.tokens?.baseline?.origin===origin)await chrome.storage.local.set({tokens:Ii});
-      setSavedReferences(values=>values.filter(value=>value.baseline.origin!==origin));
-      if(origin===await currentOrigin()){L(Ii);setTokenReport(null);setReferenceSetup(null);setShowReference(false);C(await bf({heatmap:false}));}
+      if(legacy.tokens?.baseline&&referenceChoiceKey(legacy.tokens)===referenceChoiceKey(reference))await chrome.storage.local.set({tokens:Ii});
+      setSavedReferences(values=>values.filter(value=>referenceChoiceKey(value)!==referenceChoiceKey(reference)));
+      if(d?.baseline&&referenceChoiceKey(d)===referenceChoiceKey(reference)){L(Ii);setTokenReport(null);setReferenceSetup(null);setShowReference(false);C(await bf({heatmap:false}));}
     }catch{R('Could not delete this reference. Try again.');}
 
     };
@@ -6243,15 +6258,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   };
   const referenceSelector=c.jsx(ReferenceMenu,{references:uniqueReferences,current:referenceReady?d:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking});
   const savedReferencePicker=!referenceReady&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
-  const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[referenceReady?null:c.jsx('strong',{children:'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:'Your reference'}):null]})]}),
+  const referenceActions=c.jsxs('div',{className:referenceReady?'reference-toolbar reference-active-row':'reference-toolbar',children:[
+    referenceReady?referenceSelector:c.jsxs('div',{className:'reference-heading',children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)),c.jsx('strong',{children:'Review page values'})]}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('expand','View page styles in a modal',openPageStyles):null,
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
       tokenMode==='explore'&&pageValues?tokenIcon('save',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
       referenceReady?tokenIcon('braces','View saved tokens',()=>setShowReference('tokens')):null,
       referenceReady?tokenIcon('pencil','Edit reference',()=>selectReference('check')):null,
-      referenceReady?tokenIcon('trash-2','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
+      referenceReady?tokenIcon('trash-2','Delete saved tokens',()=>deleteSavedReference(d)):null
     ]})
   ]});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
@@ -6272,14 +6287,14 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         c.jsx('button',{className:'action action-secondary',onClick:async()=>{const saved=await ce();if(saved){chooseTokenMode('check');setReferenceSetup(null);}},children:'Continue'})
       ]}):null
     ]}):c.jsxs('div',{children:[
-      tokenReport&&!referenceSetup?null:referenceActions,
+      referenceActions,
 
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
 
 
-        !tokenReport?c.jsxs('button',{className:'action action-secondary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}):null,
+        !tokenReport?c.jsxs('button',{className:'action action-secondary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'columns-2'}),tokenChecking?'Comparing…':'Compare with this page']}):null,
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
-        tokenReport?referenceActions:null,
+
         savedReferencePicker,
 
 
@@ -6298,7 +6313,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         ]})]},label);
       })
     ]}):null,
-    showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':showReference==='manage'?'Saved references':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:showReference==='manage'?'Saved references':'Saved tokens'}),tokenIcon('x',showReference==='manage'?'Close saved references':'Close saved tokens',()=>setShowReference(false))]}),showReference==='manage'?null:c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),...(showReference==='manage'?savedReferences:[]).map(reference=>c.jsxs('div',{className:'reference-toolbar',children:[c.jsxs('span',{children:[c.jsx('strong',{children:reference.baseline.name||reference.baseline.origin}),c.jsx('small',{className:'reference-site',children:new URL(reference.baseline.origin).host})]}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]},reference.baseline.origin)),...Object.entries(showReference==='manage'?{}:{Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).filter(([,values])=>Object.keys(values).length>0).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]})
+    showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':showReference==='manage'?'Saved references':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:showReference==='manage'?'Saved references':'Saved tokens'}),tokenIcon('x',showReference==='manage'?'Close saved references':'Close saved tokens',()=>setShowReference(false))]}),showReference==='manage'?null:c.jsx('small',{className:'reference-site',children:new URL(d.baseline?.sourceOrigin||d.baseline?.origin||activeSite).host}),...(showReference==='manage'?uniqueReferences:[]).map(reference=>c.jsxs('div',{className:'reference-toolbar',children:[c.jsxs('span',{children:[c.jsx('strong',{children:reference.baseline.name||reference.baseline.origin}),c.jsx('small',{className:'reference-site',children:new URL(reference.baseline.sourceOrigin||reference.baseline.origin).host})]}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]},reference.baseline.origin)),...Object.entries(showReference==='manage'?{}:{Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).filter(([,values])=>Object.keys(values).length>0).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]})
   ]});
   const locateHealth=async(nodes,title,options={})=>{
     const source=options.source||k||reviewResult;
@@ -6376,7 +6391,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),
     T ? clone(notice, { children: T }) : null,
     c.jsxs("section", { className: "tool-card tokens-section", "aria-label": "Design tokens", children: [
-      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?'Tokens from '+new URL(d.baseline.sourceOrigin||d.baseline.origin).host:'Design tokens' }),referenceReady?referenceSelector:null] }),
+      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?'Saved tokens':'Design tokens' })] }),
       tokenContent
     ] }),
     card("Page health", healthAction, healthBody),
