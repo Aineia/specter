@@ -5883,7 +5883,7 @@ function cd() {
       }
       const w = Ba(N,rootSize);
       if(!(Object.keys(w.colors).length+w.spacing.length+w.fontSizes.length+w.radii.length)){R("No supported values found. Paste colours, spacing, text sizes or corner radii.");return;}
-      const saved = await saveReference(w,"imported"); L(saved); _(""), ee(false), R(""); return saved;
+      const saved = await saveReference(w,"imported"); setTokenReport(null); L(saved); _(""), ee(false), R(""); return saved;
     } catch {
       R("Could not read these tokens. Check the CSS variables or JSON format.");
     }
@@ -6035,7 +6035,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const baselineState=referenceStatus(d,activeSite);
   const referenceCounts=[['colours',Object.keys(d?.colors||{}).length],['text sizes',d?.fontSizes?.length||0],['spacing',d?.spacing?.length||0],['corners',d?.radii?.length||0]].filter(([,count])=>count>0).map(([label,count])=>count+' '+label).join(' · ');
   const checkTokens=async()=>{
-    if(tokenChecking)return;setTokenChecking(true);setTokenReport(null);R('');
+    if(tokenChecking)return;setTokenChecking(true);R('');
     try{
       let tokens=N.trim()?await ce():d;
       if(!tokens){if(!N.trim()){R('Paste tokens first.');document.querySelector('[aria-label="Tokens"]')?.focus();}return;}
@@ -6097,7 +6097,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       oe>0&&baselineState!=='ready'&&c.jsx('p',{className:'review-note',children:'Check this page to confirm the saved tokens.'}),
       c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,'aria-busy':tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':!N.trim()&&oe>0&&baselineState!=='ready'?'Check this site':v.heatmap&&(!v.heatmapOrigin||activeSite.startsWith(v.heatmapOrigin+'/'))&&!N.trim()?'Re-check page':'Check page']}),
       tokenReport&&c.jsxs('section',{className:'token-results',children:[
-        c.jsx('p',{className:'review-note',children:tokenReport.differences.length?tokenReport.differences.length+' values to review':'No differences in checked values'}),
+        c.jsxs('div',{className:'comparison-heading',children:[
+          c.jsx('strong',{children:tokenReport.differences.length?'Review differences':'No differences in checked values'}),
+          c.jsx('button',{className:'icon-action',type:'button',title:'Compare again','aria-label':'Compare again',disabled:tokenChecking,onClick:checkTokens,children:[c.jsx(Icon,{name:'refresh-cw'}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'Compare again'})]})
+        ]}),
+        c.jsxs('dl',{className:'comparison-summary','aria-label':'Comparison summary',children:[
+          c.jsxs('div',{'data-state':tokenReport.differences.length?'review':'clear',children:[c.jsx('dd',{children:tokenReport.differences.length}),c.jsx('dt',{children:'Values to review'})]}),
+          c.jsxs('div',{children:[c.jsx('dd',{children:tokenReport.source.checked}),c.jsx('dt',{children:'Elements read'})]})
+        ]}),
+        tokenReport.source.limited?c.jsx('p',{className:'review-note',children:'Partial scan · first 5,000 elements.'}):null,
         ['Colour','Text size','Spacing','Corner radius'].map(label=>{
           const entries=tokenReport.differences.filter(entry=>entry.label===label);
           if(!entries.length)return null;
@@ -6153,13 +6161,15 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       ]}):c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':'Read this page']})
 
     ]}):c.jsxs('div',{children:[
-      referenceActions,
+      tokenReport&&!referenceSetup?null:referenceActions,
       !referenceReady?c.jsx('button',{className:'text-action',onClick:()=>setReferenceSetup(null),children:'Back'}):null,
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
-        c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),
-        c.jsxs('details',{className:'value-category',children:[c.jsxs('summary',{children:['Saved styles',c.jsx(Icon,{name:'chevron-down'})]}),...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
-        c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}),
+        !tokenReport?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null,
+
+        !tokenReport?c.jsxs('button',{className:'action action-secondary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Comparing…':'Compare with this page']}):null,
         ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
+        c.jsxs('details',{className:'value-category',children:[c.jsxs('summary',{children:['Your reference',c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}),tokenReport?referenceActions:null,...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]}),
+
         v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null
       ]}):cleanPanel
     ]})

@@ -32,6 +32,9 @@ try{
  await fixture.bringToFront();
  await popup.getByRole('button',{name:'Compare with this page',exact:true}).evaluate(button=>button.click());
  await popup.locator('.token-results').waitFor();
+ assert.equal(await popup.getByRole('button',{name:'Compare with this page',exact:true}).count(),0);
+ assert(await popup.getByRole('button',{name:'Compare again',exact:true}).isVisible());
+ assert.equal(await popup.locator('.comparison-summary dd').count(),2);
  assert(await popup.locator('.token-results .value-category').count()>0);
  assert.equal(await popup.locator('.token-results details[open]').count(),0);
 

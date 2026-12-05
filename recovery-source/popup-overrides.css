@@ -284,3 +284,12 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .reference-site{display:block;color:var(--muted);font-size:12px;margin-bottom:12px}
 .reference-values{padding:10px 0;font-size:14px}.reference-values>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;max-height:140px;overflow:auto}
 .reference-values span{padding:3px 6px;border-radius:4px;background:var(--surface2);font-size:12px}
+
+.comparison-heading{display:flex;align-items:center;justify-content:space-between;margin:8px 0 12px;gap:12px}
+.comparison-heading .icon-action{position:relative}
+.comparison-summary{display:grid;grid-template-columns:1fr 1fr;margin:0 0 14px;padding:12px 0;border-bottom:1px solid var(--border)}
+.comparison-summary>div{padding:0 12px}.comparison-summary>div:first-child{padding-left:0;border-right:1px solid var(--border)}
+.comparison-summary dd{margin:0;font-size:28px;line-height:1.2;font-weight:650;font-variant-numeric:tabular-nums}
+.comparison-summary dt{font-size:12px;color:var(--muted);margin-top:5px}
+.comparison-summary [data-state=clear] dd{color:var(--ok)}
+.token-results>.value-category{margin-bottom:8px}
