@@ -5840,6 +5840,7 @@ function cd() {
   const saveReference = async (tokens, kind) => {
     const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
     let origin=null;try{origin=new URL(tab?.url).origin;}catch{}
+    setActiveSite(tab?.url||"");
     const next={...tokens,baseline:{kind,origin,savedAt:Date.now(),approved:kind==="imported"}};
     await Di(next);C(await bf({heatmap:false}));return next;
   };
@@ -6074,7 +6075,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       pageValues&&c.jsxs('div',{className:'page-values',children:[
         Object.entries(pageValues.categories).map(([category,items])=>items.length?c.jsxs('details',{className:'value-category',children:[c.jsxs('summary',{children:[category==='fonts'&&c.jsx(Icon,{name:'type'}),valueLabels[category],c.jsx('small',{children:items.length}),c.jsx(Icon,{name:'chevron-down'})]}),c.jsx('div',{className:'value-list '+(category==='colours'?'colour-values':''),children:items.map(item=>c.jsxs('button',{className:'page-value '+(category==='fonts'?'font-row':''),onClick:()=>locateHealth(item.nodes,item.value,{source:pageValues,kind:category==='fonts'?'font':'value',total:item.count}),'aria-label':'Show '+item.value+' on page',children:[category==='fonts'&&c.jsx(Icon,{name:'type'}),category==='colours'&&c.jsx('i',{'aria-hidden':true,style:{background:item.value}}),c.jsx('span',{children:category==='colours'?opaqueColour(item.value)||item.value:item.value}),c.jsx('small',{children:item.count+(category==='fonts'?(item.count===1?' text element':' text elements'):(item.count===1?' element':' elements'))})]},item.value))})]},category):null),
         c.jsx('p',{className:'review-note',children:'These are observed values, including possible inconsistencies. Save them only if this page is a useful reference.'}),
-        c.jsxs('button',{className:'action action-secondary token-primary',onClick:savePageReference,children:[c.jsx(Icon,{name:'check'}),oe?'Replace this site’s reference':'Save as this site’s reference']}),
+        c.jsxs('button',{className:'action action-secondary token-primary',onClick:savePageReference,children:[c.jsx(Icon,{name:'check'}),oe?'Replace saved reference':'Save for future comparisons']}),
         c.jsxs('button',{className:'text-action',onClick:Z,disabled:f,children:[c.jsx(Icon,{name:'refresh-cw',size:14}),'Refresh page styles']})
       ]})
     ]}):c.jsxs('div',{id:'token-panel-check',role:'tabpanel','aria-labelledby':'token-tab-check',className:'token-check',children:[
@@ -6083,7 +6084,22 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       oe>0&&c.jsx('p',{className:'review-note',children:'Saved: '+referenceCounts}),
       oe>0&&baselineState!=='ready'&&c.jsx('p',{className:'review-note',children:'Check this page to confirm the saved tokens.'}),
       c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,'aria-busy':tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':!N.trim()&&oe>0&&baselineState!=='ready'?'Check this site':v.heatmap&&(!v.heatmapOrigin||activeSite.startsWith(v.heatmapOrigin+'/'))&&!N.trim()?'Re-check page':'Check page']}),
-      tokenReport&&c.jsxs('details',{open:true,children:[c.jsx('summary',{children:tokenReport.differences.length?tokenReport.differences.length+' values outside the reference':'No differences in the checked values'}),tokenReport.differences.slice(0,40).map(({label,item})=>c.jsx('button',{className:'page-value',onClick:()=>locateHealth(item.nodes,label+' · '+item.value,{source:tokenReport.source}),children:label+' · '+item.value+' · '+item.count},label+item.value)),tokenReport.differences.length>40&&c.jsx('small',{children:'Showing the first 40 values.'})]}),
+      tokenReport&&c.jsxs('section',{className:'token-results',children:[
+        c.jsx('p',{className:'review-note',children:tokenReport.differences.length?tokenReport.differences.length+' values to review':'No differences in checked values'}),
+        ['Colour','Text size','Spacing','Corner radius'].map(label=>{
+          const entries=tokenReport.differences.filter(entry=>entry.label===label);
+          if(!entries.length)return null;
+          return c.jsxs('details',{className:'value-category',children:[
+            c.jsxs('summary',{children:[{Colour:'Colours','Text size':'Text sizes',Spacing:'Spacing','Corner radius':'Corners'}[label],c.jsx('small',{children:entries.length}),c.jsx(Icon,{name:'chevron-down'})]}),
+            c.jsx('div',{className:'token-result-list',children:entries.map(({item})=>c.jsxs('button',{className:'page-value',title:'Show on page','aria-label':'Show '+label+' '+item.value+' on page',onClick:()=>locateHealth(item.nodes,label+' · '+item.value,{source:tokenReport.source}),children:[
+              label==='Colour'?c.jsx('i',{className:'result-swatch',style:{background:item.value},'aria-hidden':true}):null,
+              c.jsx('span',{children:label==='Colour'?opaqueColour(item.value)||item.value:item.value}),
+              c.jsx('small',{children:item.count+(item.count===1?' element':' elements')}),
+              c.jsx(Icon,{name:'locate-fixed',size:14})
+            ]},item.value))})
+          ]},label);
+        })
+      ]}),
       v.heatmap&&c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}),
       c.jsx('p',{className:'review-note',children:'Checks solid colours, text sizes, spacing and corners against this site’s reference. Computed values can differ from their source tokens.'}),
       unsupportedColours>0&&c.jsx('p',{className:'review-note',children:unsupportedColours+' unsupported or translucent colours are skipped.'}),
@@ -6095,10 +6111,10 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
   const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:c.jsx(Icon,{name})});
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
-    c.jsx('strong',{children:referenceReady?'Reference for '+new URL(activeSite).host:tokenMode==='explore'?'Review page values':'Import your tokens'}),
+    c.jsx('strong',{children:referenceReady?'Saved for '+new URL(activeSite).host:tokenMode==='explore'?'Review page values':'Import your tokens'}),
     c.jsxs('div',{className:'reference-tools',children:[
       tokenMode==='explore'&&pageValues?tokenIcon('refresh-cw','Refresh page styles',Z):null,
-      tokenMode==='explore'&&pageValues?tokenIcon('check',referenceReady?'Replace this site’s reference':'Save as this site’s reference',savePageReference):null,
+      tokenMode==='explore'&&pageValues?tokenIcon('check',referenceReady?'Replace saved reference':'Save for future comparisons',savePageReference):null,
       referenceReady?tokenIcon('file-input','Edit reference',()=>selectReference('check')):null,
       referenceReady?tokenIcon('x','Remove this site’s reference',async()=>{await de();setReferenceSetup(null);}):null
     ]})
@@ -6116,12 +6132,12 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   })});
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
 
-    (referenceSetup||referenceReady)&&c.jsxs('ol',{className:'reference-steps','aria-label':'Design system setup',children:['Reference','Review','Results'].map((label,index)=>c.jsx('li',{'aria-current':(referenceReady?2:referenceSetup?1:0)===index?'step':undefined,children:label},label))}),
-    !referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-options',children:[
-      c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
+
+    (!referenceReady&&!referenceSetup||referenceSetup==='check')?c.jsxs('div',{className:'reference-options',children:[j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
+      c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
       N.trim()?c.jsxs('div',{className:'reference-input-actions',children:[
-        c.jsx('button',{className:'text-action',onClick:()=>_(''),children:'Clear'}),
-        c.jsx('button',{className:'action action-primary',onClick:()=>selectReference('check'),children:'Continue'})
+        c.jsx('button',{className:'action action-ghost',onClick:()=>_(''),children:'Clear'}),
+        c.jsx('button',{className:'action action-primary',onClick:async()=>{const saved=await ce();if(saved){chooseTokenMode('check');setReferenceSetup(null);}},children:'Continue'})
       ]}):c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':'Read this page']})
 
     ]}):c.jsxs('div',{children:[
@@ -6130,7 +6146,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       referenceReady&&!referenceSetup?c.jsxs('div',{children:[
         c.jsx('p',{className:'review-note',children:referenceCounts}),
         c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':'Check page']}),
-        ...panel.props.children.filter(child=>child&&((child.type==='details'&&child.props?.open)||child.props?.role==='alert')),
+        ...panel.props.children.filter(child=>child&&((child.props?.className==='token-results')||child.props?.role==='alert')),
         v.heatmap?c.jsx('button',{className:'text-action',onClick:()=>z({heatmap:false}),children:'Clear highlights'}):null,
         c.jsx('button',{className:'text-action',onClick:()=>selectReference('explore'),children:'View page styles'})
       ]}):cleanPanel

@@ -266,3 +266,14 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .reference-steps li[aria-current=step]:before{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
 .compact-toolbar{isolation:isolate;transform:translateZ(0)}
 [data-header-original][hidden]{display:inline-flex!important;visibility:hidden;pointer-events:none}
+
+/* Inspect is the sole accent-filled action. */
+.specter-app .action-primary{background:var(--surface2);color:var(--text);border:1px solid var(--border)}
+.specter-app .inspect-action,.specter-app .compact-toolbar>.action-primary{background:var(--accent);color:var(--accent-fg);border-color:var(--accent)}
+.reference-input-actions>.action{min-height:40px;padding:8px 14px;font-size:14px;border-radius:8px}
+.action-ghost{background:transparent;border:1px solid transparent;color:var(--muted)}
+.action-ghost:hover{background:var(--surface2);color:var(--text)}
+.token-result-list{max-height:220px;overflow:auto;padding:4px}
+.token-result-list .page-value{display:flex;align-items:center;gap:8px;width:100%;padding:10px 8px;border-radius:8px}
+.token-result-list .page-value small{margin-left:auto;font-size:12px;color:var(--muted)}
+.result-swatch{display:block;width:18px;height:18px;border:1px solid var(--border);border-radius:4px;flex-shrink:0}

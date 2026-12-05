@@ -23,6 +23,19 @@ try{
 
  await popup.locator('.page-value').first().waitFor({state:'attached'});
  assert(await popup.locator('.page-value').count()>0);console.log('PASS native Edge: popup, permissions, scripting and page-value inventory.');
+ await popup.getByRole('button',{name:'Back',exact:true}).click();
+ await popup.getByRole('textbox',{name:'Tokens',exact:true}).fill('{"colors":{"brand":"#ff0000"},"spacing":[8],"radii":[4]}');
+ await fixture.bringToFront();
+ await popup.getByRole('button',{name:'Continue',exact:true}).evaluate(button=>button.click());
+ await popup.getByRole('button',{name:'Check page',exact:true}).waitFor();
+ assert.equal(await popup.locator('.reference-steps').count(),0);
+ await fixture.bringToFront();
+ await popup.getByRole('button',{name:'Check page',exact:true}).evaluate(button=>button.click());
+ await popup.locator('.token-results').waitFor();
+ assert(await popup.locator('.token-results .value-category').count()>0);
+ assert.equal(await popup.locator('.token-results details[open]').count(),0);
+ await popup.getByRole('button',{name:'View page styles',exact:true}).click();
+
  const styles=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-styles:'))?.[1]);
  const opened=await worker.evaluate(async values=>chrome.tabs.sendMessage(values.tabId,{type:'showTokenVariables',url:values.url,documentId:values.documentId,graph:values.tokenGraph}),styles);assert(opened.opened);
  const variables=fixture.getByRole('dialog',{name:'CSS variables',exact:true});await variables.waitFor();await variables.getByRole('searchbox',{name:'Search CSS variables'}).fill('--primary');await variables.getByRole('button',{name:'--primary',exact:true}).click();assert(await variables.getByRole('heading',{name:'--primary',exact:true}).isVisible());await fixture.keyboard.press('Escape');assert.equal(await variables.count(),0);console.log('PASS native Edge: CSS variable modal, search, details and Escape dismissal.');
