@@ -338,3 +338,10 @@ verification remains required before store submission.
 Reload shutdown regression: Escape after runtime invalidation skips storage;
 read/write invalidation races finish without the expected-context warning.
 Ordinary storage failures remain visible. `node qa/workflow.mjs` passed.
+
+Native reload regression (`node qa/reload-native.mjs`): real runtime reloads
+with an open inspector, Escape on the detached script, refreshed page reinjection
+and persisted stop are checked twice. No invalid-context warnings or page errors.
+The native reload check passed in Edge. Installed Chrome did not start an
+extension service worker in the isolated command-line test, so this run does
+not establish native Chrome reload coverage.
