@@ -354,3 +354,5 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .reference-active-row{padding:8px;border-radius:8px;background:var(--surface2)}.reference-active-row .reference-menu-trigger{background:var(--surface)}
 
 .reference-with-back{flex:1;min-width:0}.reference-with-back>.reference-menu{flex:1;min-width:0}.reference-with-back>.icon-action{flex-shrink:0}
+
+.single-reference{display:flex;align-items:center;gap:8px;flex:1;min-width:0}.single-reference-use{flex:1;text-align:left;justify-content:flex-start!important;min-width:0}.single-reference-use>span{flex:1}.single-reference-use small{display:block;color:var(--muted);font:12px system-ui;margin-top:3px}.single-reference>strong{font-size:14px;overflow-wrap:anywhere}.reference-option-row{display:flex;align-items:center;gap:4px}.reference-option-row>.reference-menu-option{flex:1;min-width:0}.reference-delete{position:relative;flex-shrink:0}.reference-selected{color:var(--accent)}

@@ -10,6 +10,8 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Show a single saved reference directly. Multiple references use one custom menu with inline Use and Delete actions, replacing separate management navigation.
+
 - Add a non-destructive back action from saved tokens to all setup routes, including reading the current page.
 
 - Use one Saved tokens group and one reference list for choosing and management. Delete removes matching copies across sites and their saved comparison reports.

@@ -5493,23 +5493,28 @@ function referenceFingerprint(reference){
 function referenceChoiceKey(reference){
   return JSON.stringify([reference.baseline?.name,Object.entries(reference.colors||{}).sort(),reference.fontSizes,reference.spacing,reference.radii]);
 }
-function ReferenceMenu({references,current,onSelect,disabled=false,initial=false,onManage}){
+function ReferenceMenu({references,current,onSelect,onDelete,disabled=false,initial=false}){
   const [open,setOpen]=De.useState(false),root=De.useRef(null),trigger=De.useRef(null);
   De.useEffect(()=>{
     const dismiss=event=>{if(!root.current?.contains(event.target))setOpen(false);};
     document.addEventListener('pointerdown',dismiss);return()=>document.removeEventListener('pointerdown',dismiss);
   },[]);
-  const focusOption=direction=>{const options=[...root.current.querySelectorAll('[role=option]')];const index=options.indexOf(document.activeElement);options[index<0?(direction>0?0:options.length-1):(index+direction+options.length)%options.length]?.focus();};
+  const label=reference=>reference.baseline.name||new URL(reference.baseline.sourceOrigin||reference.baseline.origin).host;
+  const deleteButton=(reference,menu=false)=>c.jsxs('button',{type:'button',role:menu?'menuitem':undefined,className:'icon-action reference-delete',disabled,title:'Delete '+label(reference),'aria-label':'Delete '+label(reference),onClick:()=>{setOpen(false);onDelete(reference);},children:[c.jsx(Icon,{name:'trash-2',size:14}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'Delete '+label(reference)})]});
+  if(references.length===1){
+    const reference=references[0];
+    return c.jsxs('div',{className:'single-reference',children:[current?c.jsx('strong',{children:label(reference)}):c.jsxs('button',{type:'button',className:'action action-secondary single-reference-use',disabled,onClick:()=>onSelect(reference),'aria-label':'Use '+label(reference),children:[c.jsx(Icon,{name:'braces'}),c.jsxs('span',{children:[c.jsx('strong',{children:label(reference)}),c.jsx('small',{children:new URL(reference.baseline.sourceOrigin||reference.baseline.origin).host})]}),c.jsx(Icon,{name:'check',size:14})]}),!current&&onDelete?deleteButton(reference):null]});
+  }
+  const focusOption=direction=>{const options=[...root.current.querySelectorAll('[role=menuitem]')];const index=options.indexOf(document.activeElement);options[index<0?(direction>0?0:options.length-1):(index+direction+options.length)%options.length]?.focus();};
   return c.jsxs('div',{className:'reference-menu',ref:root,onKeyDown:event=>{
     if(event.key==='Escape'){setOpen(false);trigger.current?.focus();}
     if(['ArrowDown','ArrowUp'].includes(event.key)){event.preventDefault();if(!open){setOpen(true);requestAnimationFrame(()=>focusOption(event.key==='ArrowDown'?1:-1));}else focusOption(event.key==='ArrowDown'?1:-1);}
   },children:[
-    c.jsxs('button',{ref:trigger,type:'button',role:'combobox','aria-label':'Choose saved reference','aria-expanded':open,'aria-haspopup':'listbox',disabled:disabled||!references.length,className:initial?'action action-secondary reference-menu-trigger':'reference-menu-trigger',onClick:()=>setOpen(value=>!value),children:[initial?c.jsx(Icon,{name:'braces'}):null,c.jsx('span',{children:initial?'Use saved reference':current?.baseline?.name||'Choose reference'}),c.jsx(Icon,{name:'chevron-down',size:14})]}),
-    open?c.jsx('div',{className:'reference-menu-options',role:'listbox','aria-label':'Saved references',children:references.map(reference=>{
-      const selected=current&&referenceChoiceKey(current)===referenceChoiceKey(reference);
-      const source=reference.baseline.sourceOrigin||reference.baseline.origin;
-      return c.jsxs('button',{type:'button',role:'option','aria-selected':!!selected,className:'reference-menu-option',onClick:()=>{setOpen(false);trigger.current?.focus();onSelect(reference);},children:[c.jsxs('span',{children:[c.jsx('strong',{children:reference.baseline.name||new URL(source).host}),c.jsx('small',{children:new URL(source).host})]}),selected?c.jsx(Icon,{name:'check',size:14}):null]},referenceChoiceKey(reference));
-    }).concat(onManage?[c.jsx('button',{type:'button',role:'option','aria-selected':false,className:'reference-menu-option',onClick:()=>{setOpen(false);onManage();},children:'Manage saved references'},'manage')]:[])}):null
+    c.jsxs('button',{ref:trigger,type:'button','aria-label':'Choose saved reference','aria-expanded':open,'aria-haspopup':'menu',disabled:disabled||!references.length,className:initial?'action action-secondary reference-menu-trigger':'reference-menu-trigger',onClick:()=>setOpen(value=>!value),children:[initial?c.jsx(Icon,{name:'braces'}):null,c.jsx('span',{children:initial?'Use saved reference':current?label(current):'Choose reference'}),c.jsx(Icon,{name:'chevron-down',size:14})]}),
+    open?c.jsx('div',{className:'reference-menu-options',role:'menu','aria-label':'Saved references',children:references.map(reference=>c.jsxs('div',{role:'none',className:'reference-option-row',children:[
+      c.jsxs('button',{type:'button',role:'menuitem','aria-label':'Use '+label(reference),className:'reference-menu-option',onClick:()=>{setOpen(false);trigger.current?.focus();onSelect(reference);},children:[c.jsxs('span',{children:[c.jsx('strong',{children:label(reference)}),c.jsx('small',{children:new URL(reference.baseline.sourceOrigin||reference.baseline.origin).host})]}),c.jsx(Icon,{name:'check',size:14,className:current&&referenceChoiceKey(current)===referenceChoiceKey(reference)?'reference-selected':''})]}),
+      onDelete?deleteButton(reference,true):null
+    ]},referenceChoiceKey(reference)))}):null
   ]});
 }
 async function currentOrigin() {
@@ -6256,8 +6261,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     };
     return navigator.locks?.request?navigator.locks.request('specter-references',remove):remove();
   };
-  const referenceSelector=c.jsx(ReferenceMenu,{references:uniqueReferences,current:referenceReady?d:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking});
-  const savedReferencePicker=(!referenceReady||referenceSetup==='saved')&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference('manage'))]}):null;
+  const referenceSelector=c.jsx(ReferenceMenu,{references:uniqueReferences,current:referenceReady?d:null,onSelect:applySavedReference,onDelete:deleteSavedReference,disabled:tokenChecking});
+  const savedReferencePicker=(!referenceReady||referenceSetup==='saved')&&uniqueReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector]}):null;
   const referenceActions=c.jsxs('div',{className:referenceReady?'reference-toolbar reference-active-row':'reference-toolbar',children:[
     referenceReady&&!referenceSetup?c.jsxs('div',{className:'reference-heading reference-with-back',children:[tokenIcon('arrow-left','Choose another token source',()=>{setReferenceSetup('start');setTokenReport(null);_('');R('');}),referenceSelector]}):c.jsxs('div',{className:'reference-heading',children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup('start')),c.jsx('strong',{children:'Review page values'})]}),
     c.jsxs('div',{className:'reference-tools',children:[
@@ -6278,7 +6283,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       c.jsx('span',{className:'reference-or',children:'or'}),
       c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),'Read this page']}),
       uniqueReferences.length?c.jsx('span',{className:'reference-or',children:'or'}):null,
-      uniqueReferences.length?c.jsx(ReferenceMenu,{references:uniqueReferences,current:null,onSelect:applySavedReference,onManage:()=>setShowReference('manage'),disabled:tokenChecking,initial:true}):null
+      uniqueReferences.length?c.jsx(ReferenceMenu,{references:uniqueReferences,current:null,onSelect:applySavedReference,onDelete:deleteSavedReference,disabled:tokenChecking,initial:true}):null
     ]}):referenceSetup==='saved'?c.jsxs('div',{children:[tokenIcon('arrow-left','Back',()=>setReferenceSetup('start')),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,savedReferencePicker]}):referenceSetup==='check'?c.jsxs('div',{className:'reference-options',children:[tokenIcon('arrow-left','Back',()=>{setReferenceSetup('start');_('');}),j?c.jsx('p',{className:'review-error',role:'alert',children:j}):null,
       c.jsx('input',{'aria-label':'Reference name',className:'reference-name',placeholder:'Reference name (optional)',maxLength:80,value:referenceName,onChange:event=>setReferenceName(event.target.value)}),
       c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
@@ -6313,7 +6318,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         ]})]},label);
       })
     ]}):null,
-    showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':showReference==='manage'?'Saved references':'Saved tokens',children:[c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:showReference==='manage'?'Saved references':'Saved tokens'}),tokenIcon('x',showReference==='manage'?'Close saved references':'Close saved tokens',()=>setShowReference(false))]}),showReference==='manage'?null:c.jsx('small',{className:'reference-site',children:new URL(d.baseline?.sourceOrigin||d.baseline?.origin||activeSite).host}),...(showReference==='manage'?uniqueReferences:[]).map(reference=>c.jsxs('div',{className:'reference-toolbar',children:[c.jsxs('span',{children:[c.jsx('strong',{children:reference.baseline.name||reference.baseline.origin}),c.jsx('small',{className:'reference-site',children:new URL(reference.baseline.sourceOrigin||reference.baseline.origin).host})]}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]},reference.baseline.origin)),...Object.entries(showReference==='manage'?{}:{Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).filter(([,values])=>Object.keys(values).length>0).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))]})
+    showReference&&c.jsxs('dialog',{className:'saved-reference-modal',ref:node=>{if(node&&!node.open)node.showModal();},onCancel:()=>setShowReference(false),'aria-label':'Saved tokens',children:[
+      c.jsxs('div',{className:'reference-toolbar',children:[c.jsx('strong',{children:'Saved tokens'}),tokenIcon('x','Close saved tokens',()=>setShowReference(false))]}),
+      c.jsx('small',{className:'reference-site',children:new URL(d.baseline?.sourceOrigin||d.baseline?.origin||activeSite).host}),
+      ...Object.entries({Colours:d.colors,'Text sizes':d.fontSizes,Spacing:d.spacing,Corners:d.radii}).filter(([,values])=>Object.keys(values).length>0).map(([label,values])=>c.jsxs('div',{className:'reference-values',children:[c.jsx('strong',{children:label}),c.jsx('div',{children:Object.entries(values).map(([name,value])=>c.jsx('span',{title:name,children:String(value)},name))})]},label))
+    ]})
   ]});
   const locateHealth=async(nodes,title,options={})=>{
     const source=options.source||k||reviewResult;
