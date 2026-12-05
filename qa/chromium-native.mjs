@@ -53,6 +53,15 @@ try{
  const stored=await worker.evaluate(async()=>Object.entries(await chrome.storage.local.get(null)).find(([key])=>key.startsWith('specter-review:'))?.[1]);
  assert(stored.latest.findings.some(f=>f.property==='padding'));console.log('PASS native Edge: interface scan and local storage.');
  await popup.evaluate(()=>document.querySelector('.finding-row').click());
+ const reviewPanel=fixture.getByRole('region',{name:'Page review',exact:true});
+ await reviewPanel.waitFor();
+ const beforeDrag=await reviewPanel.boundingBox();
+ const dragHandle=await reviewPanel.locator('[data-review-category]').boundingBox();
+ await fixture.mouse.move(dragHandle.x+10,dragHandle.y+8);await fixture.mouse.down();
+ await fixture.mouse.move(dragHandle.x-70,dragHandle.y+78,{steps:5});await fixture.mouse.up();
+ const afterDrag=await reviewPanel.boundingBox();
+ assert(Math.abs(afterDrag.x-beforeDrag.x)>20||Math.abs(afterDrag.y-beforeDrag.y)>20,'reviewer can be dragged away from page content');
+ assert(afterDrag.x>=0&&afterDrag.y>=0);
  await fixture.getByRole('button',{name:'Clear highlights',exact:true}).waitFor();await fixture.getByRole('button',{name:'Clear highlights',exact:true}).click();
  console.log('PASS native Edge: messaging and page highlights.');
  await fixture.bringToFront();

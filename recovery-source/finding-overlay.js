@@ -46,6 +46,7 @@ export function installFindingOverlay(getRoot) {
     const label=el('span',null,'max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px'),counter=el('span',null,'font-size:14px;color:var(--muted);white-space:nowrap');counter.setAttribute('role','status');
     const button=(name,text,click)=>{const b=el('button',text,'min-width:34px;min-height:34px;padding:5px 9px;background:var(--surf2);color:var(--text);border:1px solid var(--border);border-radius:8px;cursor:pointer;font:14px system-ui');b.type='button';b.setAttribute('aria-label',name);b.title=name;b.onclick=click;return b;};
     const groups=[...new Set(items.map(item=>item.group||'Review'))];
+    let panelPosition=null,panelDragged=false,calloutPositionOverride=null;
     const header=el('div',null,'display:flex;align-items:center;gap:6px;min-width:0');
     const categoryHeading=el('strong',null,'flex:1;font-size:16px;line-height:1.4');categoryHeading.dataset.reviewCategory='';categoryHeading.style.minWidth='0';categoryHeading.style.overflow='hidden';categoryHeading.style.textOverflow='ellipsis';categoryHeading.style.whiteSpace='nowrap';
     const groupButton=(name,icon,delta)=>{const b=iconButton(button(name,'',()=>changeCategory(delta)));b.replaceChildren(controlIcon(icon));return b;};
@@ -66,6 +67,24 @@ export function installFindingOverlay(getRoot) {
     });
     returnPanel.style.cssText+=';align-self:flex-start;background:transparent;border-color:transparent;padding-left:0';
 
+    const dragCard=(card,handle,save)=>{
+      handle.style.cursor='grab';handle.style.touchAction='none';handle.style.pointerEvents='auto';
+      handle.title='Drag to move';
+      handle.addEventListener('pointerdown',event=>{
+        if(event.button!==0||event.target.closest('button'))return;
+        const rect=card.getBoundingClientRect(),startX=event.clientX,startY=event.clientY;
+        handle.setPointerCapture(event.pointerId);handle.style.cursor='grabbing';event.preventDefault();
+        const move=next=>{
+          const left=Math.max(8,Math.min(innerWidth-card.offsetWidth-8,rect.left+next.clientX-startX));
+          const top=Math.max(8,Math.min(innerHeight-card.offsetHeight-8,rect.top+next.clientY-startY));
+          save({left,top});card.style.left=left+'px';card.style.top=top+'px';card.style.right='auto';
+        };
+        const finish=()=>{handle.style.cursor='grab';handle.removeEventListener('pointermove',move);handle.removeEventListener('pointerup',finish);handle.removeEventListener('pointercancel',finish);};
+        handle.addEventListener('pointermove',move);handle.addEventListener('pointerup',finish);handle.addEventListener('pointercancel',finish);
+      });
+    };
+    dragCard(bar,header,position=>{panelPosition=position;panelDragged=true;});
+    dragCard(callout,calloutHeader,position=>{calloutPositionOverride=position;arrow.hidden=true;});
     const list=el('div',null,'max-height:min(180px,26vh);min-height:0;flex-shrink:1;overflow-y:auto;padding:2px 6px 2px 8px;');list.setAttribute('role','list');list.setAttribute('aria-label','Suggested checks');
     const footer=el('div',null,'display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--border)');
     counter.style.flex='1';
@@ -140,13 +159,22 @@ export function installFindingOverlay(getRoot) {
       const barWidth=bar.offsetWidth,barHeight=bar.offsetHeight,margin=12;
       const overlap=position=>Math.max(0,Math.min(position.left+barWidth,r.right+8)-Math.max(position.left,r.left-8))*Math.max(0,Math.min(position.top+barHeight,r.bottom+8)-Math.max(position.top,r.top-8));
       const positions=[{left:Math.max(margin,innerWidth-barWidth-margin),top:margin},{left:margin,top:margin},{left:Math.max(margin,innerWidth-barWidth-margin),top:Math.max(margin,innerHeight-barHeight-margin)},{left:margin,top:Math.max(margin,innerHeight-barHeight-margin)}];
-      const dockPosition=positions[0];
+      if(!panelPosition||scroll&&!panelDragged){
+        const current=panelPosition||positions[0];
+        panelPosition=inViewport&&overlap(current)>0?positions.reduce((best,candidate)=>overlap(candidate)<overlap(best)?candidate:best,current):current;
+      }
+      const dockPosition={left:Math.max(margin,Math.min(innerWidth-barWidth-margin,panelPosition.left)),top:Math.max(margin,Math.min(innerHeight-barHeight-margin,panelPosition.top))};
       bar.style.right='auto';bar.style.left=dockPosition.left+'px';bar.style.top=dockPosition.top+'px';
       const pos=calloutPosition(r,callout.offsetWidth||310,callout.offsetHeight||120,innerWidth,innerHeight,r.left<bar.getBoundingClientRect().left-320?16:bar.getBoundingClientRect().bottom+12);
       const dock=bar.getBoundingClientRect();
       if(pos.left+callout.offsetWidth>dock.left&&pos.left<dock.right&&pos.top<dock.bottom&&pos.top+callout.offsetHeight>dock.top){
         if(dock.left>callout.offsetWidth+24)pos.left=dock.left-callout.offsetWidth-12;
         else pos.top=Math.max(12,Math.min(innerHeight-callout.offsetHeight-12,dock.bottom+12));
+      }
+      if(calloutPositionOverride){
+        pos.left=Math.max(8,Math.min(innerWidth-callout.offsetWidth-8,calloutPositionOverride.left));
+        pos.top=Math.max(8,Math.min(innerHeight-callout.offsetHeight-8,calloutPositionOverride.top));
+        arrow.hidden=true;
       }
       pos.arrow=Math.max(16,Math.min(callout.offsetWidth-16,r.left+r.width/2-pos.left));
       callout.style.left=pos.left+'px';callout.style.top=pos.top+'px';callout.dataset.placement=pos.side;
@@ -156,7 +184,7 @@ export function installFindingOverlay(getRoot) {
     function changeCategory(delta){const group=groups[groups.indexOf(items[itemIndex].group||'Review')+delta];if(group)selectItem(items.findIndex(item=>(item.group||'Review')===group));}
     function step(direction){const item=items[itemIndex],local=items.map((entry,index)=>(entry.group||'Review')===(item.group||'Review')?index:-1).filter(index=>index>=0),position=local.indexOf(itemIndex),target=local[position+direction];if(target!=null){selectItem(target);return;}const group=groups[groups.indexOf(item.group||'Review')+direction];if(!group)return;const candidates=items.map((entry,index)=>(entry.group||'Review')===group?index:-1).filter(index=>index>=0);selectItem(direction>0?candidates[0]:candidates.at(-1));}
     function selectNode(index){if(!nodes.length)return;nodeIndex=(index+nodes.length)%nodes.length;renderInfo();update(true);}
-    function selectItem(index){itemIndex=Math.max(0,Math.min(items.length-1,index));nodes=resolve(items[itemIndex]);nodeIndex=0;renderInfo();update(true);watch();track();}
+    function selectItem(index){calloutPositionOverride=null;itemIndex=Math.max(0,Math.min(items.length-1,index));nodes=resolve(items[itemIndex]);nodeIndex=0;renderInfo();update(true);watch();track();}
     keyHandler=e=>{if(e.key==='Escape'){e.preventDefault();e.stopImmediatePropagation();clear();}};document.addEventListener('keydown',keyHandler,true);
     let animations=[],refreshMotion=true,lastDraw=0,dirty=true;
     const related=target=>target&&(all?nodes.slice(0,8):nodes).some(node=>node===target||target.contains?.(node));
