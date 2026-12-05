@@ -328,3 +328,5 @@ summary:focus-visible, [role="tab"]:focus-visible { outline:2px solid var(--acce
 .issue-alert{color:#ea580c;flex-shrink:0}.finding-group>summary,.finding-group>h3{display:flex;align-items:center;gap:8px}
 .saved-reference-modal{width:calc(100% - 32px);max-width:330px;max-height:80vh;overflow:auto;box-sizing:border-box;padding:16px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text)}
 .saved-reference-modal::backdrop{background:#0005}
+
+.finding-group>summary .issue-alert{transform:none!important;rotate:0deg!important;transition:none!important;color:#ea580c}
