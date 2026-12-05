@@ -153,7 +153,7 @@ export function installFindingOverlay(getRoot) {
       bar.style.right='auto';bar.style.left=dockPosition.left+'px';bar.style.top=dockPosition.top+'px';
       const pos=calloutPosition(r,callout.offsetWidth||310,callout.offsetHeight||120,innerWidth,innerHeight,12);
       const dock=bar.getBoundingClientRect();
-      if(pos.left+callout.offsetWidth>dock.left&&pos.left<dock.right&&pos.top<dock.bottom&&pos.top+callout.offsetHeight>dock.top&&!panelDragged){
+      if(scroll&&pos.left+callout.offsetWidth>dock.left&&pos.left<dock.right&&pos.top<dock.bottom&&pos.top+callout.offsetHeight>dock.top&&!panelDragged){
         const alternative=positions.filter(candidate=>overlap(candidate)===0).find(candidate=>candidate.left+barWidth<pos.left||candidate.left>pos.left+callout.offsetWidth||candidate.top+barHeight<pos.top||candidate.top>pos.top+callout.offsetHeight);
         if(alternative){panelPosition=alternative;bar.style.left=alternative.left+'px';bar.style.top=alternative.top+'px';}
       }

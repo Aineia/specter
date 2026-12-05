@@ -10,6 +10,9 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Preserve comparison sessions across popup reopen, refresh saved references live, serialize reference mutations and reject stale/invalid page reads.
+- Prevent misleading clean-scan states, support SVG-title control names, preload reference edits and keep reviewer positioning stable during animations.
+
 - Put reference selection in the Design tokens header and add a grouped current-versus-reference differences modal with orange review metrics.
 
 - Ignore stale settings reads during rapid tool changes. Refresh regression journeys for the current single-action review and reference flows.

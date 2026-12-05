@@ -73,10 +73,10 @@ export function scanInterface(config = {}) {
     }
     if (/^(BUTTON|A)$/.test(el.tagName) || el.getAttribute('role') === 'button') {
       const labelled = (el.getAttribute('aria-labelledby') || '').split(/\s+/).map(id => document.getElementById(id)?.textContent || '').join(' ').trim();
-      const name = el.getAttribute('aria-label')?.trim() || labelled || el.textContent?.trim() || el.querySelector('img[alt]')?.getAttribute('alt')?.trim() || el.getAttribute('title')?.trim();
+      const name = el.getAttribute('aria-label')?.trim() || labelled || el.textContent?.trim() || el.querySelector('img[alt]')?.getAttribute('alt')?.trim() || el.querySelector('svg title')?.textContent?.trim() || el.getAttribute('title')?.trim();
       if (!name) add({ type: 'accessibility', property: 'accessible-name', title: 'Control has no accessible name', actual: 'No name found', expected: 'A descriptive accessible name', confidence: 'Check', nodes: [ref] });
     }
-    if (el.tagName === 'IMG' && !el.hasAttribute('alt')) add({ type: 'accessibility', property: 'alt', title: 'Image has no alt attribute', actual: 'Missing alt', expected: 'Describe the image, or alt="" if decorative', confidence: 'Check', nodes: [ref] });
+    if (el.tagName === 'IMG' && !el.hasAttribute('alt') && !['presentation','none'].includes(el.getAttribute('role')) && !el.getAttribute('aria-label')?.trim() && !(el.getAttribute('aria-labelledby')||'').trim().split(/\s+/).some(id=>document.getElementById(id)?.textContent?.trim())) add({ type: 'accessibility', property: 'alt', title: 'Image has no alt attribute', actual: 'Missing alt', expected: 'Describe the image, or alt="" if decorative', confidence: 'Check', nodes: [ref] });
 
     const issue=(property,title,actual,expected,criterion,type='accessibility')=>add({type,property,title,actual,expected,criterion,confidence:type==='readability'?'Review':'Detected',nodes:[ref]});
     if(ownText && parseFloat(cs.fontSize)<10 && parseFloat(cs.fontSize)>0)

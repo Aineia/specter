@@ -5487,6 +5487,9 @@ async function bf(v) {
   const C = { ...await Va(), ...v };
   return await chrome.storage.local.set({ settings: C }), C;
 }
+function referenceFingerprint(reference){
+  return JSON.stringify([Object.entries(reference.colors||{}).sort(([a],[b])=>a.localeCompare(b)),reference.fontSizes,reference.spacing,reference.radii,Object.entries(reference.baseline||{}).sort(([a],[b])=>a.localeCompare(b))]);
+}
 async function currentOrigin() {
   const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
   try { const url=new URL(tab?.url); return /^https?:$/.test(url.protocol)?url.origin:null; } catch { return null; }
@@ -5498,6 +5501,7 @@ async function Fi() {
   return { ...Ii, ...(saved||legacy||{}) };
 }
 async function Di(v) {
+  const save=async()=>{
   const origin=await currentOrigin(); if(!origin)throw new Error('Open a normal website first.');
   if(v.baseline && v.baseline.origin!==origin)throw new Error('Site changed. Reopen Specter.');
   const data={...await chrome.storage.local.get('specter-site-references'),...await chrome.storage.local.get('tokens')};
@@ -5509,7 +5513,11 @@ async function Di(v) {
   }else delete all[origin];
   const legacy=data.tokens?.baseline?.origin===origin?Ii:data.tokens;
   await chrome.storage.local.set({'specter-site-references':all,...(legacy!==undefined?{tokens:legacy}:{})});
+
+  };
+  return navigator.locks?.request?navigator.locks.request('specter-references',save):save();
 }
+
 function ed(v, rootSize = 16) {
   const C = v.trim();
   let d = null;
@@ -5861,6 +5869,31 @@ function cd() {
   }, []), De.useEffect(() => {
     if (v) return watchTheme(() => v.theme, (theme) => { document.documentElement.dataset.theme = theme; });
   }, [v == null ? void 0 : v.theme]);
+  De.useEffect(()=>{
+    const refresh=async()=>{
+      const [data,legacy]=await Promise.all([chrome.storage.local.get('specter-site-references'),chrome.storage.local.get('tokens')]);
+      const references={...data['specter-site-references']};
+      if(legacy.tokens?.baseline?.approved&&!references[legacy.tokens.baseline.origin])references[legacy.tokens.baseline.origin]=legacy.tokens;
+      setSavedReferences(Object.values(references).filter(reference=>reference.baseline?.approved));
+    };
+    const changed=(changes,area)=>{if(area==='local'&&(changes['specter-site-references']||changes.tokens))refresh().catch(()=>{});};
+    chrome.storage.onChanged.addListener(changed);
+    return()=>chrome.storage.onChanged.removeListener(changed);
+  },[]);
+  De.useEffect(()=>{
+    if(!d?.baseline||!activeSite||tokenChecking)return;
+    let cancelled=false;
+    (async()=>{
+      const [tab]=await chrome.tabs.query({active:true,currentWindow:true});if(!tab?.id)return;
+      const key='specter-token-report:'+tab.id;
+      const saved=(await chrome.storage.local.get(key))[key];
+      const signature=referenceFingerprint(d);
+      if(!saved||saved.signature!==signature||saved.source.url!==activeSite)return;
+      const [current]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:()=>String(performance.timeOrigin)});
+      if(!cancelled&&current?.result===saved.source.documentId)setTokenReport(saved);
+    })().catch(()=>{});
+    return()=>{cancelled=true;};
+  },[d,activeSite,tokenChecking]);
   const saveReference = async (tokens, kind) => {
     const [tab] = await chrome.tabs.query({active:true,currentWindow:true});
     let origin=null;try{origin=new URL(tab?.url).origin;}catch{}
@@ -6058,7 +6091,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         await Di(tokens);L(tokens);
       }
       const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
-      const [scan]=await chrome.scripting.executeScript({target:{tabId:tab.id},func:collectPageValues});
+      let scanTimer;let scan;try{[scan]=await Promise.race([chrome.scripting.executeScript({target:{tabId:tab.id},func:collectPageValues}),new Promise((_,reject)=>{scanTimer=setTimeout(()=>reject(new Error('Page did not respond. Refresh it and compare again.')),15000);})]);}finally{clearTimeout(scanTimer);}
       if(scan?.result?.categories && referenceStatus(tokens,scan.result.url)==='ready'){
         const source={...scan.result,tabId:tab.id,frameId:scan.frameId};
         const groups=source.categories;
@@ -6068,13 +6101,16 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
           for(const item of groups[category]||[]){
             const value=category==='colours'?opaqueColour(item.value):parseFloat(item.value);
             if(value==null||scale.some(candidate=>typeof value==='number'?Math.abs(candidate-value)<0.01:candidate===value))continue;
-            differences.push({label,item,referenceValues:[...scale]});
+            differences.push({label,item});
           }
         }
-        setTokenReport({differences,source});
+        const report={differences,source:{url:source.url,documentId:source.documentId,tabId:source.tabId,frameId:source.frameId,checked:source.checked,limited:source.limited},referenceScales:{Colour:Object.values(tokens.colors).map(opaqueColour).filter(Boolean),'Text size':tokens.fontSizes,Spacing:tokens.spacing,'Corner radius':tokens.radii},signature:referenceFingerprint(tokens)};
+        setTokenReport(report);
+        await chrome.storage.local.set({['specter-token-report:'+tab.id]:report}).catch(()=>R('Results are ready but could not be saved.'));
       }
+      if(!scan?.result?.categories||referenceStatus(tokens,scan.result.url)!=='ready')throw new Error('Page changed or could not be read. Reopen Specter and compare again.');
       setReferenceSetup(null);C(await bf({heatmap:false}));
-    }catch{R('Could not check this page. Refresh it and try again.');}
+    }catch(error){setTokenReport(null);R(error.message||'Could not check this page. Refresh it and try again.');}
     finally{setTokenChecking(false);}
   };
   const tokenTabs=c.jsxs('div',{className:'token-tabs',role:'tablist','aria-label':'Design tokens tools',children:[['explore','Explore this page'],['check','Use your tokens']].map(([mode,label])=>c.jsx('button',{id:'token-tab-'+mode,role:'tab','aria-selected':tokenMode===mode,'aria-controls':'token-panel-'+mode,tabIndex:tokenMode===mode?0:-1,onClick:()=>chooseTokenMode(mode),onKeyDown:event=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(event.key)){event.preventDefault();const next=event.key==='Home'?'explore':event.key==='End'?'check':mode==='explore'?'check':'explore';chooseTokenMode(next);document.getElementById('token-tab-'+next)?.focus();}},children:label},mode))});
@@ -6083,6 +6119,8 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const savePageReference=async()=>{
     try {
       if(!pageValues||pageValues.url!==activeSite||await currentOrigin()!==new URL(activeSite).origin)throw new Error();
+      const [identity]=await chrome.scripting.executeScript({target:{tabId:pageValues.tabId},func:()=>String(performance.timeOrigin)});
+      if(identity?.result!==pageValues.documentId)throw new Error('The page changed. Read its values again before saving.');
       const groups=pageValues.categories, numeric=name=>(groups[name]||[]).map(item=>parseFloat(item.value)).filter(Number.isFinite);
       const colors=Object.fromEntries((groups.colours||[]).map((item,i)=>['page-colour-'+(i+1),opaqueColour(item.value)]).filter(([,value])=>value));
       const reference={colors,fontSizes:numeric('typography'),spacing:numeric('spacing'),radii:numeric('corners')};
@@ -6110,7 +6148,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,'aria-busy':tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':!N.trim()&&oe>0&&baselineState!=='ready'?'Check this site':v.heatmap&&(!v.heatmapOrigin||activeSite.startsWith(v.heatmapOrigin+'/'))&&!N.trim()?'Re-check page':'Check page']}),
       tokenReport&&c.jsxs('section',{className:'token-results',children:[
         c.jsxs('div',{className:'comparison-heading',children:[
-          
+
           tokenReport.differences.length?c.jsx('button',{className:'icon-action',title:'View differences in a modal','aria-label':'View differences in a modal',onClick:()=>setShowDifferences(true),children:[c.jsx(Icon,{name:'expand'}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'View differences in a modal'})]}):null,
           c.jsx('button',{className:'icon-action',type:'button',title:'Compare again','aria-label':'Compare again',disabled:tokenChecking,onClick:checkTokens,children:[c.jsx(Icon,{name:'refresh-cw'}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'Compare again'})]})
         ]}),
@@ -6141,7 +6179,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     ]})
   ]});
   const referenceReady=baselineState==='ready';
-  const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');};
+  const selectReference=mode=>{setReferenceSetup(mode);chooseTokenMode(mode);R('');if(mode==='check'&&d?.baseline){_(JSON.stringify({colors:d.colors,fontSizes:d.fontSizes,spacing:d.spacing,radii:d.radii},null,2));setReferenceName(d.baseline.name||'');}};
   const tokenIcon=(name,label,action)=>c.jsx('button',{className:'icon-action',type:'button',title:label,'aria-label':label,onClick:action,children:[c.jsx(Icon,{name}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:label})]});
   const panel=legacyTokenContent.props.children[1];
   const cleanPanel=clone(panel,{children:panel.props.children.filter(child=>{
@@ -6165,6 +6203,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   };
   const availableReferences=savedReferences.filter(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin);
   const deleteSavedReference=async reference=>{
+    const remove=async()=>{
     const origin=reference.baseline.origin;
     try{
       const data=await chrome.storage.local.get('specter-site-references');
@@ -6175,6 +6214,9 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       setSavedReferences(values=>values.filter(value=>value.baseline.origin!==origin));
       if(origin===await currentOrigin()){L(Ii);setTokenReport(null);setReferenceSetup(null);setShowReference(false);C(await bf({heatmap:false}));}
     }catch{R('Could not delete this reference. Try again.');}
+
+    };
+    return navigator.locks?.request?navigator.locks.request('specter-references',remove):remove();
   };
   const referenceSelector=c.jsxs('div',{className:'reference-select-wrap',children:[c.jsx('select',{
     className:'reference-selector','aria-label':'Choose saved reference',disabled:tokenChecking,value:referenceReady?'current':'',
@@ -6200,7 +6242,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       c.jsx('input',{'aria-label':'Reference name',className:'reference-name',placeholder:'Reference name (optional)',maxLength:80,value:referenceName,onChange:event=>setReferenceName(event.target.value)}),
       c.jsx('textarea',{'aria-label':'Tokens',className:'token-input',placeholder:referenceReady?'Paste replacement CSS or JSON':'Paste CSS variables or token JSON',value:N,onChange:event=>_(event.target.value)}),
       N.trim()?c.jsxs('div',{className:'reference-input-actions',children:[
-        c.jsx('button',{className:'action action-ghost',onClick:()=>_(''),children:'Clear'}),
+        referenceReady?c.jsx('button',{className:'action action-ghost',onClick:()=>{setReferenceSetup(null);_('');setReferenceName(d.baseline?.name||'');R('');},children:'Cancel'}):c.jsx('button',{className:'action action-ghost',onClick:()=>_(''),children:'Clear'}),
         c.jsx('button',{className:'action action-primary',onClick:async()=>{const saved=await ce();if(saved){chooseTokenMode('check');setReferenceSetup(null);}},children:'Continue'})
       ]}):c.jsxs('button',{className:'action action-secondary',onClick:()=>{selectReference('explore');if(!pageValues)Z();},disabled:f,children:[c.jsx(Icon,{name:'scan-line'}),f?'Reading…':'Read this page']})
 
@@ -6228,7 +6270,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
         if(!entries.length)return null;
         return c.jsxs('section',{children:[c.jsx('h3',{children:label}),c.jsxs('table',{className:'saved-reference-table',children:[
           c.jsx('thead',{children:c.jsxs('tr',{children:['Current page','Reference values'].map(title=>c.jsx('th',{scope:'col',children:title},title))})}),
-          c.jsx('tbody',{children:entries.map(({item,referenceValues})=>c.jsxs('tr',{children:[c.jsx('td',{children:label==='Colour'?opaqueColour(item.value)||item.value:item.value}),c.jsx('td',{children:(referenceValues||[]).map(value=>typeof value==='number'?value+'px':value).join(', ')})]},item.value))})
+          c.jsx('tbody',{children:entries.map(({item,referenceValues})=>c.jsxs('tr',{children:[c.jsx('td',{children:label==='Colour'?opaqueColour(item.value)||item.value:item.value}),c.jsx('td',{children:(referenceValues||tokenReport.referenceScales?.[label]||[]).map(value=>typeof value==='number'?value+'px':value).join(', ')})]},item.value))})
         ]})]},label);
       })
     ]}):null,
@@ -6270,7 +6312,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
   const firstExpandable=groupedFindings.filter(([,items])=>items.length>0).findIndex(([,items,count])=>count>1);
   const reviewBody = reviewResult ? c.jsxs("div", { id:"interface-results", className:"interface-results", children:[
 
-    !reviewResult.findings.length&&!reviewResult.stale&&reviewResult.inspected>0&&c.jsxs("div",{className:"scan-clear",role:"status",children:[c.jsx(Icon,{name:"check"}),c.jsx("strong",{children:"No issues detected by these checks."}),c.jsx("span",{children:"Checks cover supported accessibility issues and differences between similar components."})]}),
+    !reviewResult.findings.length&&!reviewResult.stale&&!reviewResult.limited&&!reviewResult.coverage?.contrastSkipped&&reviewResult.inspected>0&&c.jsxs("div",{className:"scan-clear",role:"status",children:[c.jsx(Icon,{name:"check"}),c.jsx("strong",{children:"No issues detected by these checks."}),c.jsx("span",{children:"Checks cover supported accessibility issues and differences between similar components."})]}),
     !reviewResult.inspected&&c.jsx("p",{className:"review-note",role:"status",children:"No elements were checked. Try the app preview or a different page."}),
     c.jsxs("div",{role:"status",className:"scan-totals",children:[c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.findings.reduce((sum,item)=>sum+Math.max(1,item.nodes.length),0)}),c.jsx("span",{children:"Finding occurrences"})]}),c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.inspected}),c.jsx("span",{children:"Elements checked"})]})]}),
     reviewResult.persistenceError && c.jsx("p",{role:"alert",className:"review-error",children:reviewResult.persistenceError}),
@@ -6292,7 +6334,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const uncertain=reviewResult.stale||reviewResult.limited||!reviewResult.inspected||group==='Contrast'&&reviewResult.coverage?.contrastSkipped;
       const noTargets=group==='Image descriptions'&&reviewResult.coverage?.images===0||group==='Control labels'&&reviewResult.coverage?.controls===0;
       const detail=reviewResult.stale?'Page changed. Run the check again.':!reviewResult.inspected?'No elements were checked.':noTargets?'No applicable elements on this page.':group==='Contrast'&&reviewResult.coverage?.contrastSkipped?'Some backgrounds could not be measured. Review them manually.':reviewResult.limited?'No findings in the scanned portion. The scan limit was reached.':'No issues detected by the supported '+group.toLowerCase()+' checks.';
-      return c.jsxs('div',{className:'clear-check-row',children:[c.jsx('span',{children:group}),c.jsxs('button',{type:'button',className:'clear-check-icon',title:detail,'aria-label':group+' — '+detail,'data-status':uncertain?'review':'clear',children:[c.jsx(Icon,{name:uncertain?'info':'check',size:14}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:detail})]})]},group);
+      return c.jsxs('div',{className:'clear-check-row',children:[c.jsx('span',{children:group}),c.jsxs('button',{type:'button',className:'clear-check-icon',title:detail,'aria-label':group+' — '+detail,'data-status':uncertain||noTargets?'review':'clear',children:[c.jsx(Icon,{name:uncertain||noTargets?'info':'check',size:14}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:detail})]})]},group);
     })}),
 
     reviewResult.comparison?.resolved.length > 0 && c.jsxs("details",{children:[c.jsx("summary",{children:"Resolved findings"}),reviewResult.comparison.resolved.map(f=>c.jsx("p",{className:"review-note",children:f.title},f.id))]}),

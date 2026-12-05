@@ -1,5 +1,28 @@
 # Specter review notes
 
+## UX, product and logic audit — 5 December 2026
+
+A second agent reviewed reference continuity, scan claims and page navigation.
+Fixed comparison loss after popup close, stale reference lists, noncanonical
+reference fingerprints after browser storage serialization, stale results after
+invalid scans, and concurrent reference-map mutations through a shared Web Lock.
+Stored comparison reports validate document identity and reference contents before
+restoring and are removed when the tab closes. Reports store scales once and omit
+the unused stylesheet graph to reduce duplicated local data.
+
+Removed clean success banners for partial/skipped checks and distinguished absent
+check targets. Supported SVG-title control names and accessible/decorative images
+no longer trigger missing-name/alt findings. Reference editing preloads its values
+and offers Cancel. Page-derived references reject snapshots from a reloaded page.
+Automatic review-panel collision relocation now occurs during selection changes,
+rather than repeatedly during animation tracking.
+
+Native Edge verifies reopening a comparison, cross-site reuse, four-reference
+limits and deletion. Accessibility fixtures cover valid naming patterns as well
+as failures. A real user study and Firefox native runtime verification remain
+outstanding; this audit does not establish a usability score or WCAG conformance.
+
+
 ## 0.6.0 local upload candidate — 5 December 2026
 
 The full npm regression suite passed after migrating obsolete popup-tab journeys

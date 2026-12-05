@@ -48,6 +48,8 @@ try{
  assert(await differenceDialog.getByRole('columnheader',{name:'Reference values',exact:true}).first().isVisible());
  await differenceDialog.getByRole('button',{name:'Close differences',exact:true}).click();
  await differenceDialog.waitFor({state:'detached'});
+ await fixture.bringToFront();await popup.reload();await popup.locator('.token-results').waitFor();
+ console.log('PASS comparison report survives popup reload with matching document and reference.');
 
  assert(await popup.locator('.token-results .value-category').count()>0);
  assert.equal(await popup.locator('.token-results details[open]').count(),0);
