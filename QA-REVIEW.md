@@ -1,5 +1,22 @@
 # Specter review notes
 
+## 0.6.0 local upload candidate — 5 December 2026
+
+The full npm regression suite passed after migrating obsolete popup-tab journeys
+to the current setup flow and native reference tests. Coverage includes rendered
+pixels, screenshot failure/cancellation, clipboard bytes, WebP/SVG exports,
+responsive callouts, page-style dialogs, CSS state previews and storage cleanup.
+Native Edge additionally checks reference naming, explicit cross-site reuse,
+reference table deletion, the four-site cap and reuse after freeing a slot.
+Settings reads now reject stale asynchronous responses during rapid tool changes.
+The reference payload limit is 256 KB. References stay local and each site opts
+into reuse explicitly.
+
+Firefox build/lint verification is separate from runtime verification. Native
+Firefox still fails during profile startup before loading the add-on. Store review
+and Firefox manual runtime testing remain outstanding.
+
+
 ## Release 0.5.9 — Final checks · 5 December 2026
 
 A read-only native Edge reproduction on eneapapa.com/about confirmed that desktop

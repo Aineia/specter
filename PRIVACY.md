@@ -7,6 +7,7 @@ accounts, analytics or service that receives your inspected page content.
 
 Settings, imported design tokens and approved references are saved in local
 extension storage. Saved references include a user-selected name and site origin.
+Specter allows up to four saved site references, with a 256 KB limit per reference.
 You can explicitly apply a saved reference to another site or remove a site’s
 reference. This data stays in your browser. Interface reviews, page-value inventories and Page health results are also saved
 locally per tab so you can reopen the popup. They can include page URLs, element

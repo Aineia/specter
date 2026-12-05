@@ -114,12 +114,27 @@ try{
  await referencePopup.getByRole('textbox',{name:'Tokens',exact:true}).waitFor();
  await referencePopup.getByText('Use saved reference',{exact:true}).click();
  await fixture.bringToFront();
- await referencePopup.getByRole('button',{name:'My app · reference.example',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Use My app',exact:true}).evaluate(button=>button.click());
  await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
  const saved=await worker.evaluate(async()=> (await chrome.storage.local.get('specter-site-references'))['specter-site-references']);
- assert(await referencePopup.getByText('Use saved reference',{exact:true}).isVisible(),'reference switching remains available on configured sites');
+ assert(await referencePopup.getByText('Switch reference',{exact:true}).isVisible(),'reference switching remains available on configured sites');
  assert.equal(saved[origin].baseline.name,'My app');
  assert.equal(saved[origin].baseline.sourceOrigin,'https://reference.example');
  assert.equal(saved['https://reference.example'].baseline.origin,'https://reference.example');
  console.log('PASS explicit named reference reuse across sites preserves the original.');
+ await worker.evaluate(async()=>{
+   const references=Object.fromEntries(Array.from({length:4},(_,i)=>['https://limit'+i+'.example',{colors:{brand:'#123456'},fontSizes:[16],spacing:[],radii:[],baseline:{approved:true,name:'Limit '+i,origin:'https://limit'+i+'.example'}}]));
+   await chrome.storage.local.set({'specter-site-references':references});
+ });
+ await fixture.bringToFront();await referencePopup.reload();
+ await referencePopup.getByText('Use saved reference',{exact:true}).click();
+ await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByText('4 saved site references reached. Remove an existing reference before adding another site.',{exact:true}).waitFor();
+ assert.equal(Object.keys(await worker.evaluate(async()=>(await chrome.storage.local.get('specter-site-references'))['specter-site-references'])).length,4);
+ await referencePopup.getByRole('button',{name:'Delete Limit 3',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Delete Limit 3',exact:true}).waitFor({state:'detached'});
+ await fixture.bringToFront();await referencePopup.getByRole('button',{name:'Use Limit 0',exact:true}).evaluate(button=>button.click());
+ await referencePopup.getByRole('button',{name:'Compare with this page',exact:true}).waitFor();
+ console.log('PASS four-reference limit, table deletion and reuse after freeing a slot.');
+
 }catch(error){console.error('Native test failed:',error);throw error;}finally{await context?.close();server.close();await rm(profile,{recursive:true,force:true});}

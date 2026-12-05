@@ -1466,9 +1466,19 @@ var content = (function() {
       stopInspect({heatmap:false,a11y:false});
     },true);
     document.addEventListener('visibilitychange',()=>{if(document.hidden)suspendTools();else pn(false);});
-    async function pn(e = true) {
+    let settingsRevision=0;
+    async function pn(refresh = true) {
+      const revision=++settingsRevision;
       if(document.hidden){suspendTools();return;}
-      s() && (d = await hn(), d.heatmap = d.heatmap && (!d.heatmapOrigin || d.heatmapOrigin===location.origin), f = await bn(), f = referenceStatus(f, location.href) === "ready" ? f : { ...f, colors:{},spacing:[],fontSizes:[],radii:[] }, p && ft(), !!d.heatmap !== U ? (U = !!d.heatmap, Kt(U)) : U && e && bt(), !!d.a11y !== ne && (ne = !!d.a11y, Qt(ne)), d.inspectEnabled ? mo() : ho());
+      if(!s())return;
+      const settings=await hn(),tokens=await bn();
+      if(revision!==settingsRevision||document.hidden)return;
+      d={...settings,heatmap:settings.heatmap&&(!settings.heatmapOrigin||settings.heatmapOrigin===location.origin)};
+      f=referenceStatus(tokens,location.href)==='ready'?tokens:{...tokens,colors:{},spacing:[],fontSizes:[],radii:[]};
+      if(p)ft();
+      if(!!d.heatmap!==U){U=!!d.heatmap;Kt(U);}else if(U&&refresh)bt();
+      if(!!d.a11y!==ne){ne=!!d.a11y;Qt(ne);}
+      if(d.inspectEnabled)mo();else ho();
     }
     watchTheme(() => d?.theme, () => ft());
     chrome.storage.onChanged.addListener((e, t) => {

@@ -5502,7 +5502,11 @@ async function Di(v) {
   if(v.baseline && v.baseline.origin!==origin)throw new Error('Site changed. Reopen Specter.');
   const data={...await chrome.storage.local.get('specter-site-references'),...await chrome.storage.local.get('tokens')};
   const all={...(data['specter-site-references']||{})};
-  if(v.baseline?.approved&&v.baseline.origin===origin)all[origin]=v;else delete all[origin];
+  if(v.baseline?.approved&&v.baseline.origin===origin){
+    if(new TextEncoder().encode(JSON.stringify(v)).length>262144)throw new Error('Reference is too large. Keep it below 256 KB.');
+    if(!all[origin]&&Object.keys(all).length>=4)throw new Error('4 saved site references reached. Remove an existing reference before adding another site.');
+    all[origin]=v;
+  }else delete all[origin];
   const legacy=data.tokens?.baseline?.origin===origin?Ii:data.tokens;
   await chrome.storage.local.set({'specter-site-references':all,...(legacy!==undefined?{tokens:legacy}:{})});
 }
@@ -5812,7 +5816,9 @@ function cd() {
   De.useEffect(()=>{
     const dismiss=async event=>{
       if(event.key!=='Escape')return;
+      const returnFocus=document.querySelector('[data-settings-menu]')?document.querySelector('[data-settings-trigger]'):null;
       q(false);te(false);
+      if(returnFocus)requestAnimationFrame(()=>returnFocus.focus({preventScroll:true}));
       await bf({heatmap:false,a11y:false,inspectEnabled:false});
       const [tab]=await chrome.tabs.query({active:true,currentWindow:true});
       if(tab?.id)await chrome.tabs.sendMessage(tab.id,{type:'popupOpened'}).catch(()=>{});
@@ -5890,8 +5896,8 @@ function cd() {
       const w = Ba(N,rootSize);
       if(!(Object.keys(w.colors).length+w.spacing.length+w.fontSizes.length+w.radii.length)){R("No supported values found. Paste colours, spacing, text sizes or corner radii.");return;}
       const saved = await saveReference(w,"imported"); setTokenReport(null); L(saved); _(""), ee(false), R(""); return saved;
-    } catch {
-      R("Could not read these tokens. Check the CSS variables or JSON format.");
+    } catch (error) {
+      R(/Reference is too large|4 saved site/.test(error.message)?error.message:"Could not read these tokens. Check the CSS variables or JSON format.");
     }
   }, de = async () => {
     setTokenReport(null);await Di(Ii), C(await bf({heatmap:false})), L(Ii), _(""), ee(false), R("");
@@ -6083,7 +6089,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       const origin=new URL(activeSite).origin;
       const saved={...reference,baseline:{kind:'page',origin,name:referenceName.trim()||new URL(origin).host,approved:true,savedAt:Date.now()}};
       await Di(saved);setReferenceSetup(null);setTokenReport(null);L(saved);C(await bf({heatmap:false}));R('');chooseTokenMode('check');
-    } catch {R('Could not save this page. Explore it again first.');}
+    } catch(error) {R(error.message||'Could not save this page. Explore it again first.');}
   };
   const legacyTokenContent=c.jsxs('div',{className:'token-tool',children:[tokenTabs,
     tokenMode==='explore'?c.jsxs('div',{id:'token-panel-explore',role:'tabpanel','aria-labelledby':'token-tab-explore',className:'token-explore',children:[
@@ -6165,12 +6171,32 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       if(!origin)throw new Error();
       const saved={...reference,baseline:{...reference.baseline,sourceOrigin:reference.baseline.sourceOrigin||reference.baseline.origin,origin,approved:true}};
       await Di(saved);L(saved);setReferenceName(saved.baseline.name||'');setTokenReport(null);setReferenceSetup(null);chooseTokenMode('check');R('');
-    }catch{R('Could not apply this reference. Reopen Specter on the target page.');}
+    }catch(error){R(error.message||'Could not apply this reference. Reopen Specter on the target page.');}
   };
-  const savedReferencePicker=savedReferences.some(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin)?c.jsxs('details',{className:'value-category',children:[
-        c.jsx('summary',{children:'Use saved reference'}),
-        ...savedReferences.filter(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin).map(reference=>c.jsx('button',{className:'page-value',onClick:()=>applySavedReference(reference),children:(reference.baseline.name||new URL(reference.baseline.origin).host)+' · '+new URL(reference.baseline.origin).host},reference.baseline.origin))
-      ]}):null;
+  const availableReferences=savedReferences.filter(reference=>reference.baseline.origin!==new URL(activeSite||'https://invalid.local').origin);
+  const deleteSavedReference=async reference=>{
+    const origin=reference.baseline.origin;
+    try{
+      const data=await chrome.storage.local.get('specter-site-references');
+      const references={...data['specter-site-references']};delete references[origin];
+      await chrome.storage.local.set({'specter-site-references':references});
+      const legacy=await chrome.storage.local.get('tokens');
+      if(legacy.tokens?.baseline?.origin===origin)await chrome.storage.local.set({tokens:Ii});
+      setSavedReferences(values=>values.filter(value=>value.baseline.origin!==origin));
+    }catch{R('Could not delete this reference. Try again.');}
+  };
+  const savedReferencePicker=availableReferences.length?c.jsxs('details',{className:'value-category',children:[
+    c.jsx('summary',{children:referenceReady?'Switch reference':'Use saved reference'}),
+    c.jsxs('table',{className:'saved-reference-table',children:[
+      c.jsx('caption',{children:'Saved references · maximum 4 sites'}),
+      c.jsx('thead',{children:c.jsxs('tr',{children:['Reference','Site','Actions'].map(label=>c.jsx('th',{scope:'col',children:label},label))})}),
+      c.jsx('tbody',{children:availableReferences.map(reference=>c.jsxs('tr',{children:[
+        c.jsx('td',{children:reference.baseline.name||new URL(reference.baseline.origin).host}),
+        c.jsx('td',{children:new URL(reference.baseline.origin).host}),
+        c.jsxs('td',{children:[c.jsx('button',{className:'text-action',onClick:()=>applySavedReference(reference),'aria-label':'Use '+(reference.baseline.name||reference.baseline.origin),children:'Use'}),tokenIcon('trash-2','Delete '+(reference.baseline.name||reference.baseline.origin),()=>deleteSavedReference(reference))]})
+      ]},reference.baseline.origin))})
+    ]})
+  ]}):null;
   const tokenContent=c.jsxs('div',{className:'token-tool',children:[
 
 
