@@ -10,6 +10,15 @@ filled with guessed changes. Git history in this repository begins at 0.3.2.
 
 ## Unreleased
 
+- Fixed review callouts remaining visible after responsive layouts hide their
+  targets. Added off-screen/removed status, a reveal action and automatic timeline
+  scrolling. Review panels avoid the selected element; resized audits are stale.
+- Active CSS preview now includes hover and ancestor state. Forced nodes are
+  cleared between previews; queued debugger commands and request IDs prevent
+  old replies overriding a newer choice. Preview controls are keyboard buttons.
+- Added the Inspect recording and a white-backed favicon to the feature guide.
+  Added a local recording fixture with exact tokens and delayed image/font requests.
+
 - Made Run audit the main Design review action and demoted the accessibility overlay.
   Clarified scan timestamps and pinned selection. Stale or empty scans never show
   a green success state.

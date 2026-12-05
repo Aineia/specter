@@ -6068,7 +6068,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     !reviewResult.inspected&&c.jsx("p",{className:"review-note",role:"status",children:"No elements were checked. Try the app preview or a different page."}),
     c.jsxs("div",{role:"status",className:"scan-totals",children:[c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.findings.reduce((sum,item)=>sum+Math.max(1,item.nodes.length),0)}),c.jsx("span",{children:"Items to check"})]}),c.jsxs("div",{children:[c.jsx("strong",{children:reviewResult.inspected}),c.jsx("span",{children:"Elements checked"})]})]}),
     reviewResult.persistenceError && c.jsx("p",{role:"alert",className:"review-error",children:reviewResult.persistenceError}),
-    reviewResult.stale && c.jsx("p",{role:"status",className:"review-note",children:"The page has changed since this scan. Re-scan before relying on these results."}),
+    reviewResult.stale && c.jsx("p",{role:"status",className:"review-note",children:"The page or window size changed. Re-run the audit before relying on these results."}),
     reviewResult.scopeNote && c.jsx("p",{className:"review-note",children:reviewResult.scopeNote}),
     reviewResult.limited && c.jsx("p",{className:"review-note",children:"Scan limit reached. Results cover part of this page."}),
     reviewResult.comparison ? c.jsxs("div",{className:"comparison-counts",children:[c.jsxs("span",{children:[reviewResult.comparison.resolved.length," resolved"]}),c.jsxs("span",{children:[reviewResult.comparison.still," to check again"]}),c.jsxs("span",{children:[reviewResult.comparison.added," new"]})]}) : reviewResult.findings.length?c.jsx("p",{className:"review-note",children:"Select an item to review it on the page. After a fix, re-scan to check the change."}):null,

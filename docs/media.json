@@ -1,10 +1,12 @@
 {
   "inspect": {
-    "src": "",
-    "type": "image",
-    "poster": "",
-    "alt": "Inspecting an element",
-    "caption": ""
+    "src": "assets/media/inspect.webm",
+    "type": "video",
+    "poster": "assets/media/inspect-poster.jpg",
+    "alt": "Inspecting element styles with Specter",
+    "caption": "",
+    "width": 1920,
+    "height": 1066
   },
   "images": {
     "src": "assets/media/image-downloads.webm",

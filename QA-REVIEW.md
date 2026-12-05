@@ -2,6 +2,17 @@
 
 ## Working build 0.5.9 — Image exports
 
+A read-only native Edge reproduction on eneapapa.com/about confirmed that desktop
+header links disappear at a narrow viewport while their saved callouts remained.
+The portfolio was not edited. Browser fixtures now cover responsive disappearance,
+manual off-screen scrolling/reveal, removal, timeline scrolling and panel collision.
+Viewport/DPR changes invalidate the saved scan's current status.
+Native CSS checks cover hover plus active, ancestor hover/focus-within, rapid state
+changes and cleanup. Active remains a CSS preview and does not run click handlers.
+The local recording fixture was verified with the approved JSON: one mismatched
+button, ~1.8s SVG and ~1.2s font, three font families, and no mismatches after its fix.
+Seven public recordings load/play; favicon pixels verify a white backing and logo.
+
 Run audit is the main review action; the heading/accessibility overlay is secondary.
 Clean-scan tests verify the green scoped result, and suppress green success for
 stale snapshots or zero checked elements. Font-category Type icons stay aligned

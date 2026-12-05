@@ -311,9 +311,10 @@ var content = (function() {
     const re = [];
     let elementCaptureAbort=null;
     let Te = false, Me = null, ye = false, le = null, ce = null, Le = true, je = false, qe = 0, $ = 0, S = false, Q = null, se = null, de = null, pe = null, ze = null;
-    const Ie = "data-specter-force";
+    const Ie = "data-specter-force", ancestorMarker="data-specter-state-ancestor";let stateRequest=0;
     function et() {
       return pe || (s() ? (pe = chrome.runtime.connect({ name: "specter-inspect" }), pe.onMessage.addListener((e) => {
+        if(e.requestId!==stateRequest)return;
         e.type === "forced" && se ? me(se) : e.type === "forceFailed" && (tt(), u && me(u), it("Can't simulate states on this element"));
       }), pe.onDisconnect.addListener(() => {
         pe = null;
@@ -321,6 +322,7 @@ var content = (function() {
     }
     const In = (e) => e === "focus" ? ["focus", "focus-visible"] : e === "active" ? ["active"] : e === "hover" ? ["hover"] : [];
     function tt() {
+      stateRequest++;document.querySelectorAll(`[${ancestorMarker}]`).forEach(node=>node.removeAttribute(ancestorMarker));
       document.querySelectorAll(`[${Ie}]`).forEach((e) => e.removeAttribute(Ie)), se = null, de = null, ze && (clearInterval(ze), ze = null);
       try {
         et().postMessage({ type: "detach" });
@@ -328,9 +330,11 @@ var content = (function() {
       }
     }
     function Nn(e, t) {
+      const requestId=++stateRequest;document.querySelectorAll(`[${ancestorMarker}]`).forEach(node=>node.removeAttribute(ancestorMarker));
+      let parent=e.parentElement;for(let i=0;parent&&i<12;i++,parent=parent.parentElement)parent.setAttribute(ancestorMarker,'');
       document.querySelectorAll(`[${Ie}]`).forEach((n) => n.removeAttribute(Ie)), e.setAttribute(Ie, ""), se = e, de = t;
       try {
-        et().postMessage({ type: "force", selector: `[${Ie}]`, states: In(t) });
+        et().postMessage({ type: "force", selector: `[${Ie}]`, states: In(t),ancestorSelector:`[${ancestorMarker}]`,requestId });
       } catch {
       }
       ze || (ze = setInterval(() => {
@@ -422,10 +426,10 @@ var content = (function() {
         .gapfill{position:fixed;background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--accent) 30%,transparent) 0 5px,transparent 5px 10px);outline:1px solid color-mix(in srgb,var(--accent) 55%,transparent);pointer-events:none;z-index:3}
         .states{display:flex;align-items:center;gap:12px;padding:var(--sp) var(--px)}
         .stgroup{display:inline-flex;background:transparent;border:1px solid var(--border);border-radius:12px;padding:4px;gap:4px}
-        .st{font-size:12px;padding:7px 15px;border-radius:9px;color:var(--muted);cursor:pointer;border:none;background:transparent;font-weight:600;transition:background .14s ease,color .14s ease}
+        .st{font-size:14px;padding:7px 15px;border-radius:9px;color:var(--muted);cursor:pointer;border:none;background:transparent;font-weight:600;transition:background .14s ease,color .14s ease}
         .st:hover{color:var(--text)}
         .st.on{background:var(--accent);color:var(--bg)}
-        .st.on:hover{background:var(--accent)}
+        .st.on:hover{background:var(--accent)}.st:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
         /* box model \u2014 nested rings; numbers centred inside each band; a side's
            border goes strong (text) when it has spacing, grey when it's zero. */
         .bm{padding:4px var(--px) var(--sp)}
@@ -752,8 +756,8 @@ var content = (function() {
           <div class="crumbs">${On()}</div>
         </div>
         <div class="scroll">
-          ${/Firefox\//.test(navigator.userAgent) ? '<div class="states"><span class="hint">State previews are available in Chrome and Edge.</span></div>' : `<div class="states"><span class="hint">Simulate</span><span class="stgroup">
-            ${["hover", "focus", "active"].map((_) => `<span class="st ${de === _ ? "on" : ""}" data-st="${_}">${_[0].toUpperCase() + _.slice(1)}</span>`).join("")}
+          ${/Firefox\//.test(navigator.userAgent) ? '<div class="states"><span class="hint">State previews are available in Chrome and Edge.</span></div>' : `<div class="states"><span class="hint" title="Preview CSS states only. Click handlers and other scripts are not triggered.">Preview</span><span class="stgroup">
+            ${["hover", "focus", "active"].map((_) => `<button type="button" class="st ${de === _ ? "on" : ""}" data-st="${_}" aria-pressed="${de===_}" title="${_==='active'?'Preview pressed CSS (:hover and :active)':'Preview CSS :'+_}">${_[0].toUpperCase() + _.slice(1)}</button>`).join("")}
           </span></div>`}
           <div class="zlbl">Box model${z}</div>
           <div class="bm">${Pt(i, "mbox", "Margin", Pt(n, "pbox", "Padding", `<div class="cbox">${E}${c} \xD7 ${l}<span class="ihint" data-tip="Rendered size \u2014 the element's width \xD7 height in CSS pixels. Sides with spacing are highlighted; grey sides are zero.">${F}</span></div>`))}</div>
@@ -882,7 +886,7 @@ var content = (function() {
     }
     function xt() {
       if (!R) return;
-      R.innerHTML = (O.length ? `<div class="heatchip">${O.length} element${O.length === 1 ? "" : "s"} differ from saved reference</div>` : "") + O.map(() => '<div class="heat"></div>').join("");
+      R.innerHTML = (O.length ? `<div class="heatchip">${O.length} element${O.length === 1 ? "" : "s"} ${O.length===1?"doesn’t":"don’t"} match your tokens</div>` : "") + O.map(() => '<div class="heat"></div>').join("");
       const e = R.querySelectorAll(".heat");
       O.forEach((t, n) => {
         const i = t.getBoundingClientRect(), c = e[n];

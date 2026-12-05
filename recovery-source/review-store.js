@@ -33,8 +33,8 @@ export async function restoreInterfaceScan(api) {
   if (!entry?.latest || entry.latest.schema !== 2 || tab.url && entry.latest.pageURL !== tab.url) return null;
   let stale = true;
   try {
-    const [current] = await api.scripting.executeScript({target:{tabId:tab.id,frameIds:[entry.latest.frameId]},func:()=>({url:location.href,documentId:String(performance.timeOrigin)})});
-    stale = current?.result?.url !== entry.latest.url || current?.result?.documentId !== entry.latest.documentId;
+    const [current] = await api.scripting.executeScript({target:{tabId:tab.id,frameIds:[entry.latest.frameId]},func:()=>({url:location.href,documentId:String(performance.timeOrigin),width:innerWidth,height:innerHeight,dpr:devicePixelRatio})});
+    stale = current?.result?.url !== entry.latest.url || current?.result?.documentId !== entry.latest.documentId || current?.result?.width !== entry.latest.width || current?.result?.height !== entry.latest.height || current?.result?.dpr !== entry.latest.dpr;
   } catch {}
   return {...entry.latest,stale};
 }

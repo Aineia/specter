@@ -88,6 +88,14 @@
   Preserve CORS limits and collection caps. Test `qa/review-experience.mjs`.
 - Header controls must not be aria-hidden while focused. Hide inactive controls
   natively and move focus to their visible counterparts when toolbars change.
+- Page review hides callouts for hidden, removed or off-screen targets, keeps the
+  selected timeline row visible, and moves its panel away from the target. Saved
+  audits become stale after viewport/DPR changes.
+- CSS state previews serialize debugger operations and clear prior forced nodes.
+  Active includes hover; ancestors receive hover/active or focus-within. Responses
+  carry request IDs so older replies cannot reset a newer choice. No click events.
+- `qa/RECORDING.md` documents the local slow-resource/token recording fixture.
+  Keep that example separate from the public feature guide.
 - Page review follows selected-element resize, mutations and related animations.
   Throttle redraws, disconnect observers on close, and keep callouts dismissible.
 - Showcase sections live in docs/index.html; docs/SHOWCASE.md explains image slots.

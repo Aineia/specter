@@ -15,9 +15,10 @@ try{
  assert.equal(await page.getByRole('link',{name:'Enea Papa',exact:true}).count(),1);
  assert.equal(await page.locator('#demo').count(),0);assert.equal(await page.getByText('Try the demo',{exact:true}).count(),0);
  assert.equal(await page.evaluate(()=>getComputedStyle(document.body).backgroundColor),'rgb(252, 252, 252)');
+ const favicon=await page.evaluate(async()=>{const image=new Image();image.src=document.querySelector('link[rel="icon"]').href;await image.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=64;const context=canvas.getContext('2d');context.drawImage(image,0,0,64,64);const pixels=context.getImageData(0,0,64,64).data;let dark=0;for(let i=0;i<pixels.length;i+=4)if(pixels[i]<40&&pixels[i+1]<40&&pixels[i+2]<40&&pixels[i+3]>200)dark++;return{white:[...context.getImageData(32,2,1,1).data],dark};});assert.deepEqual(favicon.white,[255,255,255,255]);assert(favicon.dark>100);
  const links=page.locator('.nav-links a');assert.equal(await links.count(),9);
  for(const href of await links.evaluateAll(nodes=>nodes.map(el=>el.getAttribute('href'))))assert(await page.locator(href).count(),'sidebar anchor must exist');
- assert.equal(await page.locator('.media-placeholder').count(),4);assert.equal(await page.locator('.media-slot video').count(),6);
+ assert.equal(await page.locator('.media-placeholder').count(),3);assert.equal(await page.locator('.media-slot video').count(),7);
  assert.equal(await page.locator('#images .media-grid video').count(),3);assert.equal(await page.locator('#colours .media-grid video').count(),2);assert.equal(await page.locator('#images video').count(),3);assert.equal(await page.locator('#colours video').count(),2);assert.equal(await page.locator('#images').evaluate(el=>el.previousElementSibling.id),'colours');
  for(const video of await page.locator('.media-slot video').all()){
   assert.equal(await video.getAttribute('preload'),'metadata');assert.equal(await video.getAttribute('autoplay'),null);assert(await video.evaluate(el=>el.controls&&el.playsInline&&el.paused));

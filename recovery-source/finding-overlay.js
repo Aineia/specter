@@ -42,7 +42,7 @@ export function installFindingOverlay(getRoot) {
     callout.setAttribute('role','tooltip');callout.dataset.findingCallout='';
     const heading=el('strong',null,'display:block;font-size:14px;margin-bottom:5px'),context=el('p',null,'margin:0 0 7px;color:#cfccd9;font-size:12px;overflow-wrap:anywhere'),values=el('div',null,'display:flex;gap:14px;margin:8px 0'),detail=el('p',null,'margin:0');
     const arrow=el('span',null,'position:absolute;width:10px;height:10px;background:#17171d;transform:rotate(45deg);pointer-events:none');arrow.dataset.calloutArrow='';arrow.setAttribute('aria-hidden','true');const calloutHeader=el('div',null,'display:flex;align-items:center;gap:8px;margin-bottom:5px');heading.style.flex='1';heading.style.marginBottom='0';const dismiss=ghostClose(el('button'),28);dismiss.setAttribute('aria-label','Dismiss finding');dismiss.onclick=clear;dismiss.style.pointerEvents='auto';callout.style.setProperty('--surface2','#302d39');callout.style.setProperty('--accent','#a395ff');calloutHeader.append(heading,dismiss);callout.append(calloutHeader,context,values,detail,arrow);callout.hidden=fontSelection;
-    const bar=el('div',null,'position:fixed;top:16px;right:16px;box-sizing:border-box;max-width:calc(100vw - 24px);width:350px;padding:12px;display:flex;flex-direction:column;align-items:stretch;gap:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;pointer-events:auto;box-shadow:0 4px 20px #0003;font:14px system-ui');bar.setAttribute('role','region');bar.setAttribute('aria-label',session?'Page review':'Page selection');
+    const bar=el('div',null,'position:fixed;top:16px;right:16px;box-sizing:border-box;max-width:calc(100vw - 24px);width:350px;max-height:calc(100vh - 24px);overflow:hidden;padding:12px;display:flex;flex-direction:column;align-items:stretch;gap:10px;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;pointer-events:auto;box-shadow:0 4px 20px #0003;font:14px system-ui');bar.setAttribute('role','region');bar.setAttribute('aria-label',session?'Page review':'Page selection');
     const label=el('span',null,'max-width:180px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px'),counter=el('span',null,'font-size:14px;color:var(--muted);white-space:nowrap');counter.setAttribute('role','status');
     const button=(name,text,click)=>{const b=el('button',text,'min-width:34px;min-height:34px;padding:5px 9px;background:var(--surf2);color:var(--text);border:1px solid var(--border);border-radius:8px;cursor:pointer;font:14px system-ui');b.type='button';b.setAttribute('aria-label',name);b.title=name;b.onclick=click;return b;};
     const groups=[...new Set(items.map(item=>item.group||'Review'))];
@@ -51,13 +51,14 @@ export function installFindingOverlay(getRoot) {
     const groupButton=(name,icon,delta)=>{const b=iconButton(button(name,'',()=>changeCategory(delta)));b.replaceChildren(controlIcon(icon));return b;};
     const previousCategory=groupButton('Previous category','left',-1),nextCategory=groupButton('Next category','right',1);
     const close=ghostClose(button('Clear highlights','',clear));header.append(categoryHeading,previousCategory,nextCategory,close);
-    const list=el('div',null,'max-height:min(180px,26vh);overflow-y:auto;padding:2px 6px 2px 8px;');list.setAttribute('role','list');list.setAttribute('aria-label','Suggested checks');
+    const list=el('div',null,'max-height:min(180px,26vh);min-height:0;flex-shrink:1;overflow-y:auto;padding:2px 6px 2px 8px;');list.setAttribute('role','list');list.setAttribute('aria-label','Suggested checks');
     const footer=el('div',null,'display:flex;align-items:center;gap:8px;padding-top:8px;border-top:1px solid var(--border)');
     counter.style.flex='1';
     const previous=button(session?'Previous finding':'Previous match','←',()=>session?step(-1):selectNode(nodeIndex-1));
     const next=button(session?'Next finding':'Next match','→',()=>session?step(1):selectNode(nodeIndex+1));
     for(const [b,name] of [[previous,'left'],[next,'right']]){iconButton(b);b.replaceChildren(controlIcon(name));}
-    footer.append(counter,previous,next);bar.append(header,list,footer);overlay.append(markers,callout,bar);root.append(overlay);
+    footer.append(counter,previous,next);header.style.flexShrink=footer.style.flexShrink='0';
+    const targetStatus=el('div',null,'font-size:12px;line-height:1.45;color:var(--muted)'),statusText=el('span'),reveal=button('Show selected element','Show element',()=>{update(true);track();});targetStatus.setAttribute('role','status');targetStatus.append(statusText,reveal);reveal.style.cssText+=';margin:6px 0 0';targetStatus.hidden=true;bar.append(header,list,targetStatus,footer);overlay.append(markers,callout,bar);root.append(overlay);
     const describe=node=>{if(!node)return '';const text=(node.textContent||'').trim().replace(/\s+/g,' ');if(text)return text.slice(0,90);if(node.matches('a[href]')){try{const url=new URL(node.href,location.href);return 'Link · '+url.hostname+url.pathname.replace(/\/$/,'');}catch{}}return node.tagName.toLowerCase()==='button'?'Icon button':node.tagName.toLowerCase();};
     const renderInfo=()=>{
       const item=items[itemIndex];heading.textContent=item.title||'Selected element';
@@ -83,16 +84,17 @@ export function installFindingOverlay(getRoot) {
           const dot=el('span',null,'position:absolute;left:-15px;top:15px;width:8px;height:8px;border-radius:50%;background:'+(selected?'var(--accent)':'var(--bg)')+';border:1px solid var(--accent)');dot.setAttribute('aria-hidden','true');
           row.append(dot,el('strong',entry.title,'display:block;font-size:14px;font-weight:600'));
           const text=(entry.nodes?.[0]?.text||describe(resolve(entry)[0])).slice(0,55);if(text)row.append(el('span',text,'display:block;color:var(--muted);font-size:12px;overflow-wrap:anywhere'));
-          if(entry.actual)row.append(el('span',displayFindingValue(entry.property,entry.actual)+(entry.expected?' → '+displayFindingValue(entry.property,entry.expected):''),'display:block;margin-top:3px;color:var(--muted);font-size:12px;overflow-wrap:anywhere'));
+          if(entry.actual&&!['accessible-name','alt'].includes(entry.property))row.append(el('span',displayFindingValue(entry.property,entry.actual)+(entry.expected?' → '+displayFindingValue(entry.property,entry.expected):''),'display:block;margin-top:3px;color:var(--muted);font-size:12px;overflow-wrap:anywhere'));
           row.onmouseenter=()=>{if(!selected)row.style.borderColor='var(--accent)';};row.onmouseleave=()=>{if(!selected)row.style.borderColor='transparent';};row.onclick=()=>selectItem(index);const li=el('div');li.setAttribute('role','listitem');li.append(row);line.append(li);
         }
         list.append(line);if(local.length>30)list.append(el('small',`Showing ${start+1}–${Math.min(start+30,local.length)} of ${local.length}`,'display:block;margin:8px;color:var(--muted);font-size:12px'));
       }
+      const selectedRow=list.querySelector('[aria-current="true"]');if(selectedRow){const selectedRect=selectedRow.getBoundingClientRect(),listRect=list.getBoundingClientRect();if(selectedRect.height>=list.clientHeight||selectedRect.top<listRect.top)list.scrollTop+=selectedRect.top-listRect.top-2;else if(selectedRect.bottom>listRect.bottom)list.scrollTop+=selectedRect.bottom-listRect.bottom+2;}
       for(const b of [previous,next]){b.style.opacity=b.disabled?'.4':'1';b.style.cursor=b.disabled?'default':'pointer';}
 
     };
     const update=(scroll=false)=>{
-      const node=nodes[nodeIndex],valid=node?.isConnected;if(scroll&&valid)node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
+      const node=nodes[nodeIndex],valid=node?.isConnected;if(scroll&&valid&&node.getBoundingClientRect().width&&node.getBoundingClientRect().height)node.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'});
       const fragment=document.createDocumentFragment();
       const regions=new Map();
       for(const current of all?nodes:valid?[node]:[]){
@@ -113,7 +115,18 @@ export function installFindingOverlay(getRoot) {
       for(const r of regions.values()){const thickness=fontSelection?2:4,pad=fontSelection?4:6;const marker=el('div',null,`position:fixed;box-sizing:border-box;left:${r.left-pad}px;top:${r.top-pad}px;width:${r.right-r.left+pad*2}px;height:${r.bottom-r.top+pad*2}px;border:${thickness}px solid ${colour};border-radius:6px;background:${all?'rgba(224,64,251,.07)':'rgba(37,99,235,.08)'};pointer-events:none`);marker.dataset.selectionMarker='';fragment.append(marker);}
       markers.replaceChildren(fragment);
       if(!valid){detail.textContent='This element changed or was removed. Use the arrows to continue, or re-scan the page.';}
-      const r=valid?node.getBoundingClientRect():{left:innerWidth/2,top:120,bottom:120,width:0};
+      const r=valid?node.getBoundingClientRect():{left:innerWidth/2,top:120,bottom:120,right:innerWidth/2,width:0,height:0};
+      let hidden=!valid||!r.width||!r.height||!!node?.closest('[inert],[hidden],[aria-hidden="true"]');
+      if(valid&&!hidden){try{if(node.checkVisibility&&!node.checkVisibility({checkOpacity:true,checkVisibilityCSS:true}))hidden=true;}catch{}}
+      const inViewport=!hidden&&r.bottom>0&&r.top<innerHeight&&r.right>0&&r.left<innerWidth;
+      callout.hidden=fontSelection||!inViewport;arrow.hidden=callout.hidden;
+      targetStatus.hidden=all||inViewport;reveal.hidden=hidden||!valid;
+      statusText.textContent=!valid?'This element was removed. Re-run the audit to update the results.':hidden?'This element is hidden at the current page size. Re-run the audit.':'This element is off-screen.';
+      const barWidth=bar.offsetWidth,barHeight=bar.offsetHeight,margin=12;
+      const overlap=position=>Math.max(0,Math.min(position.left+barWidth,r.right+8)-Math.max(position.left,r.left-8))*Math.max(0,Math.min(position.top+barHeight,r.bottom+8)-Math.max(position.top,r.top-8));
+      const positions=[{left:Math.max(margin,innerWidth-barWidth-margin),top:margin},{left:margin,top:margin},{left:Math.max(margin,innerWidth-barWidth-margin),top:Math.max(margin,innerHeight-barHeight-margin)},{left:margin,top:Math.max(margin,innerHeight-barHeight-margin)}];
+      const dockPosition=inViewport?positions.reduce((best,candidate)=>overlap(candidate)<overlap(best)?candidate:best,positions[0]):positions[0];
+      bar.style.right='auto';bar.style.left=dockPosition.left+'px';bar.style.top=dockPosition.top+'px';
       const pos=calloutPosition(r,callout.offsetWidth||310,callout.offsetHeight||120,innerWidth,innerHeight,r.left<bar.getBoundingClientRect().left-320?16:bar.getBoundingClientRect().bottom+12);
       const dock=bar.getBoundingClientRect();
       if(pos.left+callout.offsetWidth>dock.left&&pos.left<dock.right&&pos.top<dock.bottom&&pos.top+callout.offsetHeight>dock.top){

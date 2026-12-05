@@ -1,0 +1,14 @@
+{
+  "colors": {
+    "brand": "#5b4ddb",
+    "pressed": "#4939b6",
+    "text": "#202127",
+    "muted": "#63606d",
+    "surface": "#ffffff",
+    "page": "#f4f3f8",
+    "border": "#e6e4ee"
+  },
+  "fontSizes": [14, 16, 24, 32],
+  "spacing": [8, 16, 24, 32],
+  "radii": [8, 12]
+}

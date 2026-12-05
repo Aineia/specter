@@ -27,8 +27,8 @@ An empty `src` leaves the placeholder visible; a failed media load restores it.
 Slots: `inspect`, `images`, `image-palette`, `svg-markup`, `svg-icon`, `colours`,
 `review`, `tokens`, `screenshots`, `health`.
 
-Six edited recordings are supplied as VP9 WebM (30fps, up to 1920px wide), with
-posters. Colour picking and image palettes share the Colours section. Image downloads
+Seven edited recordings are supplied as VP9 WebM (30fps, up to 1920px wide), with
+posters. Inspect is the first section’s recording. Colour picking and image palettes share the Colours section. Image downloads
 and both SVG clips share Images & SVG, directly after Colours. Videos within
 each section use an equal-width grid that stacks on mobile. Starting a recording pauses
 other recordings; nothing autoplays. Original MOV files remain outside the repo.
@@ -41,6 +41,9 @@ use an externally hosted direct video URL in `src`.
 
 - https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-large-files-on-github
 - https://docs.github.com/en/repositories/working-with-files/managing-large-files/about-git-large-file-storage
+
+For repeatable performance and token recordings, see [the local recording guide](../qa/RECORDING.md).
+It is a local QA fixture, not a public interactive demo.
 
 ## Maintain the page
 

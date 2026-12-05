@@ -66,12 +66,12 @@ var background = (function() {
         if (i != null) if (a.type === "force") {
           let l = false;
           try {
-            l = await forceState(i, a.selector, a.states);
+            l = await forceState(i, a.selector, a.states, a.ancestorSelector);
           } catch {
             l = false;
           }
           try {
-            t.postMessage({ type: l ? "forced" : "forceFailed" });
+            t.postMessage({ type: l ? "forced" : "forceFailed", requestId:a.requestId });
           } catch {
           }
         } else a.type === "detach" && await detachState(i);
