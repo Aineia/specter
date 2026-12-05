@@ -6110,7 +6110,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       c.jsxs('button',{className:'action action-primary token-primary',onClick:checkTokens,disabled:tokenChecking,'aria-busy':tokenChecking,children:[c.jsx(Icon,{name:'scan-line'}),tokenChecking?'Checking…':!N.trim()&&oe>0&&baselineState!=='ready'?'Check this site':v.heatmap&&(!v.heatmapOrigin||activeSite.startsWith(v.heatmapOrigin+'/'))&&!N.trim()?'Re-check page':'Check page']}),
       tokenReport&&c.jsxs('section',{className:'token-results',children:[
         c.jsxs('div',{className:'comparison-heading',children:[
-          c.jsx('strong',{children:tokenReport.differences.length?'Differences found':'No differences in checked values'}),
+          
           tokenReport.differences.length?c.jsx('button',{className:'icon-action',title:'View differences in a modal','aria-label':'View differences in a modal',onClick:()=>setShowDifferences(true),children:[c.jsx(Icon,{name:'expand'}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'View differences in a modal'})]}):null,
           c.jsx('button',{className:'icon-action',type:'button',title:'Compare again','aria-label':'Compare again',disabled:tokenChecking,onClick:checkTokens,children:[c.jsx(Icon,{name:'refresh-cw'}),c.jsx('span',{className:'control-tooltip',role:'tooltip',children:'Compare again'})]})
         ]}),
@@ -6176,11 +6176,11 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
       if(origin===await currentOrigin()){L(Ii);setTokenReport(null);setReferenceSetup(null);setShowReference(false);C(await bf({heatmap:false}));}
     }catch{R('Could not delete this reference. Try again.');}
   };
-  const referenceSelector=c.jsx('select',{
-    className:'reference-selector','aria-label':'Choose saved reference',value:referenceReady?'current':'',
+  const referenceSelector=c.jsxs('div',{className:'reference-select-wrap',children:[c.jsx('select',{
+    className:'reference-selector','aria-label':'Choose saved reference',disabled:tokenChecking,value:referenceReady?'current':'',
     onChange:event=>{const reference=availableReferences.find(item=>item.baseline.origin===event.target.value);if(reference)applySavedReference(reference);},
     children:[c.jsx('option',{value:referenceReady?'current':'',children:referenceReady?d.baseline.name||new URL(activeSite).host:'Choose saved reference'}),...availableReferences.map(reference=>c.jsx('option',{value:reference.baseline.origin,children:(reference.baseline.name||new URL(reference.baseline.origin).host)+' · '+new URL(reference.baseline.origin).host},reference.baseline.origin))]
-  });
+  }),c.jsx(Icon,{name:"chevron-down",size:14,className:"reference-select-chevron"})]});
   const savedReferencePicker=!referenceReady&&availableReferences.length?c.jsxs('div',{className:'reference-toolbar',children:[referenceSelector,tokenIcon('settings','Manage saved references',()=>setShowReference(true))]}):null;
   const referenceActions=c.jsxs('div',{className:'reference-toolbar',children:[
     c.jsxs('div',{className:'reference-heading',children:[!referenceReady?tokenIcon('arrow-left','Back',()=>setReferenceSetup(null)):null,c.jsxs('div',{children:[referenceReady?null:c.jsx('strong',{children:'Review page values'}),referenceReady?c.jsx('small',{className:'reference-site',children:new URL(activeSite).host}):null]})]}),
@@ -6310,7 +6310,7 @@ ${(/* @__PURE__ */ new Date()).toLocaleString()}
     clone(captureTools, { className: "capture-group", role: "group", "aria-label": "Capture tools", children: captureTools.props.children.map((button, index) => clone(button, { key: index, className: "capture-action", style: undefined, children:[c.jsx(Icon,{name:index === 0 ? "pipette" : "camera"}),index === 0 ? "Pick colour" : "Full-page shot"] })) }),
     T ? clone(notice, { children: T }) : null,
     c.jsxs("section", { className: "tool-card tokens-section", "aria-label": "Design tokens", children: [
-      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: "Design tokens" }),referenceReady?referenceSelector:null] }),
+      c.jsxs("div", { className: "section-heading token-section-heading", children: [c.jsx("h2", { children: referenceReady?"Compare":"Design tokens" }),referenceReady?referenceSelector:null] }),
       tokenContent
     ] }),
     card("Page health", healthAction, healthBody),
