@@ -12,9 +12,9 @@ Inspect live pages, save assets and compare styles against your design tokens. N
 [![Edge Add-ons](https://img.shields.io/badge/Edge-Install-0078D7?style=flat-square)](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio)
 [![Firefox Add-ons](https://img.shields.io/badge/Firefox-Install-FF7139?style=flat-square)](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/)
 
-[![Watch Specter inspect styles on a webpage](docs/assets/media/specter-promo-poster.webp)](https://eneapapa.com/videos/specter-promo.webm)
+Demo · 67 seconds
 
-[Watch the demo · 67 seconds](https://eneapapa.com/videos/specter-promo.webm)
+https://github.com/user-attachments/assets/70df3fd7-2a89-49aa-bb44-3429ea330edf
 
 Created and maintained by **[Enea Papa](https://eneapapa.com)**.
 
