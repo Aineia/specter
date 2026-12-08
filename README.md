@@ -38,7 +38,14 @@ A difference is a reason to look closer, not automatically a bug. Accessibility 
 | **Firefox** | [Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
 | **Chrome / Chromium** | [Download the latest release ZIP](https://github.com/Aineia/specter/releases/latest) |
 
-**Chrome:** unzip the Chrome package, open `chrome://extensions`, enable **Developer mode**, then **Load unpacked** and select the extracted folder.
+### Install in Chrome
+
+1. **Download** the ZIP ending in `-chrome.zip` from the [latest release](https://github.com/Aineia/specter/releases/latest), under **Assets**.
+2. **Unzip it.** Keep the extracted folder somewhere permanent, such as Documents.
+3. **Open Chrome’s extensions page.** Paste `chrome://extensions` into the address bar and press Enter.
+4. **Turn on Developer mode** in the top-right corner.
+5. **Click Load unpacked** and choose the extracted folder containing `manifest.json`.
+6. **Pin Specter.** Click Chrome’s puzzle-piece icon, then the pin next to Specter. Click Specter to start inspecting.
 
 Store versions can differ from GitHub builds. Use the signed Firefox store version; the experimental GitHub Firefox build still needs native runtime verification. Browser-specific checks and limitations are listed in each release.
 
