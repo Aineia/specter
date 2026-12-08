@@ -1,166 +1,72 @@
+<div align="center">
+
 # Specter
+
+**Check the spacing. Grab the SVG. Find the colour that doesn't belong.**
+
+A free, open-source browser inspector for designers and frontend developers.<br>
+Inspect live pages, save assets and compare styles against your design tokens. No account or tracking.
+
+[![Website](https://img.shields.io/badge/Website-Specter-171717?style=flat-square)](https://specter.eneapapa.com/)
+[![Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-555?style=flat-square)](LICENSE.txt)
+[![Edge Add-ons](https://img.shields.io/badge/Edge-Install-0078D7?style=flat-square)](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio)
+[![Firefox Add-ons](https://img.shields.io/badge/Firefox-Install-FF7139?style=flat-square)](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/)
+
+[![Watch Specter inspect styles on a webpage](docs/assets/media/specter-promo-poster.webp)](https://eneapapa.com/videos/specter-promo.webm)
+
+[Watch the demo · 67 seconds](https://eneapapa.com/videos/specter-promo.webm)
 
 Created and maintained by **[Enea Papa](https://eneapapa.com)**.
 
-A closer look at any website. Inspect the spacing, pick a colour, save an image,
-or find the styles that don't quite match.
-
-Built for designers and frontend developers who care about the details.
-Free, open source, and made to be useful without an account.
-
-## Install Specter
-
-[Feature guide and installation](https://specter.eneapapa.com/)
-
-| Browser | Install |
-| --- | --- |
-| Microsoft Edge | [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio) |
-| Firefox | [Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
-| Chrome / Chromium | [Download the Chromium build from GitHub](https://github.com/Aineia/specter/releases/latest) |
-
-The store listings are the published channel. The current Edge/Chromium release is available on GitHub for manual installation. The Firefox
-beta still needs native runtime verification. The signed Firefox store version
-is a separate, already-published build.
-
-[Release highlights](RELEASES.md) · [All published downloads](https://github.com/Aineia/specter/releases) ·
-[Full changelog](CHANGELOG.md) · [Report a bug](https://github.com/Aineia/specter/issues/new/choose)
+</div>
 
 ## What you can do
 
-- Inspect spacing, type, colours and layout. Copy CSS or Tailwind classes.
-- Pick a colour, explore nearby shades, or copy a palette from an image.
-- Save original images, export WebP, copy SVG markup and capture screenshots.
-- Paste your design tokens or save a page as a reference. Find values that differ.
-- Review accessibility and style inconsistencies, then jump to each finding.
-- Export a Markdown or JSON report for whoever is fixing the page.
+- **Inspect the details.** Hover to see spacing, typography, colours and layout. Copy CSS or Tailwind classes.
+- **Check your design system.** Paste tokens or save a trusted page as a reference. Compare colours, text sizes, spacing and corners, then locate differences on the page.
+- **Get the assets.** Save original images, export WebP, copy SVG markup, or capture an element or full page.
+- **Find the colour.** Pick a pixel, explore nearby shades, or copy a palette from an image.
+- **Share what needs fixing.** Review style and supported accessibility findings. Export Markdown or JSON for a developer, an issue or your coding assistant.
 
-Checks help you investigate; they don't establish full accessibility compliance.
+A difference is a reason to look closer, not automatically a bug. Accessibility checks don't establish full WCAG compliance.
 
-## Help make it better
+## Install
 
-Specter is a small project, and there's room to make it much better. Try it on
-something you're building. Tell us where it gets in your way. Fix a bug, improve
-a label, or help test a browser—those contributions all count.
+| Browser | Get Specter |
+| --- | --- |
+| **Microsoft Edge** | [Install from Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/ofiocjcgdalcpcmnlhdhdngcciglnbio) |
+| **Firefox** | [Install from Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/specter-design-inspector/) |
+| **Chrome / Chromium** | [Download the latest release ZIP](https://github.com/Aineia/specter/releases/latest) |
 
-[Share an idea or report a bug](https://github.com/Aineia/specter/issues/new/choose) ·
-[Pick up an issue](https://github.com/Aineia/specter/issues) ·
-[Contribute](CONTRIBUTING.md)
+**Chrome:** unzip the Chrome package, open `chrome://extensions`, enable **Developer mode**, then **Load unpacked** and select the extracted folder.
 
-No GitHub account? [Email Enea](mailto:revonatio@gmail.com?subject=Specter%20feedback).
+Store versions can differ from GitHub builds. Use the signed Firefox store version; the experimental GitHub Firefox build still needs native runtime verification. Browser-specific checks and limitations are listed in each release.
 
-## Try it locally
+[Feature guide](https://specter.eneapapa.com/) · [Release highlights](RELEASES.md) · [Changelog](CHANGELOG.md)
 
-The latest GitHub release is **0.6.0**, with saved token references, actionable
-difference reports and clearer interface reviews. Native Edge checks pass;
-Chrome uses the same Chromium code, but its latest native reload check was blocked. Store updates are submitted separately.
-Edge and Chrome share a Chromium build. A separate Firefox 142+ build is also
-prepared, but native Firefox runtime verification is still outstanding.
+## Colour picker shortcuts
 
-You'll need Node.js 22, npm, and Chrome or Edge.
+| Key | Action |
+| --- | --- |
+| **Space** | Pause or resume sampling |
+| **0** / **1–4** | Copy the main colour / a nearby colour while paused |
+| **Esc** | Close page tools or cancel a screenshot |
 
-```sh
-npm ci --prefix specter
-node build-recovery.mjs
-```
+## Help shape Specter
 
-Open `edge://extensions` or `chrome://extensions`, turn on **Developer mode**,
-then choose **Load unpacked** and select `Specter-test-chromium`.
-Disable any other Specter copy while testing. After rebuilding, reload the
-extension and refresh the website.
+Try it on something you're building. Tell us where it gets in your way. Fix a bug, improve a label, or help test a browser—those contributions all count.
 
-To prepare the browser ZIPs, unpacked test folders and Firefox reviewer source:
+- [Share an idea or report a bug](https://github.com/Aineia/specter/issues/new/choose).
+- [Contribute code or testing](CONTRIBUTING.md). [Build and test locally](DEVELOPMENT.md).
+- No GitHub account? [Email Enea](mailto:revonatio@gmail.com?subject=Specter%20feedback), or use **Settings → Send feedback**.
+- If Specter helps you, a star or a recommendation to a teammate is appreciated.
 
-```sh
-node package-release.mjs
-```
+## Privacy
 
-Open `Specter-publish/UPLOAD-GUIDE.txt` for the right file for each store. The
-packages are prepared locally; this does not publish a store update. Firefox
-source and build limitations are documented in [REVIEWER-BUILD.md](REVIEWER-BUILD.md).
+Tokens, scans and preferences stay in your browser. Specter has no accounts, analytics or tracking. Exporting an original image may fetch it from its server. [Privacy details](PRIVACY.md).
 
-While picking colours, press **Space** to pause or resume. When paused, use
-**0** for the main colour or **1–4** for nearby colours. Hover a numbered swatch
-to see where it was sampled. **Escape** closes the picker or cancels a screenshot.
-Screenshot progress appears in a separate small extension window. Nearby swatches
-stay beside the magnifier; paused hover shows the sampled pixel in a small zoom dot.
+## Licence and credit
 
-`Specter-publish/` contains the current upload ZIPs, reviewer-source ZIP, unpacked
-browser folders and upload guide. Older local builds and notes live separately in
-`Specter-archive/`. The public feature guide is maintained in `docs/`; see
-[showcase image instructions](docs/SHOWCASE.md).
+Code is released under **[Apache 2.0](LICENSE.txt)**. Use it, contribute and build on it under those terms. Contributors retain copyright in their work.
 
-## Working on the code
-
-Start in **`recovery-source/`**. That's where current changes belong.
-
-The working code was recovered from an installed 0.2.0 extension.
-Some files still contain bundled code and short variable names. We're improving
-that structure as we work on it.
-
-`specter/` contains the older 0.1.0 TypeScript project and the build dependencies.
-Its own build scripts produce the old version. Use `node build-recovery.mjs`
-from the repository root for the current build.
-
-| Path | Contents |
-|---|---|
-| `recovery-source/` | Current extension code and styles |
-| `recovered-specter-0.2.0/` | Recovered baseline and build assets |
-| `specter/` | Older source and build dependencies |
-| `qa/` | UI, workflow and screenshot tests |
-| `CHANGELOG.md` | Changes from the earliest recovered version onward |
-
-Have an idea or found a bug? [Email Enea](mailto:revonatio@gmail.com?subject=Specter%20feedback)
-or [open a GitHub issue](https://github.com/Aineia/specter/issues/new/choose).
-Email doesn’t require a GitHub account. **Settings → Send feedback** in Specter
-opens the same email address.
-
-Want to help with code or testing? Read the [contribution guide](CONTRIBUTING.md).
-
-## Run the tests
-
-```sh
-npm ci --prefix qa
-npm test --prefix qa
-```
-
-Tests run Chrome in a separate temporary profile. They don't touch your normal
-browser profile. On macOS, the default Chrome installation is used. Elsewhere,
-set its executable path:
-
-```sh
-CHROME_PATH=/usr/bin/google-chrome npm test --prefix qa
-```
-
-The tests use rendered pages and real screenshot pixels, with mocked extension
-APIs. The separate `node qa/chromium-native.mjs` check installs the actual build in an
-isolated Edge profile and checks scripting, storage, highlights and screenshot
-downloads. Set `EDGE_PATH` if Edge is installed elsewhere. Embedded app previews
-still need testing on the actual target site. Passing fixtures isn't a guarantee that every site works.
-
-`node build-recovery.mjs --firefox` prepares a Firefox test build. With Playwright
-Firefox installed, `node qa/firefox-native.mjs` exercises a temporary add-on.
-The current machine's Firefox test binary fails at profile startup before loading
-the extension, so that native check has not passed. Mozilla lint reports no
-errors, with dynamic HTML warnings in recovered code still requiring review.
-
-The critical review and remaining product gaps are recorded in
-[QA-REVIEW.md](QA-REVIEW.md).
-
-## Your data
-
-Reference tokens, review results and Page health scans stay in local extension storage. Reviews
-are kept per tab and cleared when the tab closes. Reports download only when
-you request them; their main page URL omits query strings and fragments. See
-[the privacy policy](PRIVACY.md) for details.
-
-## Free and open source
-
-Specter is free and open source, licensed under **[Apache 2.0](LICENSE.txt)**. You can use
-it, contribute changes and build on it under those terms. Contributors keep
-copyright in their contributions.
-
-The Specter name, logos and extension icons are reserved. See
-[LICENSING.md](LICENSING.md), [BRANDING.md](BRANDING.md), and the
-[third-party notices](THIRD_PARTY_NOTICES.md) for the boundaries.
-
-Created by **Enea Papa** — [eneapapa.com](https://eneapapa.com)
+The Specter name, logo and extension icons are reserved by **Enea Papa**. See [branding](BRANDING.md), [licensing](LICENSING.md) and [third-party notices](THIRD_PARTY_NOTICES.md).

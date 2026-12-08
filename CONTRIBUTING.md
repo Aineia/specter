@@ -23,7 +23,7 @@ Remove private page content, passwords and access tokens before sending anything
 
 ## Contribute code
 
-Start with the [README](README.md) for setup and testing. Current code lives in
+Start with the [development guide](DEVELOPMENT.md) for setup and testing. Current code lives in
 `recovery-source/`. The older `specter/` project supplies build dependencies;
 its own build commands don’t build the current extension.
 
@@ -31,7 +31,7 @@ For a bigger change, discuss it in an issue or email first. Small fixes can go
 straight to a pull request. Keep each pull request focused on one problem:
 
 - Explain what changed and how you checked it. Say which browsers you tested.
-- Run the relevant checks from the README; test page tools in a sideloaded build.
+- Run the relevant checks from the development guide; test page tools in a sideloaded build.
 - For a visible change, add an **Unreleased** changelog entry. Add a regression
   test where it helps prevent the bug returning.
 - Reuse the existing controls and Lucide icons. Check light and dark themes.
